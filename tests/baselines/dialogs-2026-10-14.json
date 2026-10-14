@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-14",
+  "package": "2026.10-20",
+  "environment": "KDE Wayland development VM, Qt software renderer, 1920x1200",
+  "certificate": {
+    "waitsForExplicitChoice": true,
+    "outsideClickCancels": false,
+    "nativeOutsideClick": "Passed; the prompt remained open after losing focus",
+    "waitingDialogHiddenWhilePromptOpen": true,
+    "nativeTitleBarDrag": {
+      "passed": true,
+      "before": [673.5, 404],
+      "after": [538.5, 296],
+      "input": "Rust uinput pointer through KWin"
+    },
+    "nativeCancelClick": "Passed; prompt closed and connection stopped without a compatibility retry",
+    "fittedSize": [573, 348],
+    "minimumEqualsMaximum": true,
+    "minimizeButton": false,
+    "maximizeButton": false,
+    "buttons": ["Connect", "Cancel with dialog-cancel icon"],
+    "rootCause": "The modal waiting dialog remained visible behind a separate certificate window and blocked its native pointer input."
+  },
+  "authentication": {
+    "fittedBoundsAndLongText": "Passed",
+    "passwordClearedOnCancel": "Passed",
+    "escapeAndOutsideCancellation": "Passed"
+  },
+  "connectionError": {
+    "fittedSize": [283, 144],
+    "minimumEqualsMaximum": true,
+    "minimizeButton": false,
+    "maximizeButton": false,
+    "icon": "KDE dialog-warning",
+    "okButton": "Passed through the Qt UI agent"
+  },
+  "launcher": {
+    "savedUsernameChangeButtonAdjacent": "Passed",
+    "collapsedSize": [578, 260],
+    "headingGroupShiftLeft": 12
+  },
+  "finalKrdpSession": {
+    "mode": "Normal connection mode, without smoke-test certificate acceptance",
+    "state": "Connected with live 1920x1080 desktop pixels over TLS",
+    "lockScreenInput": "One fresh locked-session connection showed a clock but did not respond to forwarded Return, pointer input or a Unicode space. Ownership remains unresolved; earlier unlocking passed.",
+    "hostUnlock": "Authenticated same-user host unlock restored control without reconnecting",
+    "remoteMetaKey": "Passed after unlocking; opened the remote KDE launcher"
+  },
+  "physicalDeviceFeel": "Not measured; native pointer regression used uinput."
+}

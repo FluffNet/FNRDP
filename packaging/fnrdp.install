@@ -1,0 +1,81 @@
+# Pacman sources this file as .INSTALL. User-selected handlers take precedence
+# over this system default; unrelated MIME associations remain intact.
+fnrdp_defaults() {
+    fnrdp_mode=$1
+    fnrdp_file=${2:-/etc/xdg/mimeapps.list}
+    if [ "$fnrdp_mode" = remove ] && [ ! -f "$fnrdp_file" ]; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$fnrdp_file")" || return 1
+    fnrdp_input=/dev/null
+    [ ! -f "$fnrdp_file" ] || fnrdp_input=$fnrdp_file
+    fnrdp_temporary=$(mktemp "$fnrdp_file.fnrdp.XXXXXX") || return 1
+    if [ -f "$fnrdp_file" ]; then
+        chmod --reference="$fnrdp_file" "$fnrdp_temporary" || return 1
+        chown --reference="$fnrdp_file" "$fnrdp_temporary" || return 1
+    else
+        chmod 644 "$fnrdp_temporary" || return 1
+    fi
+    awk -v mode="$fnrdp_mode" -v desktop="com.flufflinux.FNRDP.desktop" '
+        function missing() {
+            if (mode == "install" && !seen)
+                print "application/x-rdp=" desktop ";"
+        }
+        function handlers(value, count, entries, result, i, entry) {
+            result = mode == "install" ? desktop ";" : ""
+            count = split(value, entries, ";")
+            for (i = 1; i <= count; i++) {
+                entry = entries[i]
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", entry)
+                if (entry != "" && entry != desktop)
+                    result = result entry ";"
+            }
+            return result
+        }
+        {
+            header = $0
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", header)
+            if (header ~ /^\[/) {
+                if (defaults) missing()
+                defaults = header == "[Default Applications]"
+                if (defaults) found = 1
+                print
+                next
+            }
+            if (defaults && index($0, "=") > 0) {
+                key = substr($0, 1, index($0, "=") - 1)
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+                if (key == "application/x-rdp") {
+                    seen = 1
+                    value = handlers(substr($0, index($0, "=") + 1))
+                    if (value != "") print key "=" value
+                    next
+                }
+            }
+            print
+        }
+        END {
+            if (defaults) missing()
+            else if (mode == "install" && !found) {
+                if (NR > 0) print ""
+                print "[Default Applications]"
+                missing()
+            }
+        }
+    ' "$fnrdp_input" > "$fnrdp_temporary" &&
+        mv -f "$fnrdp_temporary" "$fnrdp_file" && return 0
+    rm -f "$fnrdp_temporary"
+    return 1
+}
+
+post_install() {
+    fnrdp_defaults install
+}
+
+post_upgrade() {
+    post_install "$1"
+}
+
+post_remove() {
+    fnrdp_defaults remove
+}

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=FNRDP
+GenericName=Remote Desktop Connection
+Comment=Connect to a Remote Desktop
+Exec=fnrdp %f
+Icon=krdc
+Terminal=false
+Categories=Network;RemoteAccess;Qt;KDE;
+Keywords=rdp;mstsc;remote desktop;remote;desktop;
+MimeType=application/x-rdp;
+StartupWMClass=com.flufflinux.FNRDP

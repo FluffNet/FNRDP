@@ -1,0 +1,173 @@
+{
+  "date": "2026-10-13",
+  "package": "2026.10-3",
+  "client": {
+    "qt": "6.12.0",
+    "freerdp": "3.32.2",
+    "platform": "KDE Wayland"
+  },
+  "server": {
+    "krdp": "6.7.5",
+    "freerdp": "3.32.1",
+    "authentication": "TLS/PAM",
+    "desktop": [
+      1280,
+      800
+    ]
+  },
+  "security": {
+    "offer11": {
+      "selected": 8,
+      "flags": 11,
+      "authentication": "Fails: SEC_E_NO_CREDENTIALS / no SAM user"
+    },
+    "offer3": {
+      "selected": 1,
+      "flags": 11
+    },
+    "offer1": {
+      "selected": 1,
+      "flags": 11
+    },
+    "offer0": {
+      "failure": 1,
+      "reason": "TLS required"
+    },
+    "noNegotiation": {
+      "failure": 1,
+      "reason": "TLS required"
+    },
+    "attempts": [
+      {
+        "protocol": 8,
+        "success": false,
+        "ms": 113
+      },
+      {
+        "protocol": 1,
+        "success": true,
+        "ms": 45
+      }
+    ]
+  },
+  "features": {
+    "connection": "PASS",
+    "desktop": "PASS after client legacy-encryption-layer correction",
+    "keyboard": "PASS: unlocked KDE through RDP",
+    "forwardText": "PASS: Unicode; KRDP retains wire CRLF",
+    "reverseText": "PASS: client Qt/Wayland publication recovery; 100 alternating Unicode transfers without failure",
+    "clipboardDisableEnable": "PASS",
+    "images": "UNSUPPORTED: text-only server formats",
+    "files": "UNSUPPORTED: no file streaming",
+    "fileDrop": "UNSUPPORTED: refused without disconnect",
+    "pngFileFallback": "UNAVAILABLE: requires server file streaming",
+    "fixedDesktopFit": "PASS",
+    "dynamicResolution": "UNSUPPORTED: no display control",
+    "independentRemoteMonitors": "UNSUPPORTED: graphics reset exposes one RDP monitor; selected host screen or whole workspace can still be shared",
+    "threeHostOutputs": "Earlier live shared-desktop/hotplug checks passed; final synthetic UI checks passed",
+    "devicesAndGateway": "NOT TESTED against KRDP",
+    "physicalDeviceFeel": "NOT TESTED"
+  },
+  "clipboardRegression": {
+    "before": "Activated client: forward 6/6 passed, reverse 0/6 passed. Successful server UTF-16 replies decoded fully; native client clipboard retained old local text.",
+    "ownership": "FNRDP Qt/Wayland native publication and echo handling, not a missing KRDP text payload",
+    "alternatingCopies": {"passed": 100, "failed": 0, "forward": 50, "reverse": 50},
+    "installedFinalCopies": {"passed": 120, "failed": 0, "forward": 60, "reverse": 60},
+    "installedControls": "PASS: sharing toggles, rapid changes, newer local copy cancellation and identical text; controls rerun after a concurrent capture interrupted the first controller",
+    "rustTests": {"passed": 71, "failed": 0, "ignored": 1, "ignoredReason": "Requires an unlocked system wallet"},
+    "sharingDisableEnable": "PASS",
+    "rapidRemoteChanges": "PASS",
+    "newerLocalCopyCancelsRecovery": "PASS",
+    "identicalText": "PASS",
+    "fallback": "One check after 150 ms; Klipper setter only when Qt still reports old/empty text and latest KDE text history is unchanged; no periodic polling",
+    "emptyOrClear": "NOT VERIFIED: Klipper setter ignores empty text and getter returns latest history; empty payloads excluded from fallback",
+    "newDependencies": 0
+  },
+  "serverIssue": "One KRDP stop timed out after 90 seconds and required reset. Separate from the corrected client encryption-layer issue.",
+  "lockedStartup20261013": {
+    "client": "FNRDP 2026.10-10, unchanged before and after recovery",
+    "observedFailures": 1,
+    "desktopLocked": true,
+    "transport": "TLS connected, clipboard channel working",
+    "desktopImage": "Absent; only client surface background was displayed",
+    "serverLog": "Tried to make uncreated stream active",
+    "recovery": "Unlock the KDE desktop and establish a fresh connection; visible desktop verified in client capture and native VM screenshot",
+    "ownership": "Points to KRDP capture startup; exhaustive reproduction and 6.8 retest remain pending"
+  },
+  "windows10": {
+    "startupCheck20261013": "FNRDP 2026.10-11 candidate displayed a live desktop after a genuine GDI update; extended NLA protocol 8 retained",
+    "offer11": {
+      "selected": 8,
+      "flags": 31
+    },
+    "offer3": {
+      "selected": 2,
+      "flags": 31
+    },
+    "offer1": {
+      "failure": 5,
+      "reason": "NLA required"
+    },
+    "offer0": {
+      "failure": 5,
+      "reason": "NLA required"
+    },
+    "noNegotiation": "Connection reset",
+    "connectionMs": 199,
+    "fresh": "Live desktop, extended NLA, clipboard/file/display-control capabilities",
+    "previous": "Text/image/file clipboard, renamed-file aliases, incoming URI fallback, file drop, dynamic resizing and three-monitor hotplug"
+  },
+  "firstImageRecovery20261013": {
+    "package": "2026.10-11",
+    "imageTimeoutSeconds": 5,
+    "maximumFreshRetries": 2,
+    "successCondition": "Actual nonempty GDI paint update, not protocol handshake, empty paint, resize allocation or pixel color",
+    "credentials": "Reused only in memory during bounded startup; retry secret erased upon first image or startup termination",
+    "security": "Current negotiation arguments reused; no graphics-driven security downgrade",
+    "staticDesktop": "No watchdog after the first image",
+    "startupClipboard": "Latest incoming delivery deferred until Qt receives connected status",
+    "rustTests": {"passed": 76, "failed": 0, "ignored": 1},
+    "liveNormal": "PASS: visible unlocked KRDP desktop",
+    "liveLocked": "PASS in two new attempts: lock screen displayed; earlier intermittent failure was not consistently reproduced",
+    "controlledRecovery": "PASS twice: temporary client test build withheld real KRDP images for seven seconds; recovered on retry one and retry two respectively, TLS retained, no password prompt",
+    "pipeWirePause": "Server explicitly terminated connection before timeout; unsuitable for a persistent missing-image test; PipeWire resumed",
+    "upstreamCaptureFix": "NOT FIXED: client recovery is bounded and cannot create a failed KRDP capture stream"
+  },
+  "otherWindows": "Not live-tested; protocol compatibility is not a universal Windows-version certification.",
+  "scaleOnlyRecovery20261013": {
+    "package": "2026.10-13",
+    "physicalMode": "1920x1200 unchanged",
+    "testedScales": [1.25, 2.0],
+    "before": "125% to 200% and 200% to 125% retained identical RDP image dimensions and connected status while pointer clicks moved to incorrect targets",
+    "serverNotification": "No new desktop-size or scale notification observed; automatic resolution recovery did not run",
+    "fallback": "Session menu > Recover session, using the existing in-memory credentials, current security arguments and shared progress dialog",
+    "liveRecovery": "PASS: TLS retained, no credential prompt, intended top-left/center/bottom-right targets clicked after recovery",
+    "automaticScaleDetection": "UNAVAILABLE when the server reports neither scale nor changed desktop geometry",
+    "security": "Failed recovery cannot re-enter initial protocol fallback",
+    "rustTests": {"passed": 77, "failed": 0, "ignored": 1}
+  },
+  "resolutionRecovery20261013": {
+    "package": "2026.10-12",
+    "before": "1920x1080 to 1280x800: center target click incremented bottom-right target; FNRDP desktop dimensions were correct",
+    "ownership": "KRDP Plasma logical size is stored at stream creation; input scaling retains that value after video dimensions change",
+    "gate": "Established session, changed desktop size, no display-control channel, automatic reconnection enabled",
+    "mechanism": "Fresh session using temporary copy of FreeRDP's active credentials and current security arguments; no additional password storage or user prompt",
+    "liveTransitions": ["1280x800 -> 1920x1080", "1920x1080 -> 1024x768", "1024x768 -> 1280x800"],
+    "clicksAfterTransitions": "PASS: top-left, center and bottom-right on all three transitions",
+    "nineTargetGrid": "PASS: exactly one click on each of nine targets after recovery",
+    "combinedMissingImageRecovery": "PASS: one transition needed the five-second missing-image retry and then displayed usable pixels",
+    "upstreamMappingFix": "NOT FIXED: client fallback refreshes the server session; retest upstream with automatic reconnection disabled",
+    "windows10Control": "PASS on installed 2026.10-12: extended NLA protocol 8, live resize to 1024x768 through display control, one connection and no resolution-recovery fallback",
+    "installedClipboardCopies": {"passed": 20, "failed": 0, "controls": "PASS: sharing toggles, rapid remote updates, newer local copy cancellation, repeated identical text; empty/clear skipped"},
+    "rustTests": {"passed": 76, "failed": 0, "ignored": 1}
+  },
+  "repeat": [
+    "Negotiation probe",
+    "Unicode clipboard direction changes through native KDE services",
+    "Image/file streaming capabilities",
+    "Display-control and monitor layout",
+    "Disconnect/reconnect and service stop/start",
+    "New connections while locked and capture recovery after unlocking",
+    "Actual desktop pixel capture"
+  ]
+}

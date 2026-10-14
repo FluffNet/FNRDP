@@ -1,0 +1,9 @@
+/build*/
+/target/
+/fakeroot/
+*.pkg.tar.*
+*.zip
+*.rdp
+*.log
+*.png
+!docs/*.png

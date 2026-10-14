@@ -1,0 +1,1134 @@
+// Opt-in UI and live integration scenarios. C++ supplies only generic Qt operations.
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+
+Item {
+    id: check
+    visible: false
+    required property var window
+    required property var displays
+    property var launch
+    property bool liveStarted: false
+    property bool finished: false
+    property bool credentialRequested: false
+    property bool forgettingPassword: false
+    property var fileFixture
+    property bool copiedIncoming: false
+    function has(flag) {
+        return launch.args.indexOf(flag) >= 0;
+    }
+    function arg(flag, offset) {
+        const i = launch.args.indexOf(flag);
+        return i >= 0 ? launch.args[i + (offset || 1)] || "" : "";
+    }
+    function find(name) {
+        const item = qtBridge.find(window, name);
+        require(item !== null, "Missing UI object: " + name);
+        return item;
+    }
+    function require(value, message) {
+        if (!value)
+            throw new Error(message);
+    }
+    function guard(fn) {
+        if (finished)
+            return;
+        try {
+            fn();
+        } catch (e) {
+            console.error(e.message);
+            if (launch && has("--check-credentials-resize"))
+                qtBridge.io({ op: "write", path: arg("--check-credentials-resize") + "/failure.txt", text: e.message });
+            done(9);
+        }
+    }
+    function done(code) {
+        if (finished)
+            return;
+        finished = true;
+        rdp.disconnectFromHost();
+        qtBridge.finish(code || 0);
+    }
+    function after(ms, fn) {
+        const timer = timerComponent.createObject(check, {
+            interval: ms,
+            action: fn
+        });
+        timer.start();
+    }
+    function until(condition, fn, count) {
+        count = count === undefined ? 150 : count;
+        after(100, function () {
+            if (condition())
+                fn();
+            else {
+                require(count > 0, "Timed out waiting for UI/server state");
+                until(condition, fn, count - 1);
+            }
+        });
+    }
+    function capture(target, path) {
+        if (target.popupType === Popup.Item && target.contentItem) {
+            require(target.contentItem.parent.grabToImage(function (result) {
+                check.guard(function () { require(result.saveToFile(path), "Screenshot failed: " + path); });
+            }), "Popup capture failed: " + path);
+            return;
+        }
+        require(qtBridge.capture(target, path), "Screenshot failed: " + path);
+    }
+    function click(name) {
+        const item = find(name);
+        require(item.visible && item.enabled, "Control unavailable: " + name);
+        qtBridge.click(item);
+    }
+    function io(request) {
+        const result = qtBridge.io(request);
+        require(!result.error, result.error || "Integration operation failed");
+        return result.value;
+    }
+    function key(qt, scan, modifiers) {
+        const surface = find("remoteSurface");
+        qtBridge.key(surface, qt, scan, true, modifiers || 0);
+        qtBridge.key(surface, qt, scan, false, modifiers || 0);
+    }
+    function combo(modifier, modScan, qt, scan, flags) {
+        const surface = find("remoteSurface");
+        qtBridge.key(surface, modifier, modScan, true, 0);
+        key(qt, scan, flags);
+        qtBridge.key(surface, modifier, modScan, false, 0);
+    }
+    function command(text) {
+        combo(Qt.Key_Meta, 133, Qt.Key_R, 27, Qt.MetaModifier);
+        after(1000, function () {
+            combo(Qt.Key_Control, 37, Qt.Key_A, 38, Qt.ControlModifier);
+            rdp.pasteText(text);
+            after(600, function () {
+                key(Qt.Key_Return, 36);
+            });
+        });
+    }
+    Component {
+        id: timerComponent
+        Timer {
+            property var action
+            onTriggered: {
+                check.guard(action);
+                destroy();
+            }
+        }
+    }
+    Component.onCompleted: {
+        launch = qtBridge.takeBoot();
+        after(350, start);
+    }
+    function start() {
+        if (has("--ui-agent"))
+            startAgent();
+        if (has("--screenshot"))
+            after(1500, function () {
+                capture(window, arg("--screenshot"));
+            });
+        if (launch.smoke) {
+            rdp.setOption("computer", launch.host);
+            rdp.setOption("username", launch.user);
+            if (!has("--keep-open"))
+                after((has("--exercise-files") || has("--exercise-files-large")) ? 190000 : 120000, function () {
+                    done(4);
+                });
+            until(function () {
+                return !passwords.busy;
+            }, function () {
+                if (has("--forget-password")) {
+                    forgettingPassword = true;
+                    passwords.forget();
+                } else if (has("--use-saved-password") || has("--through-credentials"))
+                    window.requestConnection();
+                else {
+                    const secret = launch.secret;
+                    launch.secret = "";
+                    rdp.connectToHost(secret, has("--save-password"), false);
+                }
+            });
+        } else if (has("--capture-ui"))
+            captureUi();
+        else if (has("--capture-about"))
+            captureAbout();
+        else if (has("--check-credentials-resize"))
+            checkCredentialsResize();
+        else if (has("--capture-credentials"))
+            captureCredentials();
+        else if (has("--check-connection-bar"))
+            checkBar();
+        else if (has("--check-multi-monitor"))
+            checkMulti();
+        else if (has("--check-display-projection"))
+            checkStableProjection();
+        else if (has("--check-scrolling"))
+            checkScrolling();
+        else if (has("--check-saved-login"))
+            checkSavedLogin();
+        else if (has("--check-connection-controls"))
+            checkControls();
+        else if (has("--check-history"))
+            checkHistory();
+        else if (has("--check-preflight")) {
+            rdp.setOption("computer", arg("--check-preflight"));
+            window.requestConnection();
+            until(function () {
+                return rdp.state === "error" || credentialRequested;
+            }, function () {
+                require(credentialRequested === has("--expect-credentials"), "Accessibility check prompted incorrectly");
+                require(find("credentialsDialog").visible === credentialRequested, "Credential visibility mismatch");
+                capture(credentialRequested ? find("credentialsDialog") : window, arg("--check-preflight", 2));
+                done(0);
+            });
+        } else if (launch.profile) {
+            const profile = launch.profile.startsWith("file:") ? launch.profile : "file:" + launch.profile;
+            if (has("--import-only"))
+                rdp.openProfile(profile);
+            else
+                window.openConnectionFile(profile);
+            if (has("--check-profile-launch"))
+                until(function () {
+                    return has("--import-only") || credentialRequested || rdp.state === "error";
+                }, function () {
+                    require(has("--import-only") ? !credentialRequested && rdp.state === "idle" : has("--expect-profile-error") ? !credentialRequested : credentialRequested, "Profile launch behavior differs");
+                    capture(credentialRequested ? find("credentialsDialog") : window, arg("--check-profile-launch", 2));
+                    done(0);
+                });
+        }
+    }
+    Connections {
+        target: passwords
+        function onPasswordReady(password, saved) {
+            check.guard(function () {
+                check.credentialRequested = true;
+                if (!check.launch.smoke)
+                    return;
+                if (saved) {
+                    if (rdp.state !== "connecting" && rdp.state !== "connected")
+                        rdp.connectToHost(password, false, true);
+                    return;
+                }
+                const secret = check.liveStarted ? check.launch.reconnectSecret : check.launch.secret;
+                if (!secret)
+                    return;
+                check.after(650, function () {
+                    const dialog = check.find("credentialsDialog"), field = check.find("passwordField"), save = check.find("savePasswordCheck");
+                    check.require(dialog.opened && !save.checked, "Credential prompt/default Save Password invalid");
+                    field.text = secret;
+                    save.checked = check.has("--save-password");
+                    if (check.liveStarted)
+                        check.launch.reconnectSecret = "";
+                    else
+                        check.launch.secret = "";
+                    dialog.accept();
+                });
+            });
+        }
+        function onMasterPasswordRequested(create) {
+            if (!check.launch)
+                return;
+            check.after(500, function () {
+                if (check.has("--cancel-master-password") && !check.has("--master-password-stdin")) {
+                    passwords.cancelMasterPassword();
+                    return;
+                }
+                if (check.has("--master-password-stdin")) {
+                    passwords.submitMasterPassword(check.launch.master);
+                    check.launch.master = "";
+                    if (check.has("--cancel-master-password"))
+                        check.after(10, function () {
+                            passwords.cancelMasterPassword();
+                        });
+                }
+            });
+        }
+        function onOperationFinished(success) {
+            if (check.forgettingPassword)
+                check.done(success && !passwords.stored ? 0 : 7);
+        }
+    }
+    Connections {
+        target: rdp
+        function onCertificatePrompt() {
+            if (check.launch && check.has("--ui-agent"))
+                check.after(400, function () {
+                    if (check.find("certificateDialog").opened)
+                        check.require(!check.find("connectionProgressDialog").visible,
+                            "The modal waiting dialog blocks certificate input");
+                });
+            // A kept-open test app must still ask before later manual connections.
+            if (check.launch && check.launch.smoke && !check.liveStarted)
+                rdp.answerCertificate(check.has("--require-trusted") || check.has("--reject-changed") ? 0 : check.has("--trust-certificate") ? 1 : 2);
+        }
+        function onStateChanged() {
+            if (!check.launch || !check.launch.smoke)
+                return;
+            check.guard(function () {
+                console.log(rdp.state + ": " + rdp.message);
+                if (rdp.state === "connected" && !check.liveStarted) {
+                    check.liveStarted = true;
+                    check.after(3000, check.live);
+                }
+                if (rdp.state === "error") {
+                    if (rdp.credentialsRejected)
+                        check.after(1000, function () {
+                            const dialog = check.find("credentialsDialog"), field = check.find("passwordField"), save = check.find("savePasswordCheck");
+                            check.require(dialog.opened && field.text === "" && !save.checked, "Failed password was retained");
+                            if (check.has("--use-saved-password"))
+                                check.require(!passwords.stored, "Rejected saved password retained");
+                            check.capture(dialog, check.launch.output + ".rejected.png");
+                            if (!check.launch.retry) {
+                                check.done(3);
+                                return;
+                            }
+                            field.text = check.launch.retry;
+                            check.launch.retry = "";
+                            save.checked = check.has("--save-password");
+                            dialog.accept();
+                        });
+                    else
+                        check.done(check.has("--reject-changed") && rdp.certificate.changed ? 0 : 3);
+                }
+            });
+        }
+    }
+    function captureUi() {
+        const folder = arg("--capture-ui");
+        io({
+            op: "mkdir",
+            path: folder
+        });
+        window.optionsExpanded = true;
+        window.applyWindowLimits();
+        window.width = window.expandedWidth;
+        window.height = window.expandedHeight;
+        const tabs = find("settingsTabs");
+        function page(i) {
+            tabs.currentIndex = i;
+            after(300, function () {
+                const view = find("settingsScrollView"), bar = find("settingsVerticalScrollBar");
+                require(bar.visible === (view.contentItem.contentHeight > view.contentItem.height + 1), "Scrollbar shown without overflow");
+                capture(window, folder + "/" + ["general", "display", "local-resources", "experience", "advanced"][i] + ".png");
+                if (i < tabs.count - 1)
+                    page(i + 1);
+                else {
+                    window.optionsExpanded = false;
+                    window.applyWindowLimits();
+                    window.width = window.compactWidth;
+                    window.height = window.compactHeight;
+                    after(300, function () {
+                        capture(window, folder + "/compact.png");
+                        done(0);
+                    });
+                }
+            });
+        }
+        page(0);
+    }
+    function captureAbout() {
+        const folder = arg("--capture-about");
+        io({
+            op: "mkdir",
+            path: folder
+        });
+        click("aboutButton");
+        after(500, function () {
+            const about = find("aboutDialog");
+            require(about.opened, "About button failed");
+            capture(about, folder + "/about.png");
+            click("licenseButton");
+            after(400, function () {
+                const license = find("licenseDialog");
+                require(license.opened, "License failed");
+                capture(license, folder + "/license.png");
+                about.close();
+                after(300, function () {
+                    require(!about.visible && !license.visible, "Child dialog survived About close");
+                    about.open();
+                    after(200, function () {
+                        license.open();
+                        after(300, function () {
+                            window.close();
+                        });
+                    });
+                });
+            });
+        });
+    }
+    function captureCredentials() {
+        window.showCredentialPrompt();
+        after(300, function () {
+            const field = find("passwordField"), dialog = find("credentialsDialog");
+            field.text = "FNRDP masking check";
+            require(!find("savePasswordCheck").checked && field.echoMode === 2 && field.passwordMaskDelay === 0, "Unsafe password default");
+            require(dialog.title === rdp.config.computer, "Credential dialog host title differs");
+            field.showPassword = true;
+            require(field.echoMode === 0, "Eye did not reveal");
+            field.showPassword = false;
+            capture(dialog, arg("--capture-credentials"));
+            field.text = "";
+            done(0);
+        });
+    }
+    function checkCredentialsResize() {
+        const folder = arg("--check-credentials-resize");
+        io({ op: "mkdir", path: folder });
+        rdp.setOption("computer", "192.168.0.24");
+        rdp.setOption("username", "user");
+        window.showCredentialPrompt();
+        const dialog = find("credentialsDialog");
+        after(500, function () {
+            capture(dialog, folder + "/default.png");
+            dialog.errorMessage = "The server rejected the sign-in. Check your user name and password.";
+            after(400, function () {
+                capture(dialog, folder + "/error.png");
+                const nativeWindow = dialog.contentItem.Window.window;
+                let sizingCheck = 0;
+                function fixedSize() {
+                    sizingCheck++;
+                    require(nativeWindow.minimumWidth === dialog.width && nativeWindow.maximumWidth === dialog.width
+                        && nativeWindow.minimumHeight === dialog.height && nativeWindow.maximumHeight === dialog.height,
+                        "Credential window is not fixed to its contents at check " + sizingCheck
+                        + ": " + nativeWindow.minimumWidth + "x" + nativeWindow.minimumHeight + " / "
+                        + nativeWindow.maximumWidth + "x" + nativeWindow.maximumHeight + " / " + dialog.width + "x" + dialog.height);
+                    require(nativeWindow.width === dialog.width && nativeWindow.height === dialog.height, "Credential window and content sizes differ");
+                    require(!(nativeWindow.flags & Qt.WindowMaximizeButtonHint), "Credential window has a maximize control");
+                }
+                fixedSize();
+                nativeWindow.width += 100;
+                nativeWindow.height += 100;
+                after(600, function () {
+                    fixedSize();
+                    function fits() {
+                        require(find("credentialForm").scale === 1, "Credentials were scaled instead of fitted");
+                        for (const name of ["credentialsConnectingHeading", "credentialUsernameField", "passwordField", "savePasswordCheck", "credentialErrorMessage", "credentialOkButton", "credentialCancelButton"]) {
+                            const item = find(name);
+                            require(item.visible, "Missing credential element: " + name);
+                            const start = item.mapToItem(dialog.contentItem, 0, 0), end = item.mapToItem(dialog.contentItem, item.width, item.height);
+                            require(start.x >= -1 && start.y >= -1 && end.x <= dialog.contentItem.width + 1 && end.y <= dialog.contentItem.height + 1, "Credential element clipped: " + name);
+                            if (name === "credentialUsernameField" || name === "passwordField")
+                                require(end.x - start.x >= 96 && end.y - start.y >= 24, "Credential field too small: " + name);
+                        }
+                    }
+                    fits();
+                    const headingTop = find("credentialsConnectingHeading").mapToItem(dialog.contentItem, 0, 0).y;
+                    require(headingTop < 1, "Credential form has excess top spacing");
+                    const error = find("credentialErrorMessage"), ok = find("credentialOkButton");
+                    const errorBottom = error.mapToItem(dialog.contentItem, 0, error.height).y;
+                    require(ok.mapToItem(dialog.contentItem, 0, 0).y - errorBottom <= 24, "Excess spacing between error and buttons");
+                    const buttonBottom = ok.mapToItem(dialog.contentItem, 0, ok.height).y;
+                    require(dialog.contentItem.height - buttonBottom <= 24, "Excess empty space below buttons at the minimum size");
+                    capture(dialog, folder + "/fitted-error.png");
+                    click("savePasswordCheck");
+                    require(find("savePasswordCheck").checked, "Fitted checkbox did not check");
+                    capture(dialog, folder + "/fitted-checked.png");
+                    click("savePasswordCheck");
+                    require(!find("savePasswordCheck").checked, "Fitted checkbox did not uncheck");
+                    rdp.setOption("computer", "rdp-gateway.production.operations.eu-west.corporate.example.com:3390");
+                    dialog.errorMessage = "The server rejected the sign-in. Check your user name, password, domain and the remote computer's sign-in settings, then try again.";
+                    after(400, function () {
+                        fits();
+                        fixedSize();
+                        capture(dialog, folder + "/fitted-long-text.png");
+                        nativeWindow.width = 240;
+                        nativeWindow.height = 240;
+                        after(300, function () {
+                            fixedSize();
+                            fits();
+                            const largerHeight = dialog.height;
+                            dialog.errorMessage = "";
+                            rdp.setOption("computer", "192.168.0.24");
+                            after(400, function () {
+                                fixedSize();
+                                require(dialog.height < largerHeight, "Credential window did not shrink after its message cleared");
+                                const field = find("passwordField");
+                                field.text = "FNRDP cancellation check";
+                                field.showPassword = true;
+                                dialog.reject();
+                                after(400, function () {
+                                    require(!dialog.opened && field.text === "" && !field.showPassword, "Cancelled credentials were retained");
+                                    done(0);
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+    function checkControls() {
+        rdp.setOption("computer", "[2001:db8:abcd:1234:5678:9abc:def0:1234]:3390");
+        const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
+        after(300, function () {
+            require(box.editText === rdp.config.computer, "Computer text lost typed IPv6");
+            require(box.width > 300, "Computer field too narrow");
+            click(box.objectName + "HistoryButton");
+            after(300, function () {
+                require(box.popup.opened, "Recent connections popup failed");
+                click(box.objectName + "HistoryButton");
+                after(300, function () {
+                    require(!box.popup.visible, "Recent connections button did not close the popup");
+                    done(0);
+                });
+            });
+        });
+    }
+    function checkSavedLogin() {
+        const host = rdp.config.computer, user = rdp.config.username, domain = rdp.config.domain;
+        require(rdp.usernameSaved && user !== "", "Saved-login fixture missing");
+        const name = window.optionsExpanded ? "usernameField" : "compactUsernameField";
+        require(!find(name).visible && find(name + "ChangeButton").visible, "Saved account Change button missing");
+        const savedName = find(name + "SavedName"), change = find(name + "ChangeButton");
+        require(Math.abs(change.x - savedName.x - savedName.width - savedName.parent.spacing) < 2,
+            "Change button is not beside the saved user name");
+        click(name + "ChangeButton");
+        require(!rdp.usernameSaved && find(name).visible, "Change did not reveal field");
+        rdp.setOption("computer", "192.0.2.193");
+        require(rdp.config.username === "" && rdp.config.domain === "", "Account leaked to new address");
+        rdp.setOption("computer", host);
+        require(rdp.usernameSaved && rdp.config.username === user && rdp.config.domain === domain, "Account did not restore");
+        done(0);
+    }
+    function checkHistory() {
+        const entries = rdp.recentComputers;
+        require(entries.length === 8, "History must have eight entries");
+        const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
+        rdp.setOption("computer", entries[0]);
+        box.popup.open();
+        after(400, function () {
+            capture(window, arg("--check-history"));
+            const remove = qtBridge.find(box.popup, "removeRecentConnectionButton");
+            require(remove && remove.computer === entries[0], "History remove button missing");
+            qtBridge.click(remove);
+            after(400, function () {
+                require(rdp.recentComputers.length === 7 && rdp.recentComputers.indexOf(entries[0]) < 0 && rdp.config.username === "", "History removal retained details");
+                done(0);
+            });
+        });
+    }
+    function checkScrolling() {
+        window.optionsExpanded = true;
+        window.applyWindowLimits();
+        find("settingsTabs").currentIndex = 2;
+        window.minimumHeight = 400;
+        window.maximumHeight = 400;
+        window.height = 400;
+        after(500, function () {
+            const scroll = find("settingsScrollView").contentItem;
+            require(scroll.interactive && scroll.contentHeight > scroll.height, "No overflowing interactive view");
+            scroll.contentY = 0;
+            qtBridge.wheel(scroll, 0, -120, false);
+            after(400, function () {
+                require(scroll.contentY > 0, "Wheel scrolling failed");
+                const first = scroll.contentY;
+                qtBridge.wheel(scroll, 0, 30, true);
+                after(400, function () {
+                    require(scroll.contentY < first, "Touchpad direction failed");
+                    qtBridge.wheel(scroll, 0, 2000, true);
+                    after(500, function () {
+                        require(Math.abs(scroll.contentY) < 1, "Upper bound failed");
+                        const start = scroll.mapToItem(window.contentItem, 8, scroll.height * 0.8);
+                        qtBridge.touch(window, 0, start);
+                        after(50, function () {
+                            qtBridge.touch(window, 1, Qt.point(start.x, start.y - 20));
+                            after(50, function () {
+                                qtBridge.touch(window, 1, Qt.point(start.x, start.y - 60));
+                                after(50, function () {
+                                    qtBridge.touch(window, 2, Qt.point(start.x, start.y - 60));
+                                    after(700, function () {
+                                        require(scroll.contentY > 0 && scroll.contentY <= scroll.contentHeight - scroll.height + 1, "Native touch/bounds failed");
+                                        done(0);
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+    function checkBar() {
+        const folder = arg("--check-connection-bar");
+        io({
+            op: "mkdir",
+            path: folder
+        });
+        rdp.setOption("computer", "DESKTOP-D61H0EF");
+        window.connectedView = true;
+        window.width = 1100;
+        window.height = 650;
+        after(400, function () {
+            const dock = find("connectionBarDock"), panel = find("connectionToolbar"), host = find("connectionBarHost");
+            dock.pinned = true;
+            require(Math.abs(dock.barLength - dock.minimumLength) < 1, "Bar did not start at minimum");
+            capture(window, folder + "/top.png");
+            const edges = ["left", "right", "bottom", "top"];
+            function edge(i) {
+                dock.restore({
+                    edge: edges[i],
+                    offset: 0.5,
+                    width: 0,
+                    pinned: true
+                });
+                after(250, function () {
+                    require(dock.edge === edges[i], "Dock edge differs");
+                    require(panel.x >= -1 && panel.y >= -1 && panel.x + panel.width <= dock.width + 1 && panel.y + panel.height <= dock.height + 1, "Bar outside bounds");
+                    require(Math.abs(host.rotation) === (i < 2 ? 90 : 0), "Side hostname not vertical");
+                    capture(window, folder + "/" + edges[i] + ".png");
+                    if (i < 3)
+                        edge(i + 1);
+                    else {
+                        dock.pinned = false;
+                        qtBridge.mouse(window, 0, Qt.point(window.width / 2, window.height / 2), 0);
+                        after(2500, function () {
+                            require(!dock.panel.visible, "Unpinned bar did not hide");
+                            require(find("connectionBarRevealLine").visible, "Reveal line absent");
+                            dock.hideHandle = true;
+                            after(200, function () {
+                                require(!find("connectionBarRevealLine").visible, "Reveal-line preference failed");
+                                dock.reveal();
+                                after(250, function () {
+                                    capture(window, folder + "/revealed.png");
+                                    window.requestDisconnect();
+                                    after(300, function () {
+                                        capture(find("disconnectDialog"), folder + "/disconnect-confirmation.png");
+                                        done(0);
+                                    });
+                                });
+                            });
+                        });
+                    }
+                });
+            }
+            edge(0);
+        });
+    }
+    function live() {
+        const out = launch.output;
+        if (has("--ui-agent") && !has("--exercise-files") && !has("--exercise-images")) {
+            const view = find("remoteSurface");
+            qtBridge.mouse(view.Window.window, 0, view.mapToItem(null, view.width / 2, view.height / 2), 0);
+            after(1200, function () { capture(window, out); });
+            return;
+        }
+        if (has("--exercise-images")) {
+            liveImages();
+            return;
+        }
+        if (has("--exercise-files") || has("--exercise-files-large")) {
+            liveFiles();
+            return;
+        }
+        if (has("--exercise-quick-settings")) {
+            liveQuick();
+            return;
+        }
+        if (has("--exercise")) {
+            liveText();
+            return;
+        }
+        if (has("--capture-connection-info")) {
+            const dialog = find("connectionInformationDialog");
+            dialog.open();
+            after(500, function () {
+                require(rdp.networkQuality.latencyMs >= 0, "No measured ping");
+                capture(dialog, out);
+                if (!has("--keep-open"))
+                    done(0);
+            });
+            return;
+        }
+        // Wake an idle remote display before capturing its actual desktop.
+        const view = find("remoteSurface");
+        qtBridge.mouse(view.Window.window, 0, view.mapToItem(null, view.width / 2, view.height / 2), 0);
+        after(3000, function () {
+            capture(window, out);
+            require(rdp.remoteWidth > 0 && rdp.remoteHeight > 0, "No remote framebuffer");
+            rdp.sendWindowsKey();
+            after(1500, function () {
+                capture(window, out + ".input.png");
+                rdp.sendWindowsKey();
+                if (has("--check-native-pixels")) {
+                    checkNativePixels();
+                    if (has("--check-monitor-hotplug"))
+                        checkLiveHotplug();
+                    else
+                        checkRestoredPixels();
+                } else if (!has("--keep-open"))
+                    done(0);
+            });
+        });
+    }
+    function startAgent() {
+        const folder = arg("--ui-agent");
+        let previous = -1;
+        function snapshot() {
+            const about = find("aboutButton"), position = about.mapToGlobal(about.width / 2, about.height / 2);
+            const surface = find("remoteSurface"), viewport = surface.viewport;
+            return { clipboard: qtBridge.clipboard, state: rdp.state,
+                capabilities: rdp.sessionCapabilities, width: window.width, height: window.height,
+                authentication: window.authenticationMethod,
+                viewport: { x: viewport.x, y: viewport.y, width: viewport.width, height: viewport.height },
+                pixelRatio: displayPlatform.pixelRatio(window), hostScreens: displayPlatform.screens,
+                projections: displays.views.map(function (view) {
+                    const crop = view.item.viewport;
+                    return { screen: view.name, x: crop.x, y: crop.y, width: crop.width, height: crop.height };
+                }),
+                shortcuts: displays.shortcutStatus,
+                windowActive: window.active, remoteFocused: find("remoteSurface").activeFocus,
+                remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
+                fullscreen: window.visibility === Window.FullScreen,
+                monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
+                config: rdp.config, ping: rdp.networkQuality.latencyMs,
+                reconnectRequired: rdp.reconnectRequired, aboutOpen: find("aboutDialog").opened,
+                aboutPosition: { x: position.x, y: position.y } };
+        }
+        io({ op: "write", path: folder + "/ready.json", text: JSON.stringify(snapshot()) });
+        function poll() {
+            const reply = qtBridge.io({ op: "read", path: folder + "/command.json" });
+            if (!reply.error) {
+                const command = JSON.parse(reply.value);
+                if (command.seq !== undefined && command.seq !== previous) {
+                    previous = command.seq;
+                    let result = null;
+                    switch (command.action) {
+                    case "clipboard": window.requestActivate(); qtBridge.setClipboard(command.value); break;
+                    case "pattern": window.requestActivate(); qtBridge.setClipboard({ image: io({ op: "image-pattern" }) }); break;
+                    case "option": rdp.setOption(command.key, command.value); break;
+                    case "restore": window.showNormal(); after(300, function () { window.width = command.width; window.height = command.height; }); break;
+                    case "resolution": result = rdp.setRemoteResolution(command.width, command.height); break;
+                    case "fullscreen": displays.startFullscreen(); break;
+                    case "quick": find("quickSettingsDialog").open(); break;
+                    case "info": find("connectionInformationDialog").open(); break;
+                    case "click": click(command.name); break;
+                    case "focus": find(command.name).forceActiveFocus(); break;
+                    case "field": find(command.name).text = command.text; break;
+                    case "pointer": { const item = find(command.name); result = { x: item.mouseX, y: item.mouseY, over: item.containsMouse }; break; }
+                    case "close": find(command.name).close(); break;
+                    case "mouse": qtBridge.mouse(window, command.kind, Qt.point(command.x, command.y), command.buttons || 0); break;
+                    case "reconnect": window.reconnectWithSettings(); break;
+                    case "key": key(command.qt, command.scan, command.modifiers || 0); break;
+                    case "type": rdp.pasteText(command.text); break;
+                    case "drop": result = qtBridge.drop(find("remoteSurface"), command.path); break;
+                    case "capture": capture(command.name ? find(command.name) : window, command.path); break;
+                    case "geometry": {
+                        const dialog = find(command.name);
+                        const candidate = dialog.contentItem.Window.window;
+                        const nativeWindow = candidate !== window ? candidate : null;
+                        result = { width: dialog.width, height: dialog.height, opened: dialog.opened, standaloneWindow: nativeWindow !== null,
+                            windowActive: nativeWindow ? nativeWindow.active : false, focused: dialog.activeFocus,
+                            windowFlags: nativeWindow ? nativeWindow.flags : null,
+                            enabled: dialog.enabled, contentEnabled: dialog.contentItem.enabled,
+                            dragStarted: nativeWindow ? nativeWindow.dragStarted : false,
+                            minimumWidth: nativeWindow ? nativeWindow.minimumWidth : null, maximumWidth: nativeWindow ? nativeWindow.maximumWidth : null,
+                            minimumHeight: nativeWindow ? nativeWindow.minimumHeight : null, maximumHeight: nativeWindow ? nativeWindow.maximumHeight : null,
+                            minimizeButton: nativeWindow ? (nativeWindow.flags & Qt.WindowMinimizeButtonHint) !== 0 : false,
+                            maximizeButton: nativeWindow ? (nativeWindow.flags & Qt.WindowMaximizeButtonHint) !== 0 : false };
+                        if (command.name === "credentialsDialog") {
+                            result.passwordLength = find("passwordField").text.length;
+                            result.passwordVisible = find("passwordField").showPassword;
+                        }
+                        if (command.name === "certificateDialog")
+                            result.waitingDialogVisible = find("connectionProgressDialog").visible;
+                        break;
+                    }
+                    case "pixels": checkNativePixels(); result = true; break;
+                    case "snapshot": break;
+                    case "shortcuts": result = qtBridge.io({ op: "shortcut-forwarding", enabled: command.enabled }); break;
+                    case "quit": io({ op: "write", path: folder + "/response.json", text: JSON.stringify({ seq: command.seq, result: null, snapshot: snapshot() }) }); done(0); return;
+                    default: throw new Error("Unknown test-agent action");
+                    }
+                    const sequence = command.seq;
+                    after(150, function () {
+                        io({ op: "write", path: folder + "/response.json", text: JSON.stringify({ seq: sequence, result: result, snapshot: snapshot() }) });
+                    });
+                }
+            }
+            after(100, poll);
+        }
+        after(100, poll);
+    }
+    function liveText() {
+        const script = io({
+            op: "text-script"
+        });
+        io({
+            op: "write",
+            path: launch.output + ".ps1",
+            text: "\ufeff" + script
+        });
+        if (!io({
+            op: "env",
+            name: "FNRDP_TEXT_TEST_EXTERNAL"
+        })) {
+            qtBridge.setClipboard({
+                text: script
+            });
+            after(1000, function () {
+                command('powershell -NoProfile -STA -Command "iex (Get-Clipboard -Raw)"');
+            });
+        }
+        until(function () {
+            return qtBridge.clipboard.remote && qtBridge.clipboard.text === "FNRDP_TEXT_TEST_READY";
+        }, function () {
+            qtBridge.setClipboard({
+                text: "FNRDP Fluff text\nUnicode: café — שלום 🐾\nSecond line."
+            });
+            until(function () {
+                require(!qtBridge.clipboard.text.startsWith("FNRDP_TEXT_TEST_FAILED:"), qtBridge.clipboard.text);
+                return qtBridge.clipboard.remote && qtBridge.clipboard.text === "FNRDP Windows text\nUnicode: café — שלום 🐾\nSecond line.";
+            }, function () {
+                capture(window, launch.output);
+                window.showNormal();
+                window.width = 960;
+                window.height = 640;
+                until(function () {
+                    return rdp.remoteWidth === Math.round(window.width * displayPlatform.pixelRatio(window));
+                }, function () {
+                    const dialog = find("connectionInformationDialog");
+                    dialog.open();
+                    after(300, function () {
+                        require(rdp.networkQuality.latencyMs >= 0, "No measured connection latency");
+                        capture(dialog, launch.output + ".info.png");
+                        done(0);
+                    });
+                });
+            }, 400);
+        }, 900);
+    }
+    function checkRestoredPixels() {
+        window.showNormal();
+        window.width = 960;
+        window.height = 640;
+        until(function () {
+            return rdp.remoteWidth === Math.round(window.width * displayPlatform.pixelRatio(window));
+        }, function () {
+            after(300, function () {
+                checkNativePixels();
+                capture(window, launch.output + ".windowed.png");
+                done(0);
+            });
+        });
+    }
+    function checkLiveHotplug() {
+        const count = displays.monitorCount, plan = displayPlatform.plan(true);
+        require(count >= 3 && count === plan.monitors.length, "Three outputs required for live hotplug check");
+        require(rdp.remoteWidth === plan.bounds.width && rdp.remoteHeight === plan.bounds.height, "Initial native monitor dimensions differ");
+        io({
+            op: "write",
+            path: launch.output + ".ready",
+            text: JSON.stringify(plan)
+        });
+        until(function () {
+            const p = displayPlatform.plan(true);
+            return displays.hostMonitorCount === count - 1 && displays.monitorCount === count - 1 && rdp.remoteWidth === p.bounds.width && rdp.remoteHeight === p.bounds.height;
+        }, function () {
+            after(1200, function () {
+                checkNativePixels();
+                require(rdp.connectionBarState.edge === "top" && rdp.connectionBarState.offset === 0.5 && rdp.connectionBarState.pinned, "Hotplug did not restore primary pinned bar");
+                io({
+                    op: "write",
+                    path: launch.output + ".hotplug",
+                    text: JSON.stringify(displayPlatform.plan(true))
+                });
+                checkRestoredPixels();
+            });
+        }, 600);
+    }
+    function checkNativePixels() {
+        const views = displays.views.length ? displays.views : [
+            {
+                window: window,
+                item: find("sessionView")
+            }
+        ];
+        const frame = qtBridge.framebuffer(rdp);
+        for (const view of views) {
+            const v = view.item.viewport;
+            const result = io({
+                op: "native-pixels",
+                screenshot: qtBridge.snapshot(view.window),
+                frame: frame,
+                viewport: {
+                    x: v.x,
+                    y: v.y,
+                    width: v.width,
+                    height: v.height
+                }
+            });
+            require(result.exact, "Rendered pixels were filtered or scaled: " + result.matched + "/" + result.compared);
+        }
+    }
+    function checkStableProjection() {
+        window.connectedView = true;
+        displays.startFullscreen();
+        after(900, function () {
+            const views = displays.views.slice(), dock = find("connectionBarDock");
+            require(views.length > 0, "No fullscreen display views");
+            dock.pinned = false;
+            rdp.sessionSettingsChanged();
+            after(600, function () {
+                require(!dock.pinned, "Unrelated settings change reset the saved pin state");
+                require(displays.views.length === views.length, "Unchanged display layout recreated views");
+                for (let i = 0; i < views.length; ++i)
+                    require(displays.views[i].item === views[i].item && displays.views[i].window === views[i].window, "Unchanged monitor view was destroyed");
+                done(0);
+            });
+        });
+    }
+    function checkMulti() {
+        const folder = arg("--check-multi-monitor");
+        io({
+            op: "mkdir",
+            path: folder
+        });
+        require(displays.hostMonitorCount >= 2, "Multiple outputs required");
+        rdp.setOption("useMultimon", "1");
+        rdp.setOption("computer", "very-long-hostname.multi-monitor.example.com");
+        window.connectedView = true;
+        displays.startFullscreen();
+        after(900, function () {
+            const plan = displayPlatform.plan(true);
+            require(displays.fullscreen && displays.monitorCount === plan.monitors.length, "Fullscreen views differ from topology");
+            for (let i = 0; i < displays.views.length; ++i) {
+                const view = displays.views[i], m = plan.monitors[i], g = displayPlatform.screenGeometry(m.name);
+                require(view.window.visibility === Window.FullScreen && view.window.width === g.width && view.window.height === g.height, "Wrong output geometry");
+                require(plan.monitors.length === 1 ? view.item.viewport.width === 0 && view.item.viewport.height === 0
+                    : view.item.viewport.x === m.x - plan.bounds.x && view.item.viewport.y === m.y - plan.bounds.y && view.item.viewport.width === m.width && view.item.viewport.height === m.height, "Wrong framebuffer crop");
+                require(view.item.barVisible === (i === 0), "Primary bar placement wrong");
+                if (i > 0)
+                    require((view.window.flags & Qt.Tool) === Qt.Tool && view.window.transientParent === window, "Ungrouped satellite");
+                capture(view.window, folder + "/" + m.name + ".png");
+            }
+            const source = displays.views[0].item, target = displays.views[1], g = displayPlatform.screenGeometry(target.name), saved = rdp.connectionBarState;
+            require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Cross-output drag refused");
+            displays.finishBarMove();
+            after(200, function () {
+                const dock = qtBridge.find(target.window, "connectionBarDock");
+                require(!source.barVisible && target.item.barVisible && dock.sideEdge && !dock.pinned, "Cross-output side/pin state wrong");
+                require(rdp.connectionBarState.edge === saved.edge && rdp.connectionBarState.offset === saved.offset, "Secondary position persisted");
+                displays.minimize();
+                after(400, function () {
+                    for (const v of displays.views)
+                        if (v.window !== window)
+                            require(!v.window.visible, "Minimize left satellite visible");
+                    displays.startFullscreen();
+                    after(400, function () {
+                        for (const v of displays.views)
+                            require(v.window.visible, "Restore lost monitor");
+                        window.showNormal();
+                        after(500, function () {
+                            require(!displays.fullscreen && displays.monitorCount === 0 && source.viewport.width === 0, "Restore retained stale monitor/crop");
+                            done(0);
+                        });
+                    });
+                });
+            });
+        });
+    }
+    function liveImages() {
+        if (!io({
+            op: "env",
+            name: "FNRDP_IMAGE_TEST_EXTERNAL"
+        })) {
+            qtBridge.setClipboard({
+                text: io({
+                    op: "image-script"
+                })
+            });
+            after(1000, function () {
+                command('powershell -NoProfile -STA -Command "iex (Get-Clipboard -Raw)"');
+            });
+        }
+        after(4500, function () {
+            qtBridge.setClipboard({
+                image: io({
+                    op: "image-pattern"
+                })
+            });
+        });
+        until(function () {
+            return qtBridge.clipboard.remote && qtBridge.clipboard.text === "FNRDP Paint image copied";
+        }, function () {
+            const clip = qtBridge.clipboard;
+            require(clip.width === 160 && clip.height === 96 && clip.first === "#ff0000" && clip.last === "#00ff00", "Returned image pixels differ");
+            capture(window, launch.output);
+            done(0);
+        }, 300);
+    }
+    function liveFiles() {
+        fileFixture = io({
+            op: "file-fixture",
+            desktop: qtBridge.desktop,
+            large: has("--exercise-files-large")
+        });
+        io({
+            op: "write",
+            path: launch.output + ".ps1",
+            text: "\ufeff" + fileFixture.script
+        });
+        if (!io({
+            op: "env",
+            name: "FNRDP_FILE_TEST_EXTERNAL"
+        }))
+            qtBridge.setClipboard({
+                text: fileFixture.script
+            });
+        const script = io({
+            op: "env",
+            name: "FNRDP_FILE_TEST_SCRIPT"
+        });
+        if (!io({
+            op: "env",
+            name: "FNRDP_FILE_TEST_EXTERNAL"
+        }))
+            after(1000, function () {
+                command(script ? 'powershell -NoProfile -STA -ExecutionPolicy Bypass -File ' + script : 'powershell -NoProfile -STA -Command "iex (Get-Clipboard -Raw)"');
+            });
+        until(function () {
+            return qtBridge.clipboard.remote && qtBridge.clipboard.text === "FNRDP_FILE_TEST_READY";
+        }, function () {
+            qtBridge.setClipboard({
+                files: [qtBridge.desktop + "/" + fileFixture.name]
+            });
+            if (has("--rename-copied-source"))
+                after(600, function () {
+                    io({ op: "rename", path: qtBridge.desktop + "/" + fileFixture.name,
+                        destination: qtBridge.desktop + "/" + fileFixture.name + ".moved" });
+                });
+            after(1500, function () {
+                const s = find("remoteSurface");
+                qtBridge.click(s);
+                combo(Qt.Key_Control, 37, Qt.Key_V, 55, Qt.ControlModifier);
+            });
+        }, 900);
+        until(function () {
+            return qtBridge.clipboard.remote && qtBridge.clipboard.files.length > 0;
+        }, function () {
+            if (has("--exercise-files-large")) {
+                window.showMinimized();
+                io({
+                    op: "start",
+                    name: "dolphin",
+                    args: ["--new-window", qtBridge.desktop]
+                });
+                after(2500, function () {
+                    io({
+                        op: "start",
+                        name: "ydotool",
+                        args: ["key", "29:1", "47:1", "47:0", "29:0"]
+                    });
+                });
+                after(3500, function () {
+                    io({
+                        op: "start",
+                        name: "spectacle",
+                        args: ["-b", "-n", "-f", "-p", "-o", launch.output + ".progress.png"]
+                    });
+                });
+            } else {
+                io({
+                    op: "copy",
+                    source: qtBridge.clipboard.files[0],
+                    destination: "file:" + qtBridge.desktop + "/"
+                });
+            }
+            until(function () {
+                const r = qtBridge.io({
+                    op: "hash",
+                    path: qtBridge.desktop + "/" + fileFixture.incoming,
+                    size: fileFixture.size
+                });
+                return r.value === fileFixture.expected;
+            }, function () {
+                window.showFullScreen();
+                after(1500, function () {
+                    require(qtBridge.drop(find("remoteSurface"), qtBridge.desktop + "/" + fileFixture.drop), "Host-to-Windows drop refused");
+                    until(function () {
+                        require(!qtBridge.clipboard.text.startsWith("FNRDP_FILES_CHECK_FAILED:"), qtBridge.clipboard.text);
+                        return qtBridge.clipboard.text === "FNRDP_FILES_CHECK_PASS";
+                    }, function () {
+                        capture(window, launch.output);
+                        done(0);
+                    }, 1200);
+                });
+            }, 1200);
+        }, 900);
+    }
+    function liveQuick() {
+        const out = launch.output;
+        io({
+            op: "mkdir",
+            path: out
+        });
+        const dialog = find("quickSettingsDialog"), tabs = find("quickSettingsTabs");
+        require(rdp.sessionCapabilities.displayControl && rdp.sessionCapabilities.clipboard, "Channels not negotiated");
+        const dock = find("connectionBarDock");
+        require(dock.preferredWidth === 0 && Math.abs(dock.barLength - dock.minimumLength) < 1, "Default bar size incorrect");
+        capture(window, out + "/session.png");
+        window.showNormal();
+        window.width = 1200;
+        window.height = 800;
+        until(function () {
+            return !displays.fullscreen && rdp.remoteWidth === Math.round(window.width * displayPlatform.pixelRatio(window));
+        }, function () {
+            dialog.open();
+            after(400, function () {
+                click("quickAutoResize");
+                find("quickResolutionWidth").text = "1024";
+                find("quickResolutionHeight").text = "768";
+                click("quickApplyResolution");
+                until(function () {
+                    return rdp.remoteWidth === 1024 && rdp.remoteHeight === 768;
+                }, function () {
+                    capture(dialog, out + "/display.png");
+                    window.width = 1280;
+                    window.height = 760;
+                    after(1100, function () {
+                        require(rdp.remoteWidth === 1024 && rdp.remoteHeight === 768, "Fixed resolution changed on resize");
+                        click("quickAutoResize");
+                        tabs.currentIndex = 1;
+                        after(300, function () {
+                            if (rdp.config.clipboard === "0")
+                                click("quickClipboard");
+                            capture(dialog, out + "/resources.png");
+                            click("quickClipboard");
+                            require(rdp.config.clipboard === "0" && !rdp.reconnectRequired, "Clipboard toggle required reconnect");
+                            click("quickClipboard");
+                            click("quickPrinters");
+                            require(rdp.reconnectRequired, "Printer negotiation missing");
+                            capture(dialog, out + "/resources-pending.png");
+                            click("quickPrinters");
+                            require(!rdp.reconnectRequired, "Reverted printer remained pending");
+                            tabs.currentIndex = 2;
+                            after(300, function () {
+                                capture(dialog, out + "/experience.png");
+                                click("quickWallpaper");
+                                require(rdp.reconnectRequired, "Appearance negotiation missing");
+                                capture(dialog, out + "/experience-pending.png");
+                                dialog.close();
+                                window.reconnectWithSettings();
+                                until(function () {
+                                    require(!find("credentialsDialog").opened, "Session restart asked for a password");
+                                    require(!find("masterPasswordDialog").opened, "Session restart asked to unlock passwords");
+                                    return rdp.state === "connected" && !rdp.reconnectRequired;
+                                }, function () {
+                                    rdp.setOption("disableWallpaper", "0");
+                                    dialog.open();
+                                    tabs.currentIndex = 2;
+                                    after(400, function () {
+                                        capture(dialog, out + "/reconnected.png");
+                                        done(0);
+                                    });
+                                }, 300);
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
+}

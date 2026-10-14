@@ -1,0 +1,422 @@
+{
+  "date": "2026-10-14",
+  "candidate": "KRDP / Plasma 6.8 Beta 2 (6.7.91-1), matching system stack",
+  "client": {
+    "package": "FNRDP 2026.10-20",
+    "commit": "b66bc98",
+    "freerdp": "3.32.2",
+    "qt": "6.12.0",
+    "platform": "KDE Wayland",
+    "applicationChanged": false
+  },
+  "server": {
+    "address": "192.168.0.24",
+    "installation": "Full signed pacman system upgrade and VM reboot. System KRDP service; no isolated runtime or temporary account/backend override.",
+    "packageEntries": 441,
+    "kernel": "7.2.10-arch1-1",
+    "krdp": "6.7.91-1",
+    "kwin": "6.7.91-1",
+    "plasmaWorkspace": "6.7.91-1",
+    "plasmaDesktop": "6.7.91-1",
+    "plasmaLoginManager": "6.7.91-1",
+    "desktopPortalKde": "6.7.91-1",
+    "kpipewire": "6.7.91-1",
+    "qt": "6.12.0-2",
+    "frameworks": "6.31.0",
+    "freerdp": "3.32.2",
+    "pipewire": "1.6.9",
+    "libei": "1.6.0",
+    "activeExecutable": "/usr/bin/krdpserver",
+    "activeLibraries": "/usr/lib",
+    "liveVerification": "KWin support information, portal process and KRDP process/library maps verified after reboot.",
+    "ancillaryPackages": "kgamma and wacomtablet remain 6.7.5-1; kde-unstable has no beta packages for them.",
+    "backup": "/home/user/FNRDP-Plasma-6.8-test-2026-10-14/backup",
+    "hypervisorSnapshot": false,
+    "stopTimeoutSeconds": 15
+  },
+  "security": {
+    "systemUserPam": {
+      "offer11": {
+        "selected": 8,
+        "flags": 11,
+        "authentication": "FAIL: missing SAM user / SEC_E_NO_CREDENTIALS"
+      },
+      "offer3": {
+        "selected": 1,
+        "flags": 11
+      },
+      "offer1": {
+        "selected": 1,
+        "flags": 11
+      },
+      "offer0": {
+        "failure": 1
+      },
+      "noNegotiation": {
+        "failure": 1
+      },
+      "automatedAttempts": [
+        {
+          "protocol": 8,
+          "success": false,
+          "ms": 138
+        },
+        {
+          "protocol": 1,
+          "success": true,
+          "ms": 46
+        }
+      ],
+      "timingNote": "Scripted initial certificate acceptance for timing; final normal session used explicit approval, whose wait is excluded."
+    },
+    "rdpOnlyAccount": {
+      "offer11": {
+        "selected": 8,
+        "flags": 11
+      },
+      "offer3": {
+        "selected": 2,
+        "flags": 11
+      },
+      "offer1": {
+        "failure": 5
+      },
+      "offer0": {
+        "failure": 5
+      },
+      "noNegotiation": {
+        "failure": 5
+      },
+      "liveAuthentication": {
+        "protocol": 8,
+        "success": true,
+        "ms": 50
+      },
+      "temporaryAccountRemoved": true,
+      "firstImageRecovery": {
+        "needed": true,
+        "delaySeconds": 5,
+        "retryProtocol": 8,
+        "retryAuthenticationMs": 30,
+        "result": "Visible after one automatic first-image retry. Authentication succeeded initially; capture recovery kept extended NLA."
+      }
+    },
+    "invalidPassword": {
+      "attempts": [
+        {
+          "protocol": 8,
+          "success": false,
+          "ms": 40
+        },
+        {
+          "protocol": 2,
+          "success": false,
+          "ms": 28
+        }
+      ],
+      "tlsAttempted": false,
+      "legacyAttempted": false,
+      "result": "Rejected. FNRDP retries ordinary NLA once after extended-NLA logon failure, then stops. This is an extra authentication attempt, not a TLS downgrade."
+    },
+    "windows10Comparison": "Negotiation probe unchanged: offer11 -> 8; offer3 -> 2; TLS/Legacy -> NLA required; no extension -> reset. Windows authentication was not repeated because FNRDP was unchanged."
+  },
+  "capabilities": {
+    "clipboard": true,
+    "displayControl": true,
+    "maxMonitors": 1,
+    "multiMonitor": false,
+    "fileStreaming": false
+  },
+  "clipboard": {
+    "alternating": {
+      "forward": 50,
+      "reverse": 50,
+      "passed": 100,
+      "failed": 0
+    },
+    "controls": "PASS: sharing off/on, rapid updates, newer local copy wins, repeated identical Unicode",
+    "fallbackActivationsAcrossSharedRun": 58,
+    "fallbackOwnership": "Client Qt/Wayland native publication recovery remains necessary; the server update does not remove it.",
+    "imageAnnouncement": "160x96 client image announced; server implementation remains CF_UNICODETEXT-only. No image transfer claimed.",
+    "fileDrop": "Rejected (false) without disconnect; server file streaming absent.",
+    "emptyOrClear": "SKIPPED: native clear-state probe unavailable"
+  },
+  "keyboard": {
+    "method": "Rust uinput through the client compositor",
+    "commonCombinationsRecorded": 17,
+    "meta": "PASS: remote launcher",
+    "altTab": "PASS: remote window switch; client retained focus",
+    "altF4": "PASS: only disposable remote editor closed",
+    "ctrlShiftEsc": "PASS: remote Mission Center activated from a distinct QML foreground window",
+    "ctrlAltDel": "PASS: remote KDE power/logout chooser; canceled",
+    "winL": "PASS: remote lock; host remained active",
+    "physicalDeviceFeel": "Not measured"
+  },
+  "input": {
+    "backend": "Default portal/libei path",
+    "automaticRecoveryDisabled": true,
+    "recoveryDisableTiming": "Before portal physical mutations; direct/virtual tests disabled recovery before startup.",
+    "baselineNineTargets": "PASS: 0 through 8, exactly once each",
+    "scaleOnly200": {
+      "physical": [
+        1280,
+        800
+      ],
+      "logical": [
+        640,
+        400
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ],
+      "reconnectAfterScale": false
+    },
+    "combinedIncreaseAnd125": {
+      "physical": [
+        1920,
+        1080
+      ],
+      "logical": [
+        1536,
+        864
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ]
+    },
+    "resolutionDecrease": {
+      "physical": [
+        1024,
+        768
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ],
+      "reconnectAfterChange": false
+    },
+    "discardedProbes": "All physical clicks used actual rendered target centers in this run.",
+    "clientLayoutIssue": "Fullscreen display control makes FNRDP retain the requested host viewport even when a shared physical desktop is smaller; unused area remains.",
+    "directPlasmaScale": {
+      "physical": [
+        1920,
+        1080
+      ],
+      "scaleBefore": 1,
+      "scaleAfter": 2,
+      "logicalAfter": [
+        960,
+        540
+      ],
+      "expectedTarget": 4,
+      "actualTarget": 8,
+      "baselineActualTarget": 4,
+      "manualRestartActualTarget": 4,
+      "result": "FAIL until Restart Session. KRDP direct backend caches logical dimensions.",
+      "method": "Native Rust uinput at the same visible center"
+    }
+  },
+  "lockedStartup": {
+    "existingLockUnlock": "PASS",
+    "freshTlsCaptureWhileLocked": "PASS with automatic image retries disabled",
+    "remoteUnlock": "PASS via RDP Return, digit scancodes and Return; ScreenSaver active changed true to false",
+    "hostUnlockNeeded": false,
+    "intermittentIssueEliminated": "Not established by this bounded test"
+  },
+  "virtualMonitor": {
+    "portal": {
+      "created": true,
+      "cliInitialRequest": [
+        1280,
+        800
+      ],
+      "initialWithAutomaticResizeOff": [
+        1920,
+        1080
+      ],
+      "explicitRequest": [
+        800,
+        600
+      ],
+      "explicitActual": [
+        800,
+        600
+      ],
+      "automaticIncrease": [
+        1280,
+        800
+      ],
+      "automaticDecrease": [
+        1024,
+        768
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ],
+      "input": "PASS through complete client QML mouse gestures and RDP",
+      "reconnectedForResize": false
+    },
+    "plasma": {
+      "created": true,
+      "initial": [
+        1280,
+        800
+      ],
+      "explicitRequest": [
+        800,
+        600
+      ],
+      "explicitActual": [
+        800,
+        600
+      ],
+      "automaticIncrease": [
+        1280,
+        800
+      ],
+      "automaticDecrease": [
+        1024,
+        768
+      ],
+      "input": "FAIL: no virtual receipts; physical control fixture received target 0 from the same center click.",
+      "outputOrigin": [
+        1920,
+        0
+      ],
+      "sourceEvidence": "PlasmaScreencastV1Session converts to logical coordinates without adding the selected output origin.",
+      "reconnectedForResize": false
+    },
+    "continuousSoftwareQmlRendering": {
+      "result": "FAIL in the VM control",
+      "rdpMarker": 0,
+      "virtualServerSideMarker": 0,
+      "physicalServerSideMarker": 9,
+      "virtualTimerReached": 458,
+      "clientNativePixelCheck": true,
+      "correctedFixtureVisibility": true,
+      "originZeroControl": "Did not restore updates; original layout restored.",
+      "ownership": "Server-side Spectacle also shows frozen virtual pixels. Same software QML control updates physically. Qt/KWin virtual rendering is implicated; precise cause and other application/render paths remain unverified."
+    },
+    "result": "Both backend geometries resize live. Portal virtual input passes; direct input and continuous software QML rendering prevent a blanket virtual-session pass.",
+    "independentRdpMonitors": "Unsupported: one graphics monitor and maxMonitors=1.",
+    "setupNotes": [
+      "Hidden manual Apply was initially tried while automatic resizing was enabled; repeated with visible manual controls.",
+      "Fixture placement/visibility corrected before final rendering controls."
+    ]
+  },
+  "lifecycle": {
+    "regularStops": [
+      {
+        "mode": "shared portal",
+        "ms": 15181,
+        "result": "timeout"
+      },
+      {
+        "mode": "NLA account",
+        "ms": 29,
+        "result": "success"
+      },
+      {
+        "mode": "portal virtual",
+        "ms": 15060,
+        "result": "timeout"
+      },
+      {
+        "mode": "plasma virtual",
+        "ms": 93,
+        "result": "success"
+      },
+      {
+        "mode": "plasma physical",
+        "ms": 15269,
+        "result": "timeout"
+      },
+      {
+        "mode": "portal video control",
+        "ms": 15076,
+        "result": "timeout"
+      }
+    ],
+    "regularTimeouts": 4,
+    "regularCleanStops": 2,
+    "additionalHarnessReset": {
+      "ms": 15192,
+      "result": "timeout"
+    },
+    "forcedStopSeconds": 15,
+    "result": "Graceful shutdown remains intermittent on the matching stack.",
+    "serverWarnings": "PipeWire wrong-context/thread warnings correlate with stalls; exact cause not isolated."
+  },
+  "unsupported": [
+    "Image clipboard",
+    "File/folder clipboard and file streaming",
+    "Clipboard file drag/drop",
+    "Remote sound playback (source explicitly disables it)",
+    "AVC444/AVC444v2",
+    "Legacy RDP security",
+    "Independent RDP monitor layouts"
+  ],
+  "unverified": [
+    "KRDP 6.8 final release",
+    "Headless/login-screen operation",
+    "Concurrent successful remote clients",
+    "Microphone/drive/printer/smartcard/USB/serial/RemoteApp/gateway workflows",
+    "Controlled latency or encoder-performance comparison",
+    "Physical keyboard/touch/mouse feel",
+    "Finished Flatpak",
+    "Windows versions other than the existing Windows 10 comparison",
+    "Virtual rendering with other applications, hardware QtQuick and other graphics drivers"
+  ],
+  "finalState": {
+    "serverMode": "Original shared desktop, default portal, system-user/PAM",
+    "service": "Official /usr/bin/krdpserver; only stop-timeout override retained",
+    "display": [
+      1920,
+      1080
+    ],
+    "position": [
+      0,
+      0
+    ],
+    "scale": 1,
+    "temporaryRdpAccount": "Removed",
+    "temporaryBackendAndVirtualMonitor": "Removed",
+    "temporaryAutologin": "Removed after reboot",
+    "fittedDialogs": "Preserved",
+    "client": "Normal installed FNRDP; explicit certificate approval; no smoke-test autoacceptance; left connected",
+    "clipboard": true,
+    "shortcutForwarding": true,
+    "reconnectRecovery": true,
+    "focus": {
+      "state": "connected",
+      "remote": [
+        1920,
+        1080
+      ],
+      "active": true,
+      "focused": true,
+      "shortcuts": {
+        "active": true,
+        "available": true
+      }
+    }
+  },
+  "screenshots": {
+    "desktop": "docs/images/krdp-plasma-6.8/working.png",
+    "commonKeys": "docs/images/krdp-plasma-6.8/keyboard.png",
+    "scale200": "docs/images/krdp-plasma-6.8/scale-200.png",
+    "directScaleFailure": "docs/images/krdp-plasma-6.8/direct-scale-200.png",
+    "directScaleRecovery": "docs/images/krdp-plasma-6.8/direct-scale-recovered.png",
+    "virtualResize": "docs/images/krdp-plasma-6.8/virtual-plasma.png",
+    "virtualRenderingControl": "docs/images/krdp-plasma-6.8/server-video-pair.png",
+    "lockedStartup": "docs/images/krdp-plasma-6.8/fresh-locked.png",
+    "negotiation": "docs/images/krdp-plasma-6.8/negotiation.png"
+  }
+}

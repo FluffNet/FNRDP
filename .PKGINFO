@@ -1,0 +1,35 @@
+pkgname = fnrdp
+pkgbase = fnrdp
+xdata = pkgtype=pkg
+pkgver = 2026.10b-1
+pkgdesc = Native remote desktop client for Fluff Linux
+url = https://github.com/FluffNet/FNRDP
+builddate = 1791949137
+packager = FluffNet LLC
+size = 1703796
+arch = x86_64
+license = MIT
+depend = glibc
+depend = gcc-libs
+depend = qt6-base>=6.8
+depend = qt6-declarative>=6.8
+depend = qt6-wayland>=6.8
+depend = kirigami
+depend = qqc2-desktop-style
+depend = breeze-icons
+optdepend = kwallet: system password wallet
+depend = kwayland
+depend = wayland
+depend = libkscreen
+depend = openssl
+depend = libpng
+depend = dbus
+depend = json-c>=0.15
+depend = freerdp>=3.32
+depend = fuse3
+depend = shared-mime-info
+depend = desktop-file-utils
+makedepend = base-devel
+makedepend = rust>=1.85
+makedepend = cmake>=3.25
+makedepend = pkgconf

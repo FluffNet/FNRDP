@@ -1,0 +1,173 @@
+RDP_CLIENT_ENTRY_POINTS|Entry
+ Size|u32
+ Version|u32
+ ContextSize|u32
+ ClientNew|Option<unsafe extern "C" fn(*mut Instance, *mut Context) -> i32>
+rdpClientContext|ClientContext
+ context|Context
+freerdp|Instance
+ context|*mut Context
+ PreConnect|Option<unsafe extern "C" fn(*mut Instance) -> i32>
+ PostConnect|Option<unsafe extern "C" fn(*mut Instance) -> i32>
+ PostDisconnect|Option<unsafe extern "C" fn(*mut Instance) -> ()>
+ VerifyCertificateEx|Option<unsafe extern "C" fn(*mut Instance, *const c_char, u16, *const c_char, *const c_char, *const c_char, *const c_char, u32) -> u32>
+ VerifyChangedCertificateEx|Option<VerifyChangedCertificate>
+ AuthenticateEx|Option<unsafe extern "C" fn(*mut Instance, *mut *mut c_char, *mut *mut c_char, *mut *mut c_char, i32) -> i32>
+rdpContext|Context
+ instance|*mut Instance
+ gdi|*mut Gdi
+ update|*mut Update
+ settings|*mut c_void
+ input|*mut c_void
+ graphics|*mut c_void
+ pubSub|*mut c_void
+rdpUpdate|Update
+ BeginPaint|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ EndPaint|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ DesktopResize|Option<unsafe extern "C" fn(*mut Context) -> i32>
+rdpGdi|Gdi
+ width|i32
+ height|i32
+ stride|u32
+ primary|*mut GdiBitmap
+ primary_buffer|*mut u8
+ palette|Palette
+gdiPalette|Palette
+gdiBitmap|GdiBitmap
+ hdc|*mut GdiDc
+GDI_DC|GdiDc
+ hwnd|*mut GdiWindow
+GDI_WND|GdiWindow
+ invalid|*mut GdiRegion
+GDI_RGN|GdiRegion
+ null|i32
+rdpPointer|Pointer
+ size|usize
+ New|Option<unsafe extern "C" fn(*mut Context, *mut Pointer) -> i32>
+ Free|Option<unsafe extern "C" fn(*mut Context, *mut Pointer) -> ()>
+ Set|Option<unsafe extern "C" fn(*mut Context, *mut Pointer) -> i32>
+ SetNull|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ SetDefault|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ xPos|u32
+ yPos|u32
+ width|u32
+ height|u32
+ xorBpp|u32
+ lengthAndMask|u32
+ lengthXorMask|u32
+ xorMaskData|*mut u8
+ andMaskData|*mut u8
+rdpAutoDetect|AutoDetect
+ context|*mut Context
+ NetworkCharacteristicsResult|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, *const NetworkResult) -> i32>
+rdpNetworkCharacteristicsResult|NetworkResult
+ type|u32
+ averageRTT|u32
+ bandwidth|u32
+ChannelConnectedEventArgs|ChannelEvent
+ name|*const c_char
+ pInterface|*mut c_void
+MONITOR_ATTRIBUTES|MonitorAttributes
+ physicalWidth|u32
+ physicalHeight|u32
+ orientation|u32
+ desktopScaleFactor|u32
+ deviceScaleFactor|u32
+rdpMonitor|Monitor
+ x|i32
+ y|i32
+ width|i32
+ height|i32
+ is_primary|u32
+ orig_screen|u32
+ attributes|MonitorAttributes
+DISPLAY_CONTROL_MONITOR_LAYOUT|DisplayMonitor
+ Flags|u32
+ Left|i32
+ Top|i32
+ Width|u32
+ Height|u32
+ PhysicalWidth|u32
+ PhysicalHeight|u32
+ Orientation|u32
+ DesktopScaleFactor|u32
+ DeviceScaleFactor|u32
+DispClientContext|Display
+ custom|*mut c_void
+ DisplayControlCaps|Option<unsafe extern "C" fn(*mut Display, u32, u32, u32) -> u32>
+ SendMonitorLayout|Option<unsafe extern "C" fn(*mut Display, u32, *mut DisplayMonitor) -> u32>
+CLIPRDR_HEADER|ClipHeader
+ msgType|u16
+ msgFlags|u16
+ dataLen|u32
+CLIPRDR_GENERAL_CAPABILITY_SET|ClipGeneral
+ capabilitySetType|u16
+ capabilitySetLength|u16
+ version|u32
+ generalFlags|u32
+CLIPRDR_CAPABILITIES|ClipCaps
+ common|ClipHeader
+ cCapabilitiesSets|u32
+ capabilitySets|*mut ClipGeneral
+CLIPRDR_FORMAT|ClipFormat
+ formatId|u32
+ formatName|*mut c_char
+CLIPRDR_FORMAT_LIST|ClipFormats
+ common|ClipHeader
+ numFormats|u32
+ formats|*mut ClipFormat
+CLIPRDR_FORMAT_LIST_RESPONSE|ClipAck
+ common|ClipHeader
+CLIPRDR_FORMAT_DATA_REQUEST|ClipRequest
+ common|ClipHeader
+ requestedFormatId|u32
+CLIPRDR_FORMAT_DATA_RESPONSE|ClipResponse
+ common|ClipHeader
+ requestedFormatData|*const u8
+CLIPRDR_FILE_CONTENTS_REQUEST|FileRequest
+ common|ClipHeader
+ streamId|u32
+ dwFlags|u32
+CLIPRDR_FILE_CONTENTS_RESPONSE|FileResponse
+ common|ClipHeader
+ streamId|u32
+ cbRequested|u32
+ requestedData|*const u8
+CliprdrClientContext|Clip
+ custom|*mut c_void
+ MonitorReady|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ClientCapabilities|Option<unsafe extern "C" fn(*mut Clip, *const ClipCaps) -> u32>
+ ServerCapabilities|Option<unsafe extern "C" fn(*mut Clip, *const ClipCaps) -> u32>
+ ClientFormatList|Option<unsafe extern "C" fn(*mut Clip, *const ClipFormats) -> u32>
+ ServerFormatList|Option<unsafe extern "C" fn(*mut Clip, *const ClipFormats) -> u32>
+ ClientFormatListResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipAck) -> u32>
+ ServerFormatListResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipAck) -> u32>
+ ClientFormatDataRequest|Option<unsafe extern "C" fn(*mut Clip, *const ClipRequest) -> u32>
+ ServerFormatDataRequest|Option<unsafe extern "C" fn(*mut Clip, *const ClipRequest) -> u32>
+ ClientFormatDataResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipResponse) -> u32>
+ ServerFormatDataResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipResponse) -> u32>
+ ClientFileContentsRequest|Option<unsafe extern "C" fn(*mut Clip, *const FileRequest) -> u32>
+ ServerFileContentsRequest|Option<unsafe extern "C" fn(*mut Clip, *const FileRequest) -> u32>
+ ClientFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
+ ServerFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
+ ClientLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ServerLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ rdpcontext|*mut Context
+wClipboardDelegate|ClipboardDelegate
+ basePath|*mut c_char
+FILEDESCRIPTORW|FileDescriptor
+ cFileName|[u16; 260]
+png_image|PngImage
+ opaque|*mut c_void
+ version|u32
+ width|u32
+ height|u32
+ format|u32
+ flags|u32
+struct tcp_info|TcpInfo
+ tcpi_state|u8
+ tcpi_last_ack_recv|u32
+ tcpi_rtt|u32
+DBusMessageIter|DbusIter

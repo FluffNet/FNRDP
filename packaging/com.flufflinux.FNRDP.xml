@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-rdp">
+    <comment>Remote Desktop connection</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="krdc"/>
+    <glob pattern="*.rdp" weight="80"/>
+  </mime-type>
+</mime-info>

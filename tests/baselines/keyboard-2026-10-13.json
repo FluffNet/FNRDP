@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-13",
+  "package": "2026.10-4",
+  "host": "KDE Wayland, Qt 6.12.0",
+  "method": "Temporary Rust uinput device through the real compositor; screenshots, connection/focus/capture snapshots and opt-in scancode traces",
+  "default": {"keyboardMode": 1, "captureAvailable": true, "captureActive": true, "remoteFocused": true},
+  "krdp": {
+    "version": "6.7.5-1",
+    "meta": "PASS: remote Kickoff",
+    "altTab": "PASS: remote window switching",
+    "altF4": "PASS: disposable remote editor closed; FNRDP connected",
+    "ctrlShiftEsc": "PASS: remote Mission Center",
+    "ctrlAltDel": "PASS: remote KDE logout/power chooser, canceled",
+    "winL": "PASS: remote locked, host unlocked; remote unlocked after test",
+    "winE": "PASS: remote Dolphin",
+    "winD": "Delivered twice; no client focus/capture loss",
+    "ordinaryCombinations": ["Ctrl+A", "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+Z", "Ctrl+Y", "Ctrl+S", "Ctrl+F", "Ctrl+W", "Ctrl+Q", "Ctrl+Tab", "Ctrl+Shift+Tab", "Shift+Tab", "Ctrl+Alt+Enter", "Ctrl+Alt+Home", "Ctrl+Alt+End", "Alt+Enter"],
+    "ordinaryEvidence": "Installed package: every named combination appears in the remote QML editor's visible event history; Ctrl+A/C returned remote editor text; FNRDP Ctrl+Q and fullscreen shortcuts did not activate",
+    "fullscreenAndWindowed": "PASS",
+    "optOut": "PASS: host Meta launcher when off; remote capture immediately restored when on; no reconnect",
+    "localDialog": "PASS: capture released while Quick settings has focus"
+  },
+  "windows10": {
+    "meta": "PASS: remote Start",
+    "winR": "PASS: remote Run and disposable Notepad",
+    "altTab": "PASS: remote window switching",
+    "altF4": "PASS: test Notepad and Task Manager closed, FNRDP connected",
+    "ctrlShiftEsc": "PASS: remote Task Manager",
+    "ctrlAltDel": "PASS: remote Windows security screen, canceled"
+  },
+  "rustTests": {"passed": 73, "failed": 0, "ignored": 1, "ignoredReason": "Requires an unlocked system wallet"},
+  "installedRetest": {"defaultCapture": "PASS", "meta": "PASS", "altTab": "PASS", "ctrlAltDel": "PASS", "altF4": "PASS: remote fixture closed, FNRDP connected", "commonCombinations": "17/17 recorded by remote editor", "localDialogCaptureReleaseAndRecovery": "PASS", "clipboard": {"passed": 20, "failed": 0, "directions": "10 forward and 10 reverse Unicode copies", "controls": "sharing toggles, rapid remote changes, newer local copy cancellation and identical text passed", "emptyOrClear": "SKIPPED: native clear-state probe unavailable"}},
+  "limitations": ["Compositor-reserved emergency escape cannot be overridden", "Finished Flatpak not yet tested", "X11 not live-tested", "Physical-device feel not tested", "Other Windows releases not live-tested"]
+}

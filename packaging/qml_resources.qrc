@@ -1,0 +1,7 @@
+<RCC><qresource prefix="/">
+  <file alias="qml/Main.qml">../qml/Main.qml</file>
+  <file alias="qml/ConnectionBar.qml">../qml/ConnectionBar.qml</file>
+  <file alias="qml/Checks.qml">../qml/Checks.qml</file>
+  <file alias="qml/SessionDisplays.qml">../qml/SessionDisplays.qml</file>
+  <file alias="LICENSE">../LICENSE</file>
+</qresource></RCC>

@@ -1,0 +1,16 @@
+name: Build and test
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  archlinux:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install system dependencies
+        run: pacman -Syu --noconfirm --needed git rust cmake make pkgconf qt6-base qt6-declarative qt6-wayland kirigami qqc2-desktop-style breeze-icons kwallet kwayland libkscreen openssl json-c freerdp samba fuse3
+      - uses: actions/checkout@v4
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build -j2
+      - run: ctest --test-dir build --output-on-failure
+      - run: make fakeroot JOBS=2
