@@ -1,0 +1,68 @@
+{
+  "subtitle": "KRDP / Plasma 6.8.0 - 192.168.0.24 - FNRDP 2026.10b-1 - 16 October 2026",
+  "servers": [
+    {
+      "name": "System-user / PAM",
+      "address": "Original server configuration",
+      "rows": [
+        {
+          "offer": "Extended NLA + NLA + TLS",
+          "response": "TLS (1)",
+          "ok": true
+        },
+        {
+          "offer": "NLA + TLS",
+          "response": "TLS (1)",
+          "ok": true
+        },
+        {
+          "offer": "TLS only",
+          "response": "TLS (1)",
+          "ok": true
+        },
+        {
+          "offer": "Legacy / no extension",
+          "response": "Rejected: TLS required",
+          "ok": false
+        }
+      ]
+    },
+    {
+      "name": "Temporary configured RDP account",
+      "address": "Removed after authentication tests",
+      "rows": [
+        {
+          "offer": "Extended NLA + NLA + TLS",
+          "response": "NLA (2)",
+          "ok": true
+        },
+        {
+          "offer": "NLA + TLS",
+          "response": "NLA (2)",
+          "ok": true
+        },
+        {
+          "offer": "TLS only",
+          "response": "Rejected: NLA required",
+          "ok": false
+        },
+        {
+          "offer": "Legacy / no extension",
+          "response": "Rejected: NLA required",
+          "ok": false
+        }
+      ]
+    }
+  ],
+  "traces": [
+    {
+      "name": "PAM - unnecessary failed attempt removed",
+      "text": "Beta: Extended NLA failed (138 ms) -> TLS passed (46 ms)\nFinal: TLS selected immediately; 142 ms first scripted authentication, 46 ms restart."
+    },
+    {
+      "name": "Configured account - ordinary NLA",
+      "text": "NLA authentication passed: 93 ms. First capture had no image; next connection worked (43 ms).\nWrong password rejected in one 37 ms NLA attempt. No TLS / Legacy downgrade."
+    }
+  ],
+  "note": "Per-offer selections, not a complete advertisement list. Response flags: 0x0b. Scripted certificate approval for timing. The final normal session required explicit approval; its prompt wait is excluded."
+}

@@ -1,5 +1,81 @@
 # KRDP compatibility baseline
 
+## KDE / KRDP 6.8.0 final - tested 2026-10-16
+
+**The final stack improves authentication selection, observed shutdown reliability and virtual-output rendering. It does not resolve all KRDP limitations.** This section supersedes the beta results below for the checks explicitly repeated here.
+
+Verified installed KRDP, KWin, Plasma Workspace/Desktop, KPipeWire and KDE portal **6.8.0-1**, and live KWin **6.8.0**. KRDP uses the system executable and libraries. Server Qt is 6.12.0-3, Frameworks 6.31.0, FreeRDP 3.32.2, PipeWire 1.6.9 and libei 1.6.0. FNRDP remained **2026.10b-1**, SHA-256 `cd8c2322b8d44e0c82b5cb01377524c5a9a5e899967ceb007151755acafd9d9b`; no application code or version changed. The beta comparison client predated the already-tested FNRDP fullscreen fix, so improved fullscreen fitting is not attributed to this server upgrade.
+
+### What improved since the matching 6.8 beta
+
+| Check | Matching beta baseline | Final 6.8.0 result |
+| --- | --- | --- |
+| PAM/system-user negotiation | Incorrect Extended NLA selection, failed authentication, then TLS | **Fixed selection:** TLS immediately for offers 0x0b, 0x03 and 0x01. First scripted authentication 142 ms, restart 46 ms; no failed NLA round trip |
+| Configured RDP account | Extended NLA selected | **Honest route selection:** ordinary NLA selected for 0x0b and 0x03; TLS rejected. Successful authentication in 93 ms; subsequent visible session authenticated in 43 ms. Extended NLA is explicitly disabled |
+| Incorrect configured-account password | Two failed NLA-family attempts | **One rejection:** ordinary NLA failed in 37 ms; no TLS/Legacy downgrade |
+| Graceful KRDP shutdown | Four of six stops timed out at 15 seconds | **Six of six clean:** 32, 35, 66, 55, 52 and 96 ms, including active NLA/TLS sessions. The old intermittent stall did not reproduce in this bounded run |
+| Virtual-output software QML rendering | Timer ran but server/RDP pixels froze at marker 0 | **Updating now:** direct output showed markers 48 then 130; portal output at unchanged 1024 x 768 advanced from 119 to 156. Both use the same software QML fixture. This is a full-stack improvement; the individual Qt/KWin/KRDP cause is not isolated |
+
+The final KRDP source explicitly adds `ExtSecurity=false` and replaces two PipeWire `setActive(false)` shutdown calls with `stopStreaming()`. The latter is consistent with improved stops, but the test does not isolate causation or prove every shutdown race eliminated. See the [official beta-to-final comparison](https://github.com/KDE/krdp/compare/v6.7.91...v6.8.0).
+
+Relative to **old 6.7.5**, the final default portal path also retains the improvements already seen in the matching beta: pointer input survives physical scaling/resolution changes, display control is available, and virtual displays resize live. These are not newly discovered final-only changes.
+
+### Works in the repeated checks
+
+- Shared physical desktop: visible 1920 x 1080 image and working input.
+- Default portal: correct target 0/4/8 receipts after scale-only 200% and after changing to 1024 x 768, with FNRDP recovery disabled throughout the mutations.
+- Both virtual backends: manual 800 x 600, 1280 x 800 and 1024 x 768 requests change the real output/framebuffer without reconnecting. Portal virtual input reaches 0/4/8 correctly.
+- Unicode text clipboard: **100/100**, 50 each direction, plus sharing off/on, rapid changes, newer local copy wins and repeated identical text. Native KDE clipboard contents were checked, not only the Qt object.
+- Keyboard: 16 application combinations recorded remotely (Ctrl+A/C/V/X/Z/Y/S/F/W/Q, Ctrl+Tab, Ctrl+Shift+Tab, Shift+Tab, Alt+Enter, Escape and Enter). Native Meta, Alt+Tab, Alt+F4, Ctrl+Shift+Esc, Ctrl+Alt+Del and focused Win+L also passed. Alt+F4 closed a disposable remote fixture while FNRDP stayed connected.
+- Fresh TLS connection while the remote desktop is locked, followed by unlocking through RDP Return/digit scancodes/Return. Automatic recovery was disabled; no host unlock was used for this check.
+- Restart session applied and later removed a disposable shared-folder selection, retained TLS and reused the unsaved password without prompting.
+- Ping and bandwidth reporting: connection information showed TLS, 1920 x 1080, sub-millisecond RTT and a bandwidth estimate (126.5 Mbps in the saved photo). This is protocol telemetry, not a speed benchmark or proof of better encoding/adaptation.
+
+Physical device feel, an exhaustive shortcut matrix and actual constrained-network quality were not measured. One initial Win+L probe ran without confirmed remote focus and locked the client host; it was discarded, the host was restored, and the focused repeat explicitly confirmed remote locked/client unlocked. An Alt+Space probe was sent but is not counted as a passing application receipt.
+
+### Does not work or only partly works
+
+| Feature | Result | Ownership / evidence |
+| --- | --- | --- |
+| Direct Plasma backend after scale-only changes | **Broken until Restart session** | At 1920 x 1080, scale 100% center reaches target 4; after 200%, it reaches 8; restarting reaches 4 again. KRDP direct-backend logical-size mapping remains stale. Default portal passes |
+| Direct Plasma virtual pointer | **Broken** | Virtual origin 1920,0 receives no center click; physical control receives target 0. KRDP's direct mapping omits the output origin. Resizing/rendering working does not make this mode fully usable |
+| Startup / first desktop image | **Intermittent** | One valid configured-account NLA session authenticated and opened graphics/display channels but received no image, then failed with recovery disabled. Next connection worked. Capture/startup integration remains unresolved; this run does not isolate the precise KRDP/PipeWire/FNRDP cause or prove automatic recovery for that occurrence |
+| Text clipboard without client workaround | **Still needs fallback** | Guarded FNRDP Qt/Wayland native-publication fallback activated **54 times** in the shared stress session. It is a client-side publication problem; retain the fallback |
+| Independent RDP monitors | **Unsupported** | Live maximum is one; KRDP's display-control handler accepts one monitor. A physical plus virtual host output is not two independently streamed RDP monitors |
+| Image clipboard | **Unsupported in server source** | Release implementation handles CF_UNICODETEXT only. A client 160 x 96 image did not appear as server image pixels. Reverse image publication by the disposable server Qt probe was inconclusive, so no successful native reverse-image test is claimed |
+| File/folder clipboard and drag/drop | **Unsupported** | No file-streaming capability; drop returned false while connection remained usable. File announcement exposed no files through the server probe; that probe has the native-publication limitation noted above |
+| Shared-folder/drive redirection | **Unavailable with this KRDP build** | Disposable Unicode/nested/4 MiB folder selected and session restarted, including a clipboard-disabled control. No remote Shared drive/mount appeared. Client rdpdr announcement is not server acceptance; source initializes clipboard, display-control and graphics, with no rdpdr device handler. Remote file/hash/create/rename/delete checks could not begin |
+| Remote sound playback | **Not implemented** | Release explicitly disables AudioPlayback; no successful remote audio playback claimed |
+| AVC444 / AVC444v2 | **Disabled** | Explicitly disabled in release source. This does not mean all graphics/video codecs are unavailable |
+| Legacy RDP security | **Rejected** | PAM requires TLS, configured account requires NLA. Client Legacy compatibility cannot override a server rejection |
+| Extended NLA | **Not offered by this build** | Explicitly disabled in final KRDP. FNRDP correctly uses TLS for PAM or ordinary NLA for configured accounts |
+
+Source checks: [security/audio/codecs](https://github.com/KDE/krdp/blob/v6.8.0/src/RdpConnection.cpp), [direct input mapping](https://github.com/KDE/krdp/blob/v6.8.0/src/PlasmaScreencastV1Session.cpp), [clipboard](https://github.com/KDE/krdp/blob/v6.8.0/src/Clipboard.cpp), [single-monitor display control](https://github.com/KDE/krdp/blob/v6.8.0/src/DisplayControl.cpp). These explain implementation limits; source inspection is distinguished from an end-to-end device operation.
+
+**Still unverified:** real printer/smart-card/microphone operations, USB/serial, RemoteApp, gateway, concurrent successful clients, headless/login-screen sessions, hardware-rendered virtual applications/other graphics drivers, adaptive-quality behavior under controlled loss/latency/bandwidth, native clipboard clear-state, Flatpak and physical input feel. There is no server device-redirection implementation in the examined source, but no real-device success/failure is fabricated. Windows was not rerun for this server-only update; FNRDP was unchanged and its prior Windows 10 regression baseline remains separate.
+
+### Negotiation, photos and final state
+
+| Client offer | PAM/system user | Configured RDP account |
+| --- | --- | --- |
+| Extended NLA + NLA + TLS (0x0b) | TLS (1) | NLA (2) |
+| NLA + TLS (0x03) | TLS (1) | NLA (2) |
+| TLS only (0x01) | TLS (1) | Failure 5: NLA required |
+| Legacy (0x00) | Failure 1: TLS required | Failure 5: NLA required |
+| No negotiation extension | Failure 1: TLS required | Failure 5: NLA required |
+
+Both selected-protocol responses had flags **0x0b**. These are per-offer measurements, not one complete server advertisement. The FNRDP order remains Extended NLA > NLA > TLS > Legacy; KRDP now chooses an appropriate available route immediately. Scripted timing tests accepted the known test certificate; final normal FNRDP required explicit certificate approval. Its 11.208-second authentication measurement includes that human-style prompt wait and is excluded from speed comparisons.
+
+![Measured final negotiation](docs/images/krdp-6.8.0/negotiation.png)
+
+![Working final connection](docs/images/krdp-6.8.0/working.png)
+
+![Actual authentication and bandwidth information](docs/images/krdp-6.8.0/authentication-tls.png)
+
+More evidence: [configured-account NLA](docs/images/krdp-6.8.0/authentication-nla.png), [portal 200% scale](docs/images/krdp-6.8.0/portal-scale-200.png), [direct scale failure](docs/images/krdp-6.8.0/direct-scale-200.png), [direct virtual image](docs/images/krdp-6.8.0/virtual-direct-800.png), [later direct frame](docs/images/krdp-6.8.0/virtual-direct-later.png), [portal frame 119](docs/images/krdp-6.8.0/virtual-portal-first.png), [portal frame 156](docs/images/krdp-6.8.0/virtual-portal-later.png), [fresh locked capture](docs/images/krdp-6.8.0/fresh-locked.png), [remote Meta](docs/images/krdp-6.8.0/meta.png), [remote Ctrl+Alt+Del](docs/images/krdp-6.8.0/ctrl-alt-del.png) and [remote Ctrl+Shift+Esc](docs/images/krdp-6.8.0/ctrl-shift-escape.png). The blank launcher visible over the virtual animation in two photos is the disposable native clipboard probe, not a nested connection.
+
+[Structured results](tests/baselines/krdp-6.8.0.json) retain measurements and limitations. Test fixtures remain Rust and Qt/QML. Original KRDP config is byte-for-byte preserved, temporary backend/account overrides removed, test fixtures closed, physical output restored to 1920 x 1080 at 100%, and the existing 15-second stop bound retained. **Normal installed FNRDP is left connected through TLS**, with clipboard, shortcut forwarding and recovery enabled. Server evidence: `/home/user/FNRDP-6.8.0-test-2026-10-16`; client evidence: `/home/mai/FNRDP-final-2026-10-13/release-6.8-*`.
+
 ## Certificate choices and administrative-session request - FNRDP 2026.10b-1
 
 **Connect anyway** suppresses unverified/changed-certificate prompts while selected; it preserves the normal security negotiation and does not write permanent certificate trust. Normal, non-smoke-test connections passed against KRDP's untrusted certificate over TLS and against an intentionally mismatched saved-certificate fixture for the Windows 10 endpoint over Extended NLA. Restart session retained those routes without a certificate prompt. The existing saved-certificate fixture remained byte-for-byte unchanged, and the KRDP test saved no trusted certificate. On KRDP, **Do not connect** rejected the untrusted certificate without a prompt; **Warn me and let me decide** opened the prompt and honored cancellation.
