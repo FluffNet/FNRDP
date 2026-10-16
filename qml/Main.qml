@@ -731,6 +731,8 @@ Kirigami.ApplicationWindow {
             }
             if (rdp.state === "error" || rdp.state === "disconnected") {
                 quickSettings.close()
+                infoDialog.close()
+                disconnectDialog.close()
                 certificateDialog.close()
                 if (root.connectedView) {
                     root.restoreLauncher()

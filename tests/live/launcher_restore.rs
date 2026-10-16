@@ -2,6 +2,10 @@
 //! Env: FNRDP_TEST_CLIENT_SSH, FNRDP_TEST_CLIENT_SOCKET (optional),
 //! FNRDP_TEST_AGENT and FNRDP_TEST_ROOT. Args: RDP host and user; password on stdin.
 //! Run against an isolated, already-running --ui-agent instance.
+//! Add --endings to check failed startup and real server-initiated endings,
+//! or --dialog-ending to check remote ending while session dialogs are open.
+//! That mode also requires FNRDP_TEST_SERVER_SSH and optional *_SERVER_SOCKET.
+//! It creates/stops only fnrdp-launcher-end.service, on server port 3391.
 #[path = "../../src/json.rs"]
 mod json;
 use json::J;
@@ -103,12 +107,255 @@ fn connect(secret: &str) {
         thread::sleep(Duration::from_millis(100));
     }
 }
+fn wait_ended() -> J {
+    // FreeRDP's three automatic recovery attempts include connection waits.
+    let deadline = Instant::now() + Duration::from_secs(75);
+    loop {
+        let s = action("snapshot")["snapshot"].clone();
+        if !s["launcher"]["connectedView"].bool()
+            && matches!(s["state"].str(), "error" | "disconnected")
+        {
+            thread::sleep(Duration::from_millis(800));
+            return action("snapshot")["snapshot"].clone();
+        }
+        assert!(
+            Instant::now() < deadline,
+            "Terminal state did not restore launcher"
+        );
+    }
+}
+fn check_restored(label: &str, before: &J, after: &J) {
+    for key in ["width", "height"] {
+        assert_eq!(after[key], before[key], "{label}: wrong {key}");
+    }
+    for key in ["expanded", "tab"] {
+        assert_eq!(
+            after["launcher"][key], before["launcher"][key],
+            "{label}: lost {key}"
+        );
+    }
+    assert_eq!(
+        after["launcher"]["visibility"].int(),
+        2,
+        "{label}: not a normal window"
+    );
+    assert_eq!(
+        after["position"]["screen"], before["position"]["screen"],
+        "{label}: screen lost"
+    );
+    assert_eq!(
+        after["launcher"]["saved"],
+        J::Null,
+        "{label}: stale launcher snapshot"
+    );
+    for (dimension, minimum, maximum) in [
+        ("width", "minimumWidth", "maximumWidth"),
+        ("height", "minimumHeight", "maximumHeight"),
+    ] {
+        assert_eq!(
+            after[dimension], after["launcher"][minimum],
+            "{label}: minimum differs"
+        );
+        assert_eq!(
+            after[dimension], after["launcher"][maximum],
+            "{label}: maximum differs"
+        );
+    }
+    agent(J::obj([
+        ("action", "capture".into()),
+        (
+            "path",
+            format!(
+                "{}/{}.png",
+                std::env::var("FNRDP_TEST_ROOT").unwrap(),
+                label.replace(' ', "-")
+            )
+            .into(),
+        ),
+    ]));
+    println!(
+        "PASS {label}: {}x{}, tab {}, state {}; position before={} after={}",
+        after["width"].int(),
+        after["height"].int(),
+        before["launcher"]["tab"].int(),
+        after["state"].str(),
+        before["position"].encode(),
+        after["position"].encode()
+    );
+}
+fn layout(expanded: bool) -> J {
+    if action("snapshot")["snapshot"]["launcher"]["expanded"].bool() != expanded {
+        click("optionsButton");
+    }
+    agent(J::obj([
+        ("action", "tab".into()),
+        ("index", (if expanded { 4 } else { 0 }).into()),
+    ]));
+    thread::sleep(Duration::from_millis(300));
+    action("snapshot")["snapshot"].clone()
+}
+fn server(command: &str) {
+    let mut ssh = Command::new("ssh");
+    if let Ok(socket) = std::env::var("FNRDP_TEST_SERVER_SOCKET") {
+        ssh.args(["-S", &socket]);
+    }
+    let out = ssh
+        .args([
+            "-o",
+            "BatchMode=yes",
+            &std::env::var("FNRDP_TEST_SERVER_SSH").unwrap(),
+            command,
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "Disposable server command failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+fn start_server() {
+    server(
+        "systemctl --user stop fnrdp-launcher-end.service 2>/dev/null || true\nsystemd-run --user --unit fnrdp-launcher-end --collect --property=TimeoutStopSec=15s /usr/bin/krdpserver --port 3391 --plasma --monitor 0 --mode SharedAccess",
+    );
+    thread::sleep(Duration::from_millis(500));
+}
+fn endings(host: &str, user: &str, secret: &str) {
+    assert!(
+        host.ends_with(":3391"),
+        "Use only the disposable port-3391 endpoint"
+    );
+    option("screenMode", "2");
+    // Verify an unavailable endpoint before a desktop has ever been shown.
+    for expanded in [false, true] {
+        option("computer", "127.0.0.1:9");
+        option("username", user);
+        let before = layout(expanded);
+        click("connectButton");
+        let after = wait_ended();
+        assert_eq!(
+            after["state"].str(),
+            "error",
+            "Unreachable startup must fail"
+        );
+        check_restored(
+            if expanded {
+                "expanded failed startup"
+            } else {
+                "compact failed startup"
+            },
+            &before,
+            &after,
+        );
+        if opened("connectionErrorDialog") {
+            agent(J::obj([
+                ("action", "close".into()),
+                ("name", "connectionErrorDialog".into()),
+            ]));
+        }
+    }
+    option("computer", host);
+    option("username", user);
+    // Establish the disposable endpoint's account row before size comparisons.
+    start_server();
+    connect(secret);
+    action("disconnect");
+    wait_ended();
+    for (abrupt, reconnect) in [(false, false), (true, false), (true, true)] {
+        for expanded in [false, true] {
+            option("reconnect", if reconnect { "1" } else { "0" });
+            start_server();
+            let before = layout(expanded);
+            connect(secret);
+            assert!(
+                action("snapshot")["snapshot"]["fullscreen"].bool(),
+                "Test session did not enter fullscreen"
+            );
+            server(if abrupt {
+                "systemctl --user kill --signal=KILL fnrdp-launcher-end.service"
+            } else {
+                "systemctl --user stop fnrdp-launcher-end.service"
+            });
+            let after = wait_ended();
+            let label = match (abrupt, reconnect, expanded) {
+                (false, _, false) => "compact remote shutdown",
+                (false, _, true) => "expanded remote shutdown",
+                (true, false, false) => "compact abrupt transport failure",
+                (true, false, true) => "expanded abrupt transport failure",
+                (true, true, false) => "compact automatic recovery failure",
+                (true, true, true) => "expanded automatic recovery failure",
+            };
+            check_restored(label, &before, &after);
+            if opened("connectionErrorDialog") {
+                agent(J::obj([
+                    ("action", "close".into()),
+                    ("name", "connectionErrorDialog".into()),
+                ]));
+            }
+        }
+    }
+    println!(
+        "PASS eight startup-failure / server-ending cases; no client disconnect used in ending cases"
+    );
+}
+fn dialog_ending(host: &str, secret: &str) {
+    assert!(
+        host.ends_with(":3391"),
+        "Use only the disposable port-3391 endpoint"
+    );
+    option("screenMode", "2");
+    for (name, command, label) in [
+        (
+            "connectionInformationDialog",
+            "info",
+            "remote shutdown with information open",
+        ),
+        (
+            "quickSettingsDialog",
+            "quick",
+            "remote shutdown with quick settings open",
+        ),
+        (
+            "disconnectDialog",
+            "confirmation",
+            "remote shutdown with disconnect confirmation open",
+        ),
+    ] {
+        let before = layout(false);
+        start_server();
+        connect(secret);
+        if command == "confirmation" {
+            agent(J::obj([
+                ("action", "confirmation".into()),
+                ("enabled", true.into()),
+            ]));
+            click("connectionBarDisconnectButton");
+        } else {
+            action(command);
+        }
+        assert!(opened(name), "Session dialog did not open: {name}");
+        server("systemctl --user stop fnrdp-launcher-end.service");
+        let after = wait_ended();
+        check_restored(label, &before, &after);
+        assert!(
+            !opened(name),
+            "Session dialog remained open over the launcher: {name}"
+        );
+        if opened("connectionErrorDialog") {
+            agent(J::obj([
+                ("action", "close".into()),
+                ("name", "connectionErrorDialog".into()),
+            ]));
+        }
+    }
+    println!("PASS three session dialogs dismissed on remote endings");
+}
 fn main() {
     let args = std::env::args().collect::<Vec<_>>();
-    assert_eq!(
-        args.len(),
-        3,
-        "Usage: launcher-restore RDP_HOST USER < password"
+    assert!(
+        args.len() == 3
+            || args.len() == 4 && ["--endings", "--dialog-ending"].contains(&args[3].as_str()),
+        "Usage: launcher-restore RDP_HOST USER [--endings|--dialog-ending] < password"
     );
     let mut secret = String::new();
     io::stdin().read_to_string(&mut secret).unwrap();
@@ -117,6 +364,14 @@ fn main() {
     option("username", &args[2]);
     option("useMultimon", "0");
     option("reconnect", "0");
+    if args.len() == 4 {
+        if args[3] == "--dialog-ending" {
+            dialog_ending(&args[1], secret);
+        } else {
+            endings(&args[1], &args[2], secret);
+        }
+        return;
+    }
     // A preflight/auth cancellation must not keep a stale launcher snapshot.
     if !action("snapshot")["snapshot"]["launcher"]["expanded"].bool() {
         click("optionsButton");
@@ -172,59 +427,7 @@ fn main() {
         // Include compositor configures delivered after the disconnect callback.
         thread::sleep(Duration::from_millis(800));
         let after = action("snapshot")["snapshot"].clone();
-        for key in ["width", "height"] {
-            assert_eq!(after[key], before[key], "{label}: wrong {key}");
-        }
-        assert_eq!(
-            after["launcher"]["expanded"], before["launcher"]["expanded"],
-            "{label}: expanded state lost"
-        );
-        assert_eq!(
-            after["launcher"]["tab"], before["launcher"]["tab"],
-            "{label}: tab lost"
-        );
-        assert_eq!(
-            after["launcher"]["visibility"].int(),
-            2,
-            "{label}: not a normal window"
-        );
-        assert_eq!(
-            after["position"]["screen"], before["position"]["screen"],
-            "{label}: screen lost"
-        );
-        for (dimension, minimum, maximum) in [
-            ("width", "minimumWidth", "maximumWidth"),
-            ("height", "minimumHeight", "maximumHeight"),
-        ] {
-            assert_eq!(
-                after[dimension], after["launcher"][minimum],
-                "{label}: minimum differs"
-            );
-            assert_eq!(
-                after[dimension], after["launcher"][maximum],
-                "{label}: maximum differs"
-            );
-        }
-        agent(J::obj([
-            ("action", "capture".into()),
-            (
-                "path",
-                format!(
-                    "{}/{}.png",
-                    std::env::var("FNRDP_TEST_ROOT").unwrap(),
-                    label.replace(' ', "-")
-                )
-                .into(),
-            ),
-        ]));
-        println!(
-            "PASS {label}: {}x{}, tab {}; position before={} after={}",
-            after["width"].int(),
-            after["height"].int(),
-            tab,
-            before["position"].encode(),
-            after["position"].encode()
-        );
+        check_restored(label, &before, &after);
     }
     println!("PASS four real connection/disconnection cycles");
 }

@@ -708,6 +708,7 @@ Item {
                     case "resolution": result = rdp.setRemoteResolution(command.width, command.height); break;
                     case "fullscreen": displays.startFullscreen(); break;
                     case "disconnect": rdp.disconnectFromHost(); break;
+                    case "confirmation": rdp.setDisconnectConfirmation(command.enabled); break;
                     case "maximize": window.showMaximized(); break;
                     case "tab": find("settingsTabs").currentIndex = command.index; break;
                     case "quick": find("quickSettingsDialog").open(); break;

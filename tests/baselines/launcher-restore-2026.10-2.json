@@ -71,6 +71,29 @@
     ],
     "position": "Qt reported Virtual-1 at x=0,y=0 before and after all runs. Physical drag, cross-output movement and exact compositor-managed Wayland placement were not tested."
   },
+  "terminalPaths": {
+    "version": "2026.10-2",
+    "initialEightChecksUsedInstalledBinary": true,
+    "sessionDialogBugReproduced": "Connection information remained open over the restored launcher after remote server shutdown",
+    "additionalQmlFix": "Close Connection information and Disconnect confirmation on both error and disconnected; Quick settings already closed",
+    "dialogCasesPassed": ["Connection information open", "Quick settings open", "Disconnect confirmation awaiting a decision"],
+    "disposableServer": "KRDP 6.8.0, direct backend, port 3391, transient fnrdp-launcher-end.service",
+    "mainKrdpServiceUntouched": true,
+    "casesPassed": 8,
+    "totalNewChecksPassed": 11,
+    "finalCleanupBuildRetested": true,
+    "finalWindowsControl": "Four real manual-disconnect scenarios plus canceled credentials passed again with the cleanup build; all four ended in disconnected",
+    "layouts": ["compact", "expanded Advanced tab"],
+    "causes": ["unreachable endpoint before desktop creation", "graceful server shutdown", "abrupt server termination, recovery disabled", "abrupt server termination, automatic recovery enabled"],
+    "terminalStateObserved": "error",
+    "sharedHandler": "Both error and disconnected restore the launcher; disconnected was covered in the manual tests above",
+    "compactKnownAccount": [578, 260],
+    "compactUnreachableNewEndpoint": [578, 262],
+    "expanded": [800, 740],
+    "assertions": ["original dimensions", "expanded/collapsed state", "selected tab", "normal visibility", "fixed min/max bounds", "original screen", "cleared pending snapshot"],
+    "automaticRecovery": "Observed three failed connection attempts; launcher restored after recovery ended, not during the retry cycle",
+    "testHarnessAdjustment": "Initial 25-second guard was too short for automatic recovery. Extended to 75 seconds; all eight cases then passed. No application timing change."
+  },
   "rust": {
     "corePassed": 80,
     "coreIgnored": 1,
@@ -81,7 +104,8 @@
     "fakeroot": true,
     "install": true,
     "version": "2026.10-2",
-    "installedSha256": "03233dd5dc9306bdc5d7a5a0720aa57478aa5092a2fcf110acd6c7e32f40bfb5",
+    "initialInstalledSha256": "03233dd5dc9306bdc5d7a5a0720aa57478aa5092a2fcf110acd6c7e32f40bfb5",
+    "installedSha256": "f196644df14f4cd1b6056c4b4acf35307199a50776aea8c32c4fcbee094daf38",
     "installedMatchesStaged": true
   },
   "installedCheck": {
@@ -99,6 +123,7 @@
     "compact": "docs/images/launcher-2026.10-2/restored-compact.png",
     "expanded": "docs/images/launcher-2026.10-2/restored-expanded.png",
     "installed": "docs/images/launcher-2026.10-2/restored-installed.png",
-    "version": "docs/images/launcher-2026.10-2/version.png"
+    "version": "docs/images/launcher-2026.10-2/version.png",
+    "remoteEnded": "docs/images/launcher-2026.10-2/remote-ended.png"
   }
 }
