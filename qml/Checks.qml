@@ -683,6 +683,12 @@ Item {
                 fullscreen: window.visibility === Window.FullScreen,
                 monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
                 config: rdp.config, ping: rdp.networkQuality.latencyMs,
+                launcher: { expanded: window.optionsExpanded, tab: find("settingsTabs").currentIndex,
+                    connectedView: window.connectedView, saved: window.launcherBeforeSession,
+                    visibility: window.visibility, persisted: rdp.windowState,
+                    minimumWidth: window.minimumWidth, maximumWidth: window.maximumWidth,
+                    minimumHeight: window.minimumHeight, maximumHeight: window.maximumHeight },
+                position: { x: window.x, y: window.y, screen: window.screen.name },
                 reconnectRequired: rdp.reconnectRequired, aboutOpen: find("aboutDialog").opened,
                 aboutPosition: { x: position.x, y: position.y } };
         }
@@ -701,6 +707,9 @@ Item {
                     case "restore": window.showNormal(); after(300, function () { window.width = command.width; window.height = command.height; }); break;
                     case "resolution": result = rdp.setRemoteResolution(command.width, command.height); break;
                     case "fullscreen": displays.startFullscreen(); break;
+                    case "disconnect": rdp.disconnectFromHost(); break;
+                    case "maximize": window.showMaximized(); break;
+                    case "tab": find("settingsTabs").currentIndex = command.index; break;
                     case "quick": find("quickSettingsDialog").open(); break;
                     case "info": find("connectionInformationDialog").open(); break;
                     case "click": click(command.name); break;

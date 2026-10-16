@@ -73,8 +73,7 @@ Kirigami.ApplicationWindow {
     property bool closeRequested: false
     property bool credentialsStarted: false
     property bool launchConnectionPending: false
-    property int previousWidth: 660
-    property int previousHeight: 690
+    property var launcherBeforeSession: null
     readonly property bool busy: rdp.state === "connecting"
     readonly property bool fullScreen: visibility === Window.FullScreen
     readonly property int connectionQualityLevel: rdp.networkQuality.level
@@ -139,6 +138,36 @@ Kirigami.ApplicationWindow {
         if (restoringLayout || connectedView || visibility !== Window.Windowed) return
         rdp.saveWindowState(width, height, optionsExpanded, tabs.currentIndex)
     }
+    function rememberLauncher() {
+        if (launcherBeforeSession || connectedView) return
+        saveLayout()
+        launcherBeforeSession = { width: width, height: height, x: x, y: y,
+            screenName: screen.name, expanded: optionsExpanded, tab: tabs.currentIndex }
+    }
+    function restoreLauncher() {
+        const saved = launcherBeforeSession
+        restoringLayout = true
+        layoutSave.stop()
+        sessionDisplays.endSession()
+        // Set the launcher flags and size limits before leaving fullscreen.
+        // Otherwise its asynchronous normal-window configure uses session bounds.
+        connectedView = false
+        if (saved) {
+            optionsExpanded = saved.expanded
+            tabs.currentIndex = saved.tab
+            const output = Qt.application.screens.find(s => s.name === saved.screenName)
+            if (output) screen = output
+        }
+        applyWindowLimits()
+        showNormal()
+        if (saved) { x = saved.x; y = saved.y; width = saved.width; height = saved.height }
+        launcherBeforeSession = null
+        Qt.callLater(function() {
+            fitLauncher()
+            restoringLayout = false
+            saveLayout()
+        })
+    }
     function applyWindowLimits() {
         // Release the old minimum before changing the maximum. Qt otherwise
         // clamps the new minimum to the previous compact maximum on expansion.
@@ -176,8 +205,11 @@ Kirigami.ApplicationWindow {
         height = optionsExpanded ? expandedHeight : compactHeight
         Qt.callLater(function() { restoringLayout = false; saveLayout(); if (!optionsExpanded) compactComputer.forceActiveFocus() })
     }
-    onWidthChanged: if (!restoringLayout && !connectedView) layoutSave.restart()
-    onHeightChanged: if (!restoringLayout && !connectedView) layoutSave.restart()
+    // Wayland may deliver the old fullscreen configure after showNormal().
+    // Keep the content-sized launcher fitted when that late resize arrives.
+    onWidthChanged: if (!restoringLayout && !connectedView) { Qt.callLater(fitLauncher); layoutSave.restart() }
+    onHeightChanged: if (!restoringLayout && !connectedView) { Qt.callLater(fitLauncher); layoutSave.restart() }
+    onVisibilityChanged: if (!restoringLayout && !connectedView) Qt.callLater(fitLauncher)
     Component.onCompleted: {
         const saved = rdp.windowState
         optionsExpanded = saved.expanded === true
@@ -685,11 +717,12 @@ Kirigami.ApplicationWindow {
         function onProfileResult(success, message) { profileNotice.text = message; profileNotice.color = success ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor }
         function onSessionNotice(message) { root.showPassiveNotification(message) }
         function onStateChanged() {
+            if (rdp.state === "idle" && !root.connectedView) root.launcherBeforeSession = null
+            if (rdp.state === "connecting" && !root.connectedView) root.rememberLauncher()
             if (root.disconnectPending && rdp.state === "idle") { root.disconnectPending = false; Qt.quit(); return }
             if (rdp.state === "connected") { certificateDialog.close(); credentials.close(); password.text = "" }
             if (rdp.state === "connected" && !root.connectedView) {
-                root.saveLayout()
-                root.previousWidth = root.width; root.previousHeight = root.height
+                root.rememberLauncher()
                 root.connectedView = true; root.revealToolbar()
                 if (rdp.config.screenMode === "2") sessionDisplays.startFullscreen()
                 else { root.width = 1280; root.height = 800 }
@@ -700,11 +733,9 @@ Kirigami.ApplicationWindow {
                 quickSettings.close()
                 certificateDialog.close()
                 if (root.connectedView) {
-                    root.restoringLayout = true
-                    sessionDisplays.endSession(); root.showNormal(); root.connectedView = false
-                    root.width = root.previousWidth; root.height = root.previousHeight
-                    Qt.callLater(function() { root.restoringLayout = false })
+                    root.restoreLauncher()
                 }
+                else root.launcherBeforeSession = null
                 if (root.disconnectPending) { root.disconnectPending = false; Qt.quit() }
                 else if (rdp.state === "error" && rdp.credentialsRejected) {
                     password.text = ""

@@ -1,0 +1,104 @@
+{
+  "date": "2026-10-16",
+  "version": "2026.10-2",
+  "implementation": "QML only; Rust live regression helper; no C++ application changes or dependency changes",
+  "environment": {
+    "client": "KDE Wayland, Qt 6.12, 1920x1200 physical / 1280x800 logical at 150%",
+    "servers": [
+      "KRDP 6.8.0 at 192.168.0.24, TLS",
+      "Windows 10 at 192.168.0.87, Extended NLA"
+    ]
+  },
+  "before": "Disconnected compact launcher reproduced at 1280x800 instead of fitted launcher bounds",
+  "change": [
+    "Remember launcher layout before the session changes window geometry",
+    "Restore launcher flags and fixed size limits before showNormal",
+    "Refit on late compositor geometry/visibility updates",
+    "Restore expanded/collapsed view, tab, screen and Qt position",
+    "Discard stale snapshots after canceled preflight/authentication"
+  ],
+  "live": {
+    "krdp": {
+      "cancelledCredentials": true,
+      "scenarios": 4,
+      "compact": [
+        578,
+        260
+      ],
+      "expanded": [
+        800,
+        740
+      ],
+      "tabs": [
+        0,
+        4,
+        2,
+        0
+      ]
+    },
+    "windows10": {
+      "cancelledCredentials": true,
+      "scenarios": 4,
+      "compact": [
+        578,
+        260
+      ],
+      "expanded": [
+        800,
+        740
+      ],
+      "tabs": [
+        0,
+        4,
+        2,
+        0
+      ],
+      "lastTermination": "Server ERRINFO_RPC_INITIATED_DISCONNECT (administrative tool in another session); launcher restoration still passed"
+    },
+    "scenarioNames": [
+      "Compact fullscreen",
+      "Expanded Advanced fullscreen",
+      "Expanded Resources maximized",
+      "Compact resized window"
+    ],
+    "checks": [
+      "Pre/post width and height",
+      "Expanded/collapsed state and selected tab",
+      "Normal-window visibility",
+      "Matching fixed min/max dimensions",
+      "Original screen retained",
+      "Delayed compositor configure settled before assertions"
+    ],
+    "position": "Qt reported Virtual-1 at x=0,y=0 before and after all runs. Physical drag, cross-output movement and exact compositor-managed Wayland placement were not tested."
+  },
+  "rust": {
+    "corePassed": 80,
+    "coreIgnored": 1,
+    "integrationPassed": 2,
+    "failures": 0
+  },
+  "packaging": {
+    "fakeroot": true,
+    "install": true,
+    "version": "2026.10-2",
+    "installedSha256": "03233dd5dc9306bdc5d7a5a0720aa57478aa5092a2fcf110acd6c7e32f40bfb5",
+    "installedMatchesStaged": true
+  },
+  "installedCheck": {
+    "normalConnection": true,
+    "explicitCertificateApproval": true,
+    "fullscreenToDisconnected": [
+      578,
+      260
+    ],
+    "reconnected": true,
+    "recovery": true,
+    "finalServer": "KRDP"
+  },
+  "screenshots": {
+    "compact": "docs/images/launcher-2026.10-2/restored-compact.png",
+    "expanded": "docs/images/launcher-2026.10-2/restored-expanded.png",
+    "installed": "docs/images/launcher-2026.10-2/restored-installed.png",
+    "version": "docs/images/launcher-2026.10-2/version.png"
+  }
+}
