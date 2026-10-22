@@ -599,6 +599,9 @@ pub fn run_desktop() -> Result<(), String> {
         }
         thread::sleep(Duration::from_millis(20));
     }
+    if let Err(error) = super::plasma::prepare_activity() {
+        eprintln!("Plasma activity preparation: {error}");
+    }
     let mut desktop = Command::new("/usr/bin/startplasma-wayland");
     // Some VM display adapters expose only a primary DRM node. After returning
     // that node to the greeter, newly created Qt Quick surfaces cannot initialize

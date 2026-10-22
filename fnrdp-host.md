@@ -1,6 +1,20 @@
 # FNRDP Host test report - 2026-10-18
 
-Current version is **2026.10-3**. Branch: **fnrdp-host-prototype**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
+Current development version is **2026.10-5 (draft)**. Branch: **revision/2026.10-5**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
+
+## Plasma desktop handoff fixes - 2026-10-22
+
+The 2026.10-5 draft fixes desktop icons disappearing when a second RDP monitor replaces existing Plasma views, and secondary taskbars losing their pinned launcher lists. The panel adapter preserves typed launcher/tray lists instead of importing comma-separated strings into a live StringList setting. Icons are re-registered after the bounded output/panel transition, with manual positioning suspended only during that refresh so Plasma does not reset their saved coordinates.
+
+Native and RDP icon positions have separate per-account recovery snapshots. Physical return restores native resolution maps and sort preferences, while new files remain in the same desktop directory. Reconnecting restores RDP positions and Plasma's retained secondary-screen association. Native icon recovery runs as a bounded user helper and checks physical ownership before writing; it does not hold up PLM authentication. A stale saved activity is repaired before creating the remote desktop, without switching an existing valid activity.
+
+On the Plasma 6.8.1 VM, repeated single/dual transitions, exact native/RDP position comparisons, a real drag onto the secondary screen, a cold connection before SSH, and authentication through the actual PLM console passed. All temporary observer widgets and files were removed. The candidate is installed only on the dev VM; broader deployment remains pending draft review. Rust tests and strict Clippy pass. [Detailed results and limits](artifacts/plasma-desktop-2026-10-22/results.json).
+
+The optional observer under `tests/live/PlasmaDesktopProbe` is for explicitly installed VM diagnostics only. It reads live model/grid counts through the installed Plasma QML objects; remove both its widget and package after testing. It is not part of the application install.
+
+![Primary desktop after a two-monitor cold RDP connection](artifacts/plasma-desktop-2026-10-22/rdp-primary.png)
+
+![Native desktop after authenticated PLM login](artifacts/plasma-desktop-2026-10-22/native-plm-login.png)
 
 ## WAN frame flow and recovery - 2026-10-21
 

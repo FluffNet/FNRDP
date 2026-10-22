@@ -25,6 +25,7 @@ mod notifications;
 mod output;
 mod ownership;
 mod panels;
+mod plasma;
 pub(crate) mod pointer_observer;
 mod reconnect;
 mod recovery;
@@ -1792,6 +1793,11 @@ pub fn run() -> Result<(), String> {
         );
         std::env::set_var("QT_QPA_PLATFORM", "wayland");
         std::env::set_var("WAYLAND_DISPLAY", "wayland-0");
+    }
+    if args.first().is_some_and(|a| a == "--recover-desktop-icons") {
+        return plasma::recover_positions(std::path::Path::new(
+            args.get(1).ok_or("Missing icon recovery state")?,
+        ));
     }
     if args.first().is_some_and(|a| a == "--sync-panels") {
         let token = args.get(1).ok_or("Missing mirror identity")?;

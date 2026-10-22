@@ -28,7 +28,7 @@ fn shell(method: &str, script: Option<&str>) -> Result<String, String> {
     }
     String::from_utf8(result.stdout).map_err(|e| e.to_string())
 }
-fn evaluate(script: &str) -> Result<String, String> {
+pub(super) fn evaluate(script: &str) -> Result<String, String> {
     // The shell keeps its script engine. Never retain panel wrappers in global
     // variables after a containment or output is destroyed.
     shell(
@@ -42,10 +42,30 @@ fn metadata(names: &[String]) -> Result<J, String> {
         r#"
         var result={{panels:[],outputs:[]}}; var p=panels();
         for(var i=0;i<p.length;i++){{
+            var ids=p[i].widgetIds;
+            p[i].currentConfigGroup=["General"];
+            var order=p[i].readConfig("AppletOrder","").split(";").map(Number);
+            if(order.length===ids.length && order.every(function(id){{return ids.indexOf(id)>=0;}})) ids=order;
+            var widgets=[];
+            for(var j=0;j<ids.length;j++){{
+                var w=p[i].widgetById(ids[j]); var config={{}};
+                w.currentConfigGroup=["General"];
+                var keys=w.configKeys; var group={{}};
+                // The layout exporter stores values as strings. A string
+                // assigned to KConfig's live StringList becomes one launcher.
+                // Read list settings with their original QVariant list type.
+                var lists=[];
+                if(w.type==="org.kde.plasma.icontasks" || w.type==="org.kde.plasma.taskmanager") lists=["launchers"];
+                if(w.type==="org.kde.plasma.systemtray") lists=["extraItems","knownItems","hiddenItems","shownItems"];
+                for(var k=0;k<lists.length;k++) if(keys.indexOf(lists[k])>=0) group[lists[k]]=w.readConfig(lists[k],[]);
+                if(w.type==="org.kde.plasma.systemtray" && keys.indexOf("showAllItems")>=0) group.showAllItems=w.readConfig("showAllItems",false);
+                if(Object.keys(group).length) config["/General"]=group;
+                widgets.push({{plugin:w.type,config:config}});
+            }}
             p[i].currentConfigGroup=["FNRDP"];
             result.panels.push({{id:p[i].id,screen:p[i].screen,
                 token:p[i].readConfig("MirrorToken",""),
-                output:p[i].readConfig("MirrorOutput","")}});
+                output:p[i].readConfig("MirrorOutput",""),widgets:widgets}});
         }}
         var names={names};
         for(var i=0;i<names.length;i++){{
@@ -146,6 +166,33 @@ fn mirror(template: &J, token: &str, output: &str, screen: i64) -> J {
     }
     panel
 }
+fn live_widget_config(template: &J, widgets: &[J]) -> Result<J, String> {
+    let mut template = template.clone();
+    let J::Object(ref mut panel) = template else {
+        return Err("Invalid panel export".into());
+    };
+    let Some(J::Array(applets)) = panel.get_mut("applets") else {
+        return Err("Missing exported panel widgets".into());
+    };
+    if applets.len() != widgets.len() {
+        return Err("Panel widgets changed while exporting".into());
+    }
+    for (applet, live) in applets.iter_mut().zip(widgets) {
+        if applet["plugin"] != live["plugin"] {
+            return Err("Panel widget order changed while exporting".into());
+        }
+        let mut config = applet["config"].map();
+        for (group, values) in live["config"].map() {
+            let mut entries = config.get(&group).map(J::map).unwrap_or_default();
+            entries.extend(values.map());
+            config.insert(group, J::Object(entries));
+        }
+        if let J::Object(applet) = applet {
+            applet.insert("config".into(), J::Object(config));
+        }
+    }
+    Ok(template)
+}
 pub fn sync(names: &[String], token: &str) -> Result<(), String> {
     if names.is_empty()
         || names.len() > 8
@@ -189,6 +236,7 @@ pub fn sync(names: &[String], token: &str) -> Result<(), String> {
         .arr()
         .get(source)
         .ok_or("Panel export changed during configuration")?;
+    let template = live_widget_config(template, panels[source]["widgets"].arr())?;
     // The serialized importer rounds fractional grid-unit heights and may use
     // its 72px default on a new screen. Restore the real logical thickness
     // after assigning the output, preserving compact panels across mixed DPI.
@@ -219,7 +267,7 @@ pub fn sync(names: &[String], token: &str) -> Result<(), String> {
             continue;
         }
         clones.push(mirror(
-            template,
+            &template,
             token,
             target["name"].str(),
             target["screen"].int(),
@@ -258,6 +306,10 @@ pub fn sync(names: &[String], token: &str) -> Result<(), String> {
     if !script.is_empty() {
         evaluate(&script)?;
     }
+    // Old desktop models are released asynchronously while panels settle.
+    // Refresh once here, inside the bounded transition helper, never at idle.
+    std::thread::sleep(Duration::from_millis(300));
+    super::plasma::restore_remote_positions(names)?;
     Ok(())
 }
 pub struct Mirrors {
@@ -280,7 +332,7 @@ impl Mirrors {
         }
     }
     pub fn configure(&mut self, names: Vec<String>) {
-        if self.token.len() != 32 || (names.len() <= 1 && self.names.is_empty()) {
+        if self.token.len() != 32 || names.is_empty() {
             return;
         }
         if std::fs::write(marker(), b"pending\n").is_err() {
@@ -347,6 +399,31 @@ impl Drop for Mirrors {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn live_launcher_lists_keep_commas_inside_paths_and_tray_preferences() {
+        let exported = J::parse(br#"{"applets":[{"plugin":"org.kde.plasma.icontasks","config":{"/General":{"launchers":"apps:a,file:///a,b","groupingStrategy":"1"}}},{"plugin":"org.kde.plasma.systemtray","config":{}}]}"#).unwrap();
+        let live = J::parse(br#"[{"plugin":"org.kde.plasma.icontasks","config":{"/General":{"launchers":["apps:a","file:///a,b"]}}},{"plugin":"org.kde.plasma.systemtray","config":{"/General":{"shownItems":["org.kde.plasma.volume"],"showAllItems":true}}}]"#).unwrap();
+        let fixed = live_widget_config(&exported, live.arr()).unwrap();
+        assert_eq!(
+            fixed["applets"].arr()[0]["config"]["/General"]["launchers"]
+                .arr()
+                .len(),
+            2
+        );
+        assert_eq!(
+            fixed["applets"].arr()[0]["config"]["/General"]["launchers"].arr()[1].str(),
+            "file:///a,b"
+        );
+        assert_eq!(
+            fixed["applets"].arr()[0]["config"]["/General"]["groupingStrategy"].str(),
+            "1"
+        );
+        assert!(fixed["applets"].arr()[1]["config"]["/General"]["showAllItems"].bool());
+        assert!(live_widget_config(&exported, &[]).is_err());
+        let mut changed = live.arr().to_vec();
+        changed.swap(0, 1);
+        assert!(live_widget_config(&exported, &changed).is_err());
+    }
     #[test]
     fn cloning_keeps_vertical_layout_and_settings_without_reusing_applet_ids() {
         let template=J::parse(br#"{"location":"left","height":3,"config":{"/":{"lastScreen":"0","AppletOrder":"3;4"}},"applets":[{"plugin":"org.kde.plasma.systemtray","config":{"/General":{"SystrayContainmentId":"9","showAllItems":true}}}]}"#).unwrap();
