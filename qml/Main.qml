@@ -361,13 +361,19 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
+        readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
+        FontMetrics { id: popupFontMetrics; font: combo.font }
         leftPadding: 12; rightPadding: 36
         topPadding: 8; bottomPadding: 8
         hoverEnabled: true
         palette.text: root.textColor
         palette.highlight: root.accentColor
         palette.highlightedText: root.accentForegroundColor
+        onHighlightedIndexChanged: {
+            if (popup.visible && highlightedIndex >= 0)
+                popupList.positionViewAtIndex(highlightedIndex, ListView.Contain)
+        }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_F4 || (event.key === Qt.Key_Down && (event.modifiers & Qt.AltModifier))) {
                 if (popup.visible) popup.close()
@@ -403,7 +409,13 @@ Kirigami.ApplicationWindow {
         delegate: ItemDelegate {
             id: historyRow
             required property int index
-            width: combo.width - 12
+            width: popupList.width
+            height: combo.popupRowHeight
+            topPadding: 6; bottomPadding: 6
+            // ComboBox scrolls hovered delegates into view. Keep hover feedback
+            // independent so merely pointing at a partial row never scrolls it.
+            hoverEnabled: false
+            HoverHandler { id: rowHover }
             text: combo.textAt(index)
             highlighted: combo.highlightedIndex === index
             contentItem: RowLayout {
@@ -414,9 +426,15 @@ Kirigami.ApplicationWindow {
                     visible: combo.removableConnections
                     implicitWidth: 28; implicitHeight: 28
                     Accessible.name: qsTr("Forget %1").arg(historyRow.text)
-                    contentItem: Kirigami.Icon { source: "window-close"; isMask: true; implicitWidth: 14; implicitHeight: 14; color: root.darkTheme ? "#ffffff" : "#000000" }
+                    contentItem: Kirigami.Icon { source: "window-close"; isMask: true; implicitWidth: 14; implicitHeight: 14; color: "#da4453" }
                     background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
-                    onClicked: { const computer = historyRow.text; combo.popup.close(); rdp.removeRecentComputer(computer) }
+                    onClicked: {
+                        const computer = historyRow.text
+                        const backend = rdp
+                        const popup = combo.popup
+                        popup.close()
+                        backend.removeRecentComputer(computer)
+                    }
                 }
                 Label {
                     Layout.fillWidth: true
@@ -428,32 +446,47 @@ Kirigami.ApplicationWindow {
             }
             background: Rectangle {
                 radius: root.cornerRadius
-                color: parent.highlighted || parent.hovered ? root.hoverColor : "transparent"
+                color: parent.highlighted || rowHover.hovered ? root.hoverColor : "transparent"
             }
         }
-        popup: Popup {
+        popup: Basic.Popup {
+            parent: combo
+            objectName: combo.objectName + "Popup"
             y: combo.height + 4
             width: combo.width
             padding: 6
-            popupType: Popup.Item
+            popupType: Popup.Window
             focus: true
-            implicitHeight: Math.min(popupList.contentHeight + topPadding + bottomPadding,
-                                     Math.max(100, Math.min(260, root.height - combo.mapToItem(root.contentItem, 0, 0).y - combo.height - 12)))
+            implicitHeight: Math.min(combo.count * combo.popupRowHeight,
+                                     combo.removableConnections ? 4 * combo.popupRowHeight : 260,
+                                     root.availableDesktopHeight - 24) + topPadding + bottomPadding
             background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
-            contentItem: ListView {
-                id: popupList
-                clip: true
-                focus: true
-                Keys.forwardTo: [combo]
-                model: combo.popup.visible ? combo.delegateModel : null
-                currentIndex: combo.highlightedIndex
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {}
-                Kirigami.WheelHandler {
-                    target: popupList
-                    blockTargetWheel: true
-                    scrollFlickableTarget: true
-                    filterMouseEvents: false
+            contentItem: Item {
+                id: popupContent
+                ListView {
+                    id: popupList
+                    anchors.fill: parent
+                    anchors.rightMargin: popupScrollBar.visible ? popupScrollBar.width + 6 : 0
+                    clip: true
+                    focus: true
+                    Keys.forwardTo: [combo]
+                    model: combo.popup.visible ? combo.delegateModel : null
+                    currentIndex: combo.highlightedIndex
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {
+                        id: popupScrollBar
+                        parent: popupContent
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        policy: ScrollBar.AsNeeded
+                    }
+                    Kirigami.WheelHandler {
+                        target: popupList
+                        blockTargetWheel: true
+                        scrollFlickableTarget: true
+                        filterMouseEvents: false
+                    }
                 }
             }
         }
@@ -516,6 +549,7 @@ Kirigami.ApplicationWindow {
             objectName: box.objectName + "HistoryButton"
             x: box.width - width
             y: 0
+            implicitWidth: box.height; implicitHeight: box.height
             width: box.height; height: box.height
             leftPadding: (width - 16) / 2; rightPadding: leftPadding
             topPadding: (height - 16) / 2; bottomPadding: topPadding
