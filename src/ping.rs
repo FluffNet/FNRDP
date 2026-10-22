@@ -1,0 +1,193 @@
+//! Bounded, unprivileged echo measurements for peers without RDP autodetect.
+use std::{
+    net::IpAddr,
+    sync::mpsc::{Receiver, SyncSender, sync_channel},
+    time::{Duration, Instant},
+};
+
+type Reply = (IpAddr, Instant, Option<i32>);
+
+#[derive(Default)]
+pub struct Probe {
+    sender: Option<SyncSender<IpAddr>>,
+    receiver: Option<Receiver<Reply>>,
+    latest: Option<Reply>,
+    pending: bool,
+    started: bool,
+}
+impl Probe {
+    pub fn sample(&mut self, peer: IpAddr) -> Option<i32> {
+        if !self.started {
+            self.started = true;
+            let (sender, requests) = sync_channel(1);
+            let (results, receiver) = sync_channel(1);
+            if std::thread::Builder::new()
+                .name("fnrdp-ping".into())
+                .spawn(move || {
+                    while let Ok(peer) = requests.recv() {
+                        let value = echo(peer);
+                        if results.send((peer, Instant::now(), value)).is_err() {
+                            break;
+                        }
+                    }
+                })
+                .is_ok()
+            {
+                self.sender = Some(sender);
+                self.receiver = Some(receiver);
+            }
+        }
+        if let Some(receiver) = &self.receiver {
+            while let Ok(reply) = receiver.try_recv() {
+                self.pending = false;
+                self.latest = Some(reply);
+            }
+        }
+        // Sampling is scheduled by the connection's existing two-second timer.
+        // No traffic is generated while idle or after its request channel closes.
+        if !self.pending
+            && self
+                .sender
+                .as_ref()
+                .is_some_and(|s| s.try_send(peer).is_ok())
+        {
+            self.pending = true;
+        }
+        self.latest
+            .filter(|(address, time, _)| {
+                *address == peer && time.elapsed() < Duration::from_secs(6)
+            })
+            .and_then(|(_, _, value)| value)
+    }
+}
+
+fn checksum(bytes: &[u8]) -> u16 {
+    let mut sum: u32 = bytes
+        .chunks(2)
+        .map(|part| u16::from_be_bytes([part[0], part.get(1).copied().unwrap_or(0)]) as u32)
+        .sum();
+    while sum >> 16 != 0 {
+        sum = (sum & 0xffff) + (sum >> 16);
+    }
+    !(sum as u16)
+}
+
+fn request(ipv6: bool, nonce: u64) -> [u8; 24] {
+    let mut packet = [0u8; 24];
+    packet[0] = if ipv6 { 128 } else { 8 };
+    packet[6..8].copy_from_slice(&(nonce as u16).to_be_bytes());
+    packet[8..16].copy_from_slice(b"FNRDP\0\0\x01");
+    packet[16..24].copy_from_slice(&nonce.to_be_bytes());
+    if !ipv6 {
+        let value = checksum(&packet);
+        packet[2..4].copy_from_slice(&value.to_be_bytes());
+    }
+    packet
+}
+
+fn matches(reply: &[u8], sent: &[u8], ipv6: bool) -> bool {
+    reply.len() == sent.len()
+        && reply[0] == if ipv6 { 129 } else { 0 }
+        && reply[1] == 0
+        && reply[6..] == sent[6..]
+}
+
+#[cfg(target_os = "linux")]
+fn echo(peer: IpAddr) -> Option<i32> {
+    use std::{
+        net::{SocketAddr, UdpSocket},
+        os::fd::FromRawFd,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+    unsafe extern "C" {
+        fn socket(domain: i32, kind: i32, protocol: i32) -> i32;
+    }
+    static NONCE: AtomicU64 = AtomicU64::new(1);
+    let ipv6 = peer.is_ipv6();
+    // Linux ping sockets use the existing ping_group_range policy. Never try
+    // a raw socket, change permissions, or require a privileged helper.
+    let fd = unsafe {
+        socket(
+            if ipv6 { 10 } else { 2 },
+            2 | 0x80000,
+            if ipv6 { 58 } else { 1 },
+        )
+    };
+    if fd < 0 {
+        return None;
+    }
+    let socket = unsafe { UdpSocket::from_raw_fd(fd) };
+    socket.connect(SocketAddr::new(peer, 0)).ok()?;
+    socket
+        .set_write_timeout(Some(Duration::from_millis(100)))
+        .ok()?;
+    let packet = request(ipv6, NONCE.fetch_add(1, Ordering::Relaxed));
+    let started = Instant::now();
+    socket.send(&packet).ok()?;
+    let timeout = Duration::from_secs(1);
+    let mut reply = [0u8; 512];
+    for _ in 0..8 {
+        let remaining = timeout.checked_sub(started.elapsed())?;
+        socket.set_read_timeout(Some(remaining)).ok()?;
+        let count = socket.recv(&mut reply).ok()?;
+        if matches(&reply[..count], &packet, ipv6) {
+            return Some(
+                started
+                    .elapsed()
+                    .as_micros()
+                    .div_ceil(1000)
+                    .clamp(1, i32::MAX as u128) as i32,
+            );
+        }
+    }
+    None
+}
+
+#[cfg(not(target_os = "linux"))]
+fn echo(_: IpAddr) -> Option<i32> {
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn replies_must_match_family_sequence_and_payload() {
+        for ipv6 in [false, true] {
+            let sent = request(ipv6, 123456);
+            if !ipv6 {
+                assert_eq!(checksum(&sent), 0);
+            }
+            let mut reply = sent;
+            reply[0] = if ipv6 { 129 } else { 0 };
+            reply[4..6].copy_from_slice(&[12, 34]); // Kernel owns the echo identifier.
+            assert!(matches(&reply, &sent, ipv6));
+            assert!(!matches(&reply[..8], &sent, ipv6));
+            assert!(!matches(&reply, &sent, !ipv6));
+            reply[23] ^= 1;
+            assert!(!matches(&reply, &sent, ipv6));
+        }
+    }
+    #[test]
+    fn results_expire_and_never_cross_peers() {
+        let peer = "192.0.2.1".parse().unwrap();
+        let mut probe = Probe {
+            started: true,
+            latest: Some((peer, Instant::now(), Some(1))),
+            ..Probe::default()
+        };
+        assert_eq!(probe.sample(peer), Some(1));
+        assert_eq!(probe.sample("192.0.2.2".parse().unwrap()), None);
+        probe.latest = Some((peer, Instant::now() - Duration::from_secs(7), Some(1)));
+        assert_eq!(probe.sample(peer), None);
+        probe.latest = Some((peer, Instant::now(), None));
+        assert_eq!(probe.sample(peer), None);
+    }
+    #[test]
+    #[ignore = "requires permission for the system's unprivileged ping sockets"]
+    fn system_echo_uses_unprivileged_ipv4_and_ipv6_sockets() {
+        for peer in ["127.0.0.1", "::1"] {
+            assert!(echo(peer.parse().unwrap()).is_some_and(|ms| (1..1000).contains(&ms)));
+        }
+    }
+}

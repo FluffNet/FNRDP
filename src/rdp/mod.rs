@@ -38,6 +38,7 @@ struct Runtime<'a> {
     context: *mut Context,
     transport: Option<crate::transport::Session>,
     udp_active: bool,
+    ping: crate::ping::Probe,
     paint_pending: std::sync::atomic::AtomicBool,
     paint_ready: Option<std::sync::Arc<crate::native_graphics::client::Ready>>,
     clip: *mut Clip,
@@ -548,6 +549,7 @@ impl Runtime<'_> {
                 return;
             }
             let mut samples = Vec::new();
+            let mut peer = None;
             for handle in handles {
                 let fd = GetEventFileDescriptor(*handle);
                 let mut info: TcpInfo = zero();
@@ -555,6 +557,11 @@ impl Runtime<'_> {
                 if fd >= 0
                     && getsockopt(fd, 6, 11, (&mut info as *mut TcpInfo).cast(), &mut size) == 0
                 {
+                    if info.tcpi_state == 1 && peer.is_none() {
+                        let socket = std::mem::ManuallyDrop::new(
+                            <std::net::TcpStream as std::os::fd::FromRawFd>::from_raw_fd(fd));
+                        peer = socket.peer_addr().ok().map(|address| address.ip());
+                    }
                     samples.push(J::obj([
                         ("established", (info.tcpi_state == 1).into()),
                         ("rttUs", (info.tcpi_rtt as i64).into()),
@@ -562,7 +569,13 @@ impl Runtime<'_> {
                     ]));
                 }
             }
-            let mut value = Runtime::policy(this, "network-sample", [("tcp", J::Array(samples))]);
+            let tcp = J::Array(samples);
+            let mut value = Runtime::policy(this, "network-sample", [("tcp", tcp.clone())]);
+            if !value["measuredByRdp"].bool()
+                && let Some(latency) = peer.and_then(|peer| (*this).ping.sample(peer))
+            {
+                value = Runtime::policy(this, "network-sample", [("tcp", tcp), ("pingMs", latency.into())]);
+            }
             if let J::Object(fields) = &mut value {
                 fields.insert(
                     "transport".into(),
@@ -610,6 +623,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         context: ptr::null_mut(),
         transport: None,
         udp_active: false,
+        ping: crate::ping::Probe::default(),
         paint_pending: std::sync::atomic::AtomicBool::new(false),
         paint_ready: crate::native_graphics::client::Ready::new(),
         clip: ptr::null_mut(),

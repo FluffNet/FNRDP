@@ -19,6 +19,7 @@ mod microphone;
 mod monitors;
 mod native_graphics;
 mod places;
+mod ping;
 mod pointer_lock;
 mod pointer_mode;
 mod preflight;

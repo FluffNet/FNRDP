@@ -192,12 +192,14 @@ impl Network {
         self.sampled = Some(now);
         true
     }
-    fn sample(&self, now: Instant, tcp: &J) -> J {
+    fn sample(&self, now: Instant, tcp: &J, ping: Option<i32>) -> J {
         let (latency, bandwidth, rdp) = if let Some((_, latency, bandwidth)) = self
             .report
             .filter(|(t, _, _)| now.duration_since(*t) < Duration::from_secs(30))
         {
             (latency, bandwidth, true)
+        } else if let Some(latency) = ping.filter(|ms| *ms >= 0) {
+            (latency, -1, false)
         } else {
             let latency = tcp
                 .arr()
@@ -546,7 +548,8 @@ impl Session {
                     input["bandwidth"].int().clamp(-1, i32::MAX as i64) as i32,
                 ))
             }
-            "network-sample" => return p.network.sample(Instant::now(), &input["tcp"]),
+            "network-sample" => return p.network.sample(Instant::now(), &input["tcp"],
+                input.has("pingMs").then(|| input["pingMs"].int().clamp(0, i32::MAX as i64) as i32)),
             _ => {}
         }
         J::Null
@@ -1727,11 +1730,33 @@ mod tests {
         assert!(!n.due(now + Duration::from_millis(1999)));
         assert!(n.due(now + Duration::from_secs(2)));
         n.report = Some((now, 10, 100));
-        assert_eq!(n.sample(now, &J::Null)["level"].int(), 3);
+        assert_eq!(n.sample(now, &J::Null, None)["level"].int(), 3);
         assert_eq!(
-            n.sample(now + Duration::from_secs(31), &J::Null)["latencyMs"].int(),
+            n.sample(now + Duration::from_secs(31), &J::Null, None)["latencyMs"].int(),
             -1
         );
+    }
+    #[test]
+    fn legacy_ping_avoids_delayed_tcp_acks_without_replacing_rdp_measurements() {
+        let now = Instant::now();
+        let tcp = J::Array(vec![J::obj([
+            ("established", true.into()),
+            ("rttUs", 135494.into()),
+            ("ackAgeMs", 117.into()),
+        ])]);
+        let mut network = Network::default();
+        assert_eq!(network.sample(now, &tcp, None)["latencyMs"].int(), 136);
+        assert_eq!(network.sample(now, &tcp, Some(1))["latencyMs"].int(), 1);
+        network.report = Some((now, 25, 20000));
+        let native = network.sample(now, &tcp, Some(1));
+        assert_eq!(native["latencyMs"].int(), 25);
+        assert_eq!(native["bandwidthKbps"].int(), 20000);
+        assert!(native["measuredByRdp"].bool());
+        assert_eq!(network.sample(now + Duration::from_secs(31), &tcp, Some(1))["latencyMs"].int(), 1);
+        let stale = J::Array(vec![J::obj([
+            ("established", true.into()), ("rttUs", 135494.into()), ("ackAgeMs", 30001.into()),
+        ])]);
+        assert_eq!(Network::default().sample(now, &stale, None)["latencyMs"].int(), -1);
     }
     #[test]
     fn cancellation_wakes_certificate_and_caps_bound_layout() {
