@@ -1,0 +1,13 @@
+PROVISIONAL: user reported possible simultaneous physical mouse movement.
+Injected at Acer: 120 native relative reports of (3,-1), expected totals (360,-120).
+Oct 21 13:29:55 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:29:56 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:29:57 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:29:58 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:29:59 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:30:00 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:30:01 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":0,"pitch":0,"events":0,"distance":0,"rawX":0,"rawY":0}
+Oct 21 13:30:02 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":3.4650000000000003,"pitch":1.1550000000000002,"events":13,"distance":104.35516278555652,"rawX":99,"rawY":-33}
+Oct 21 13:30:03 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":12.60000000000001,"pitch":4.199999999999999,"events":34,"distance":379.47331922020555,"rawX":360,"rawY":-120}
+Oct 21 13:30:04 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":12.60000000000001,"pitch":4.199999999999999,"events":34,"distance":379.47331922020555,"rawX":360,"rawY":-120}
+Oct 21 13:30:05 shy-pc fnrdp-mouse-lab-bin[1168463]: MOUSE_LAB_READING {"locked":true,"requested":true,"available":true,"yaw":12.60000000000001,"pitch":4.199999999999999,"events":34,"distance":379.47331922020555,"rawX":360,"rawY":-120}

@@ -88,6 +88,7 @@ pub fn boot() -> J {
 pub fn tools(request: &J) -> Result<J, String> {
     let path = Path::new(request["path"].str());
     let value = match request["op"].str() {
+        "transport-info" => crate::transport::client_transport().map_or(J::Null, Into::into),
         "native-pixels" => {
             let screenshot = Image::decode(&crypto::unbase64(request["screenshot"].str())?, 1);
             let frame = Image::decode(&crypto::unbase64(request["frame"].str())?, 1);
@@ -133,6 +134,22 @@ pub fn tools(request: &J) -> Result<J, String> {
             ])
         }
         "shortcut-forwarding" => crate::shortcuts::call(request["enabled"].bool()),
+        "graphics-status" => crate::interaction::graphics(),
+        "mouse-capture" => {
+            let release = request["release"].bool();
+            let status = crate::interaction::capture(
+                request
+                    .has("requested")
+                    .then(|| request["requested"].bool()),
+                release,
+            );
+            let enabled = status["requested"].bool() && request["focused"].bool();
+            let mut result = crate::pointer_lock::call(enabled).map();
+            result.insert("requested".into(), status["requested"].clone());
+            result.insert("supported".into(), status["available"].clone());
+            result.insert("automatic".into(), status["automatic"].clone());
+            J::Object(result)
+        }
         "recover-session" => {
             if !crate::session::request_recovery() {
                 return Err(

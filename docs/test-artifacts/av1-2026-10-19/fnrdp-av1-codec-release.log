@@ -1,0 +1,11 @@
+
+running 1 test
+Video encoder: system FFmpeg/av1_vaapi, zero B frames, bounded capture queue
+GPU color conversion: EGL/VA-API shared NV12 surfaces, one RGB upload
+Video encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+GPU color conversion: EGL/VA-API shared NV12 surfaces, one RGB upload
+CODEC_COMPARE codec=H264 bytes=1363500 processing_ms=7.831 psnr_rgb=38.595
+CODEC_COMPARE codec=AV1 bytes=701084 processing_ms=6.477 psnr_rgb=38.816
+test host::graphics::encoder::tests::hardware_av1_full_color_quality_and_bandwidth ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 1.16s

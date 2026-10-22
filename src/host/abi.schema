@@ -1,0 +1,583 @@
+freerdp_peer|HostPeer
+ context|*mut Context
+ SendChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize)->i32>
+ ReceiveChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize,u32,usize)->i32>
+ ContextExtra|*mut c_void
+ ContextSize|usize
+ Initialize|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ GetEventHandles|Option<unsafe extern "C" fn(*mut HostPeer, *mut *mut c_void, u32) -> u32>
+ CheckFileDescriptor|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ Close|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ Disconnect|Option<unsafe extern "C" fn(*mut HostPeer)>
+ IsWriteBlocked|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ DrainOutputBuffer|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ PostConnect|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ Activate|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ Logon|Option<unsafe extern "C" fn(*mut HostPeer, *const HostIdentity, i32) -> i32>
+ Capabilities|Option<unsafe extern "C" fn(*mut HostPeer) -> i32>
+ ReachedState|Option<unsafe extern "C" fn(*mut HostPeer, i32) -> i32>
+ SendServerRedirection|Option<unsafe extern "C" fn(*mut HostPeer, *const c_void) -> i32>
+ activated|i32
+ARC_SC_PRIVATE_PACKET|HostReconnectCookie
+ cbLen|u32
+ version|u32
+ logonId|u32
+ arcRandomBits|[u8;16]
+ARC_CS_PRIVATE_PACKET|HostReconnectRequest
+ cbLen|u32
+ version|u32
+ logonId|u32
+ securityVerifier|[u8;16]
+wStream|TransportStream
+ buffer|*mut u8
+ pointer|*mut u8
+ length|usize
+ capacity|usize
+rdpTransportIo|TransportIo
+ ReadPdu|Option<unsafe extern "C" fn(*mut c_void,*mut TransportStream)->i32>
+ WritePdu|Option<unsafe extern "C" fn(*mut c_void,*mut TransportStream)->i32>
+ GetPublicKey|Option<unsafe extern "C" fn(*mut c_void,*mut *const u8,*mut u32)->i32>
+rdpInput|HostInput
+ context|*mut Context
+ SynchronizeEvent|Option<unsafe extern "C" fn(*mut HostInput, u32) -> i32>
+ KeyboardEvent|Option<unsafe extern "C" fn(*mut HostInput, u16, u8) -> i32>
+ UnicodeKeyboardEvent|Option<unsafe extern "C" fn(*mut HostInput, u16, u16) -> i32>
+ MouseEvent|Option<unsafe extern "C" fn(*mut HostInput, u16, u16, u16) -> i32>
+ ExtendedMouseEvent|Option<unsafe extern "C" fn(*mut HostInput, u16, u16, u16) -> i32>
+ RelMouseEvent|Option<unsafe extern "C" fn(*mut HostInput, u16, i16, i16) -> i32>
+SEC_WINNT_AUTH_IDENTITY|HostIdentity
+ User|*mut u16
+ UserLength|u32
+ Password|*mut u16
+ PasswordLength|u32
+ Flags|u32
+BITMAP_DATA|HostBitmap
+ destLeft|u32
+ destTop|u32
+ destRight|u32
+ destBottom|u32
+ width|u32
+ height|u32
+ bitsPerPixel|u32
+ flags|u32
+ bitmapLength|u32
+ bitmapDataStream|*mut u8
+ compressed|i32
+BITMAP_UPDATE|HostBitmapUpdate
+ number|u32
+ rectangles|*mut HostBitmap
+ skipCompression|i32
+rdpUpdate|HostUpdate
+ pointer|*mut HostPointerUpdate
+ SaveSessionInfo|Option<unsafe extern "C" fn(*mut Context,u32,*const c_void)->i32>
+ RefreshRect|Option<unsafe extern "C" fn(*mut Context,u8,*const HostRectangle)->i32>
+ SuppressOutput|Option<unsafe extern "C" fn(*mut Context,u8,*const HostRectangle)->i32>
+ BitmapUpdate|Option<unsafe extern "C" fn(*mut Context, *const HostBitmapUpdate) -> i32>
+ DesktopResize|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ SurfaceBits|Option<unsafe extern "C" fn(*mut Context, *const HostSurfaceBits) -> i32>
+rdpPointerUpdate|HostPointerUpdate
+ PointerNew|Option<unsafe extern "C" fn(*mut Context,*const HostPointerNew)->i32>
+ PointerLarge|Option<unsafe extern "C" fn(*mut Context,*const HostPointerLarge)->i32>
+ PointerSystem|Option<unsafe extern "C" fn(*mut Context,*const HostPointerSystem)->i32>
+POINTER_SYSTEM_UPDATE|HostPointerSystem
+ type|u32
+POINTER_COLOR_UPDATE|HostPointerColor
+ cacheIndex|u16
+ hotSpotX|u16
+ hotSpotY|u16
+ width|u16
+ height|u16
+ lengthAndMask|u16
+ lengthXorMask|u16
+ xorMaskData|*mut u8
+ andMaskData|*mut u8
+POINTER_NEW_UPDATE|HostPointerNew
+ xorBpp|u32
+ colorPtrAttr|HostPointerColor
+POINTER_LARGE_UPDATE|HostPointerLarge
+ xorBpp|u16
+ cacheIndex|u16
+ hotSpotX|u16
+ hotSpotY|u16
+ width|u16
+ height|u16
+ lengthAndMask|u32
+ lengthXorMask|u32
+ xorMaskData|*mut u8
+ andMaskData|*mut u8
+struct pw_stream_events|PwCursorEvents
+ version|u32
+ state_changed|Option<unsafe extern "C" fn(*mut c_void,i32,i32,*const c_char)>
+ param_changed|Option<unsafe extern "C" fn(*mut c_void,u32,*const c_void)>
+ process|Option<unsafe extern "C" fn(*mut c_void)>
+struct pw_buffer|PwCursorBuffer
+ buffer|*mut SpaCursorBuffer
+struct spa_buffer|SpaCursorBuffer
+ n_metas|u32
+ metas|*mut SpaCursorMeta
+struct spa_meta|SpaCursorMeta
+ type|u32
+ size|u32
+ data|*mut c_void
+struct spa_point|SpaCursorPoint
+ x|i32
+ y|i32
+struct spa_rectangle|SpaCursorSize
+ width|u32
+ height|u32
+struct spa_meta_cursor|SpaCursorHeader
+ id|u32
+ position|SpaCursorPoint
+ hotspot|SpaCursorPoint
+ bitmap_offset|u32
+struct spa_meta_bitmap|SpaCursorBitmap
+ format|u32
+ size|SpaCursorSize
+ stride|i32
+ offset|u32
+RECTANGLE_16|HostRectangle
+ left|u16
+ top|u16
+ right|u16
+ bottom|u16
+logon_info|HostLogonInfo
+ sessionId|u32
+ username|*mut c_char
+ domain|*mut c_char
+logon_info_ex|HostLogonExtended
+ haveCookie|i32
+ LogonId|u32
+ ArcRandomBits|[u8;16]
+ haveErrorInfo|i32
+ ErrorNotificationType|u32
+ ErrorNotificationData|u32
+rdpContext|HostContext
+ peer|*mut HostPeer
+ rdp|*mut c_void
+ settings|*mut c_void
+ input|*mut HostInput
+ update|*mut HostUpdate
+RdpgfxServerContext|HostGfx
+ vcm|*mut c_void
+ custom|*mut c_void
+ rdpcontext|*mut Context
+ Open|Option<unsafe extern "C" fn(*mut HostGfx)->i32>
+ Close|Option<unsafe extern "C" fn(*mut HostGfx)->i32>
+ Initialize|Option<unsafe extern "C" fn(*mut HostGfx,i32)->i32>
+ CapsAdvertise|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxCaps)->u32>
+ CapsConfirm|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxConfirm)->u32>
+ FrameAcknowledge|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxAck)->u32>
+ ResetGraphics|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxReset)->u32>
+ CreateSurface|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxCreate)->u32>
+ DeleteSurface|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxDelete)->u32>
+ MapSurfaceToOutput|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxMap)->u32>
+ SurfaceFrameCommand|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxCommand,*const HostGfxStart,*const HostGfxEnd)->u32>
+ StartFrame|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxStart)->u32>
+ SurfaceCommand|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxCommand)->u32>
+ EndFrame|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxEnd)->u32>
+ SolidFill|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxFill)->u32>
+RDPGFX_SOLID_FILL_PDU|HostGfxFill
+ surfaceId|u16
+ fillPixel|HostGfxColor
+ fillRectCount|u16
+ fillRects|*mut HostRectangle
+RDPGFX_COLOR32|HostGfxColor
+ B|u8
+ G|u8
+ R|u8
+ XA|u8
+RDPGFX_CAPS_ADVERTISE_PDU|HostGfxCaps
+ capsSetCount|u16
+ capsSets|*mut HostGfxCapset
+RDPGFX_CAPSET|HostGfxCapset
+ version|u32
+ length|u32
+ flags|u32
+RDPGFX_CAPS_CONFIRM_PDU|HostGfxConfirm
+ capsSet|*mut HostGfxCapset
+RDPGFX_FRAME_ACKNOWLEDGE_PDU|HostGfxAck
+ queueDepth|u32
+ frameId|u32
+ totalFramesDecoded|u32
+RDPGFX_RESET_GRAPHICS_PDU|HostGfxReset
+ width|u32
+ height|u32
+ monitorCount|u32
+ monitorDefArray|*mut HostGfxMonitor
+MONITOR_DEF|HostGfxMonitor
+ left|i32
+ top|i32
+ right|i32
+ bottom|i32
+ flags|u32
+RDPGFX_CREATE_SURFACE_PDU|HostGfxCreate
+ surfaceId|u16
+ width|u16
+ height|u16
+ pixelFormat|u8
+RDPGFX_DELETE_SURFACE_PDU|HostGfxDelete
+ surfaceId|u16
+RDPGFX_MAP_SURFACE_TO_OUTPUT_PDU|HostGfxMap
+ surfaceId|u16
+ reserved|u16
+ outputOriginX|u32
+ outputOriginY|u32
+RDPGFX_START_FRAME_PDU|HostGfxStart
+ timestamp|u32
+ frameId|u32
+RDPGFX_END_FRAME_PDU|HostGfxEnd
+ frameId|u32
+RDPGFX_SURFACE_COMMAND|HostGfxCommand
+ surfaceId|u32
+ codecId|u32
+ contextId|u32
+ format|u32
+ left|u32
+ top|u32
+ right|u32
+ bottom|u32
+ width|u32
+ height|u32
+ length|u32
+ data|*mut u8
+ extra|*mut c_void
+RDPGFX_H264_METABLOCK|HostH264Meta
+ numRegionRects|u32
+ regionRects|*mut HostRectangle
+ quantQualityVals|*mut c_void
+RDPGFX_H264_QUANT_QUALITY|HostH264Quality
+ qpVal|u8
+ qualityVal|u8
+ qp|u8
+ r|u8
+ p|u8
+AVCodecContext|HostAvCodecContext
+ width|i32
+ height|i32
+ pix_fmt|i32
+ time_base|[i32;2]
+ bit_rate|i64
+ gop_size|i32
+ max_b_frames|i32
+ thread_count|i32
+ global_quality|i32
+ max_pixels|i64
+ hw_device_ctx|*mut HostAvBuffer
+ get_format|Option<unsafe extern "C" fn(*mut HostAvCodecContext,*const i32)->i32>
+ hw_frames_ctx|*mut c_void
+AVCodecHWConfig|HostAvCodecHwConfig
+ pix_fmt|i32
+ methods|i32
+ device_type|i32
+AVFrame|HostAvFrame
+ data|[*mut u8;8]
+ linesize|[i32;8]
+ width|i32
+ height|i32
+ format|i32
+ pts|i64
+ hw_frames_ctx|*mut HostAvBuffer
+AVBufferRef|HostAvBuffer
+ data|*mut u8
+AVHWFramesContext|HostAvFrames
+ format|i32
+ sw_format|i32
+ width|i32
+ height|i32
+ initial_pool_size|i32
+AVPacket|HostAvPacket
+ data|*mut u8
+ size|i32
+RDPGFX_AVC420_BITMAP_STREAM|HostAvc420
+ meta|HostH264Meta
+ length|u32
+ data|*mut u8
+RDPGFX_AVC444_BITMAP_STREAM|HostAvc444
+ cbAvc420EncodedBitstream1|u32
+ LC|u8
+ bitstream|[HostAvc420;2]
+CliprdrServerContext|HostClip
+ custom|*mut c_void
+ rdpcontext|*mut Context
+ useLongFormatNames|i32
+ streamFileClipEnabled|i32
+ fileClipNoFilePaths|i32
+ canLockClipData|i32
+ hasHugeFileSupport|i32
+ Start|Option<unsafe extern "C" fn(*mut HostClip) -> u32>
+ Stop|Option<unsafe extern "C" fn(*mut HostClip) -> u32>
+ ClientFormatList|Option<unsafe extern "C" fn(*mut HostClip, *const ClipFormats) -> u32>
+ ClientFormatListResponse|Option<unsafe extern "C" fn(*mut HostClip, *const ClipAck) -> u32>
+ ServerFormatList|Option<unsafe extern "C" fn(*mut HostClip, *const ClipFormats) -> u32>
+ ServerFormatListResponse|Option<unsafe extern "C" fn(*mut HostClip, *const ClipAck) -> u32>
+ ClientFormatDataRequest|Option<unsafe extern "C" fn(*mut HostClip, *const ClipRequest) -> u32>
+ ServerFormatDataRequest|Option<unsafe extern "C" fn(*mut HostClip, *const ClipRequest) -> u32>
+ ClientFormatDataResponse|Option<unsafe extern "C" fn(*mut HostClip, *const ClipResponse) -> u32>
+ ServerFormatDataResponse|Option<unsafe extern "C" fn(*mut HostClip, *const ClipResponse) -> u32>
+ ClientFileContentsRequest|Option<unsafe extern "C" fn(*mut HostClip, *const FileRequest) -> u32>
+ ServerFileContentsRequest|Option<unsafe extern "C" fn(*mut HostClip, *const FileRequest) -> u32>
+ ClientFileContentsResponse|Option<unsafe extern "C" fn(*mut HostClip, *const FileResponse) -> u32>
+ ServerFileContentsResponse|Option<unsafe extern "C" fn(*mut HostClip, *const FileResponse) -> u32>
+ ClientLockClipboardData|Option<unsafe extern "C" fn(*mut HostClip, *const HostClipLock) -> u32>
+ ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut HostClip, *const HostClipUnlock) -> u32>
+ ServerLockClipboardData|Option<unsafe extern "C" fn(*mut HostClip, *const HostClipLock) -> u32>
+ ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut HostClip, *const HostClipUnlock) -> u32>
+CLIPRDR_LOCK_CLIPBOARD_DATA|HostClipLock
+ common|ClipHeader
+ clipDataId|u32
+CLIPRDR_UNLOCK_CLIPBOARD_DATA|HostClipUnlock
+ common|ClipHeader
+ clipDataId|u32
+DispServerContext|HostDisplay
+ custom|*mut c_void
+ vcm|*mut c_void
+ rdpcontext|*mut Context
+ MaxNumMonitors|u32
+ MaxMonitorAreaFactorA|u32
+ MaxMonitorAreaFactorB|u32
+ Open|Option<unsafe extern "C" fn(*mut HostDisplay) -> u32>
+ Close|Option<unsafe extern "C" fn(*mut HostDisplay) -> u32>
+ DispMonitorLayout|Option<unsafe extern "C" fn(*mut HostDisplay, *const HostDisplayLayout) -> u32>
+ DisplayControlCaps|Option<unsafe extern "C" fn(*mut HostDisplay) -> u32>
+ ChannelIdAssigned|Option<unsafe extern "C" fn(*mut HostDisplay, u32) -> i32>
+DISPLAY_CONTROL_MONITOR_LAYOUT_PDU|HostDisplayLayout
+ MonitorLayoutSize|u32
+ NumMonitors|u32
+ Monitors|*mut DisplayMonitor
+wStream|HostStream
+ buffer|*mut u8
+ pointer|*mut u8
+ length|usize
+SURFACE_BITS_COMMAND|HostSurfaceBits
+ cmdType|u32
+ destLeft|u32
+ destTop|u32
+ destRight|u32
+ destBottom|u32
+ bmp|HostSurfaceBitmap
+ skipCompression|i32
+TS_BITMAP_DATA_EX|HostSurfaceBitmap
+ bpp|u8
+ flags|u8
+ codecID|u16
+ width|u16
+ height|u16
+ bitmapDataLength|u32
+ bitmapData|*mut u8
+AUDIO_FORMAT|HostAudioFormat
+ wFormatTag|u16
+ nChannels|u16
+ nSamplesPerSec|u32
+ nAvgBytesPerSec|u32
+ nBlockAlign|u16
+ wBitsPerSample|u16
+ cbSize|u16
+ data|*mut u8
+RdpsndServerContext|HostSound
+ data|*mut c_void
+ server_formats|*mut HostAudioFormat
+ num_server_formats|usize
+ src_format|*mut HostAudioFormat
+ latency|u32
+ client_formats|*mut HostAudioFormat
+ num_client_formats|u16
+ selected_client_format|u16
+ clientVersion|u16
+ Initialize|Option<unsafe extern "C" fn(*mut HostSound, i32) -> u32>
+ SelectFormat|Option<unsafe extern "C" fn(*mut HostSound, u16) -> u32>
+ SendSamples|Option<unsafe extern "C" fn(*mut HostSound, *const c_void, usize, u16) -> u32>
+ SendSamples2|Option<unsafe extern "C" fn(*mut HostSound, u16, *const c_void, usize, u16, u32) -> u32>
+ Activated|Option<unsafe extern "C" fn(*mut HostSound)>
+ Stop|Option<unsafe extern "C" fn(*mut HostSound) -> u32>
+ rdpcontext|*mut Context
+audin_server_context|HostMicrophone
+ userdata|*mut c_void
+ Open|Option<unsafe extern "C" fn(*mut HostMicrophone) -> i32>
+ Close|Option<unsafe extern "C" fn(*mut HostMicrophone) -> i32>
+ Data|Option<unsafe extern "C" fn(*mut HostMicrophone, *const HostAudioData) -> u32>
+ OpenReply|Option<unsafe extern "C" fn(*mut HostMicrophone, *const HostAudioReply) -> u32>
+ rdpcontext|*mut Context
+SNDIN_DATA|HostAudioData
+ Data|*mut HostStream
+SNDIN_OPEN_REPLY|HostAudioReply
+ Result|u32
+RdpdrServerContext|HostDevices
+ data|*mut c_void
+ supported|u16
+ Start|Option<unsafe extern "C" fn(*mut HostDevices) -> u32>
+ Stop|Option<unsafe extern "C" fn(*mut HostDevices) -> u32>
+ rdpcontext|*mut Context
+ OnDriveCreate|Option<unsafe extern "C" fn(*mut HostDevices, *const HostDevice) -> u32>
+ ReceivePDU|Option<unsafe extern "C" fn(*mut HostDevices, *const c_void, u32) -> u32>
+ SendServerAnnounce|Option<unsafe extern "C" fn(*mut HostDevices) -> u32>
+ OnDriveDelete|Option<unsafe extern "C" fn(*mut HostDevices, u32) -> u32>
+ DriveQueryDirectory|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char) -> u32>
+ DriveOpenFile|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char, u32, u32) -> u32>
+ DriveReadFile|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, u32, u32, u32) -> u32>
+ DriveWriteFile|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, u32, *const c_char, u32, u32) -> u32>
+ DriveCloseFile|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, u32) -> u32>
+ DriveCreateDirectory|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char) -> u32>
+ DriveDeleteDirectory|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char) -> u32>
+ DriveDeleteFile|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char) -> u32>
+ DriveRenameFile|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char, *const c_char) -> u32>
+ OnDriveQueryDirectoryComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *mut HostDirectoryEntry)>
+ OnDriveOpenFileComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, u32, u32)>
+ OnDriveReadFileComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, *const c_char, u32)>
+ OnDriveWriteFileComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32, u32)>
+ OnDriveCloseFileComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32)>
+ OnDriveCreateDirectoryComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32)>
+ OnDriveDeleteDirectoryComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32)>
+ OnDriveDeleteFileComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32)>
+ OnDriveRenameFileComplete|Option<unsafe extern "C" fn(*mut HostDevices, *mut c_void, u32)>
+RdpdrDevice|HostDevice
+ DeviceId|u32
+ DeviceType|u32
+ PreferredDosName|[u8; 8]
+FILE_DIRECTORY_INFORMATION|HostDirectoryEntry
+ EndOfFile|i64
+ LastWriteTime|i64
+ FileAttributes|u32
+ FileName|[u8; 512]
+struct fuse_args|HostFuseArgs
+ argc|i32
+ argv|*mut *mut c_char
+ allocated|i32
+struct fuse_context|HostFuseContext
+ private_data|*mut c_void
+struct fuse_conn_info|HostFuseConnection
+ max_write|u32
+ max_read|u32
+struct fuse_config|HostFuseConfig
+ use_ino|i32
+struct fuse_file_info|HostFuseFile
+ flags|i32
+ fh|u64
+ lock_owner|u64
+struct flock|HostFlock
+ l_type|i16
+ l_whence|i16
+ l_start|i64
+ l_len|i64
+ l_pid|i32
+struct timespec|HostTimespec
+ tv_sec|i64
+ tv_nsec|i64
+struct stat|HostStat
+ st_ino|u64
+ st_mode|u32
+ st_nlink|u64
+ st_uid|u32
+ st_gid|u32
+ st_size|i64
+ st_blksize|i64
+ st_blocks|i64
+ st_mtim|HostTimespec
+ st_atim|HostTimespec
+ st_ctim|HostTimespec
+struct statvfs|HostStatVfs
+ f_bsize|u64
+ f_frsize|u64
+ f_blocks|u64
+ f_bfree|u64
+ f_bavail|u64
+ f_files|u64
+ f_ffree|u64
+ f_favail|u64
+ f_namemax|u64
+struct fuse_operations|HostFuseOperations
+ readlink|Option<unsafe extern "C" fn(*const c_char, *mut c_char, usize) -> i32>
+ symlink|Option<unsafe extern "C" fn(*const c_char, *const c_char) -> i32>
+ link|Option<unsafe extern "C" fn(*const c_char, *const c_char) -> i32>
+ chown|Option<unsafe extern "C" fn(*const c_char, u32, u32, *mut HostFuseFile) -> i32>
+ setxattr|Option<unsafe extern "C" fn(*const c_char,*const c_char,*const c_char,usize,i32)->i32>
+ getxattr|Option<unsafe extern "C" fn(*const c_char,*const c_char,*mut c_char,usize)->i32>
+ listxattr|Option<unsafe extern "C" fn(*const c_char,*mut c_char,usize)->i32>
+ removexattr|Option<unsafe extern "C" fn(*const c_char,*const c_char)->i32>
+ lock|Option<unsafe extern "C" fn(*const c_char,*mut HostFuseFile,i32,*mut HostFlock)->i32>
+ init|Option<unsafe extern "C" fn(*mut HostFuseConnection, *mut c_void) -> *mut c_void>
+ getattr|Option<unsafe extern "C" fn(*const c_char, *mut HostStat, *mut HostFuseFile) -> i32>
+ readdir|Option<unsafe extern "C" fn(*const c_char, *mut c_void, Option<HostFuseFiller>, i64, *mut HostFuseFile, u32) -> i32>
+ open|Option<unsafe extern "C" fn(*const c_char, *mut HostFuseFile) -> i32>
+ read|Option<unsafe extern "C" fn(*const c_char, *mut c_char, usize, i64, *mut HostFuseFile) -> i32>
+ write|Option<unsafe extern "C" fn(*const c_char, *const c_char, usize, i64, *mut HostFuseFile) -> i32>
+ release|Option<unsafe extern "C" fn(*const c_char, *mut HostFuseFile) -> i32>
+ create|Option<unsafe extern "C" fn(*const c_char, u32, *mut HostFuseFile) -> i32>
+ mkdir|Option<unsafe extern "C" fn(*const c_char, u32) -> i32>
+ rmdir|Option<unsafe extern "C" fn(*const c_char) -> i32>
+ unlink|Option<unsafe extern "C" fn(*const c_char) -> i32>
+ rename|Option<unsafe extern "C" fn(*const c_char, *const c_char, u32) -> i32>
+ truncate|Option<unsafe extern "C" fn(*const c_char, i64, *mut HostFuseFile) -> i32>
+ chmod|Option<unsafe extern "C" fn(*const c_char, u32, *mut HostFuseFile) -> i32>
+ utimens|Option<unsafe extern "C" fn(*const c_char, *const HostTimespec, *mut HostFuseFile) -> i32>
+ statfs|Option<unsafe extern "C" fn(*const c_char, *mut HostStatVfs) -> i32>
+ flush|Option<unsafe extern "C" fn(*const c_char, *mut HostFuseFile) -> i32>
+ fsync|Option<unsafe extern "C" fn(*const c_char, i32, *mut HostFuseFile) -> i32>
+struct libxcvt_mode_info|HostCvtMode
+ hdisplay|u32
+ vdisplay|u32
+ dot_clock|u64
+ hsync_start|u16
+ hsync_end|u16
+ htotal|u16
+ vsync_start|u16
+ vsync_end|u16
+ vtotal|u16
+ mode_flags|u32
+GstAppSinkCallbacks|HostSinkCallbacks
+ new_sample|Option<unsafe extern "C" fn(*mut c_void,*mut c_void)->i32>
+GstMapInfo|HostGstMap
+ data|*mut u8
+ size|usize
+GstVideoMeta|HostGstVideoMeta
+ width|u32
+ height|u32
+ n_planes|u32
+ offset|[usize;4]
+ stride|[i32;4]
+AVHWDeviceContext|HostAvDevice
+ type|i32
+ hwctx|*mut c_void
+AVVAAPIDeviceContext|HostVaDevice
+ display|*mut c_void
+VADRMPRIMESurfaceDescriptor|HostVaPrime
+ fourcc|u32
+ width|u32
+ height|u32
+ num_objects|u32
+ objects|[HostVaObject;4]
+ num_layers|u32
+ layers|[HostVaLayer;4]
+__typeof__(((VADRMPRIMESurfaceDescriptor*)0)->objects[0])|HostVaObject
+ fd|i32
+ size|u32
+ drm_format_modifier|u64
+__typeof__(((VADRMPRIMESurfaceDescriptor*)0)->layers[0])|HostVaLayer
+ drm_format|u32
+ num_planes|u32
+ object_index|[u32;4]
+ offset|[u32;4]
+ pitch|[u32;4]
+VAConfigAttrib|HostVaAttribute
+ type|i32
+ value|u32
+IWTSVirtualChannel|HostDvcChannel
+ Write|Option<unsafe extern "C" fn(*mut HostDvcChannel,u32,*const u8,*mut c_void)->u32>
+ Close|Option<unsafe extern "C" fn(*mut HostDvcChannel)->u32>
+IWTSPlugin|HostDvcPlugin
+ Initialize|Option<unsafe extern "C" fn(*mut HostDvcPlugin,*mut HostDvcManager)->u32>
+ Terminated|Option<unsafe extern "C" fn(*mut HostDvcPlugin)->u32>
+IWTSVirtualChannelManager|HostDvcManager
+ CreateListener|Option<unsafe extern "C" fn(*mut HostDvcManager,*const c_char,u32,*mut HostDvcListenerCallback,*mut *mut HostDvcListener)->u32>
+ DestroyListener|Option<unsafe extern "C" fn(*mut HostDvcManager,*mut HostDvcListener)->u32>
+IWTSListener|HostDvcListener
+ pInterface|*mut c_void
+IWTSListenerCallback|HostDvcListenerCallback
+ OnNewChannelConnection|Option<unsafe extern "C" fn(*mut HostDvcListenerCallback,*mut HostDvcChannel,*mut u8,*mut i32,*mut *mut HostDvcCallback)->u32>
+ pInterface|*mut c_void
+IWTSVirtualChannelCallback|HostDvcCallback
+ OnDataReceived|Option<unsafe extern "C" fn(*mut HostDvcCallback,*mut HostStream)->u32>
+ OnOpen|Option<unsafe extern "C" fn(*mut HostDvcCallback)->u32>
+ OnClose|Option<unsafe extern "C" fn(*mut HostDvcCallback)->u32>
+IDRDYNVC_ENTRY_POINTS|HostDvcEntry
+ RegisterPlugin|Option<unsafe extern "C" fn(*mut HostDvcEntry,*const c_char,*mut HostDvcPlugin)->u32>
+ GetRdpContext|Option<unsafe extern "C" fn(*mut HostDvcEntry)->*mut Context>

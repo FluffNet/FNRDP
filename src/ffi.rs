@@ -386,6 +386,118 @@ pub struct Pixels {
     height: i32,
     stride: i32,
 }
+#[repr(C)]
+pub struct ImageRef {
+    data: *const u8,
+    owner: *mut c_void,
+    width: i32,
+    height: i32,
+    stride: i32,
+    revision: u64,
+}
+fn snapshot(mut frame: crate::session::Frame) -> Option<crate::presentation::Snapshot> {
+    let width = u32::try_from(frame.width).ok().filter(|w| *w > 0)?;
+    let height = u32::try_from(frame.height).ok().filter(|h| *h > 0)?;
+    if frame.images.is_empty() {
+        let row = width as usize * 4;
+        let stride = usize::try_from(frame.stride).ok()?;
+        if stride < row || frame.pixels.len() < stride.checked_mul(height as usize)? { return None; }
+        let pixels = if stride == row { frame.pixels } else {
+            frame.pixels.chunks_exact(stride).take(height as usize).flat_map(|r| r[..row].iter().copied()).collect()
+        };
+        frame.images.push(crate::presentation::Image {
+            x: 0, y: 0, width, height, pixels: std::sync::Arc::new(pixels),
+            revision: crate::presentation::revision(), timing:None,
+            gpu:None,
+        });
+    }
+    Some(crate::presentation::Snapshot::new(width, height, frame.images))
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_session_snapshot(s: *mut c_void) -> *mut c_void {
+    let session = unsafe { session(s) };
+    let mut pending = session.pixels.lock().unwrap();
+    let frame = std::mem::take(&mut *pending);
+    session.frame(false);
+    drop(pending);
+    snapshot(frame).map_or(std::ptr::null_mut(), |s| Box::into_raw(Box::new(s)).cast())
+}
+/// The native video producer already limits updates to the client's cadence.
+/// Avoid a second blocking swap wait when sharing decoded GPU images with Qt.
+#[unsafe(no_mangle)]
+pub extern "C" fn fnrdp_video_swap_interval() -> i32 {
+    if std::env::var("FNRDP_GPU_PRESENT").as_deref()!=Ok("0")
+        && std::env::var_os("WAYLAND_DISPLAY").is_some()
+        && std::env::var_os("QSG_NO_VSYNC").is_none() {0}else{-1}
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn fnrdp_gpu_presentation_available(available:bool){crate::gpu_image::available(available);}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_snapshot_free(s: *mut c_void) {
+    if !s.is_null() { drop(unsafe { Box::from_raw(s.cast::<crate::presentation::Snapshot>()) }); }
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_snapshot_region(s: *mut c_void, x: i32, y: i32, w: i32, h: i32, previous: u64) -> ImageRef {
+    let Some(snapshot) = (unsafe { s.cast::<crate::presentation::Snapshot>().as_ref() }) else { return unsafe { std::mem::zeroed() }; };
+    let Some(image) = snapshot.region(x,y,w,h,previous) else { return unsafe { std::mem::zeroed() }; };
+    let timings = snapshot.timings(&image);
+    let view=crate::presentation::view(&image);
+    view.use_gpu(false);
+    let pixels=if image.gpu.is_some(){std::sync::Arc::new(image.cpu_pixels().to_vec())}else{image.pixels.clone()};
+    if pixels.len()!=image.width as usize*image.height as usize*4 {return unsafe{std::mem::zeroed()};}
+    let lease = Box::new(ImageLease {pixels,gpu:None,timings,view,revision:image.revision,presented:std::sync::atomic::AtomicBool::new(false)});
+    ImageRef {
+        data: lease.pixels.as_ptr(), owner: Box::into_raw(lease).cast(),
+        width: image.width as i32, height: image.height as i32,
+        stride: image.width as i32 * 4, revision: image.revision,
+    }
+}
+struct ImageLease {
+    pixels: std::sync::Arc<Vec<u8>>,
+    gpu:Option<std::sync::Arc<crate::gpu_image::GpuImage>>,
+    timings: Vec<(std::sync::Arc<std::sync::Mutex<crate::cadence::OutputTiming>>,u64)>,
+    view: std::sync::Arc<crate::presentation::ViewTiming>,
+    revision:u64,
+    presented: std::sync::atomic::AtomicBool,
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_snapshot_native_region(s:*mut c_void,x:i32,y:i32,w:i32,h:i32,previous:u64)->ImageRef {
+    let Some(snapshot)=(unsafe{s.cast::<crate::presentation::Snapshot>().as_ref()}) else{return unsafe{std::mem::zeroed()};};
+    let Some(image)=snapshot.native_region(x,y,w,h,previous) else{return unsafe{std::mem::zeroed()};};
+    let lease=Box::new(ImageLease {pixels:image.pixels.clone(),gpu:image.gpu.clone(),timings:snapshot.timings(&image),view:crate::presentation::view(&image),revision:image.revision,presented:std::sync::atomic::AtomicBool::new(false)});
+    ImageRef {data:std::ptr::null(),owner:Box::into_raw(lease).cast(),width:image.width as i32,height:image.height as i32,stride:image.width as i32*4,revision:image.revision}
+}
+#[repr(C)]
+pub struct NativeTexture {texture:u32,owner:*mut c_void}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_native_texture(owner:*mut c_void)->NativeTexture {
+    let value=(|| {
+        let lease=unsafe{owner.cast::<ImageLease>().as_ref()}?;
+        let texture=unsafe{lease.gpu.as_ref()?.import()}?;
+        lease.view.use_gpu(true);
+        Some(NativeTexture {texture:texture.texture,owner:Box::into_raw(Box::new(texture)).cast()})
+    })();
+    value.unwrap_or(NativeTexture {texture:0,owner:std::ptr::null_mut()})
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_native_texture_free(owner:*mut c_void) {
+    if !owner.is_null(){drop(unsafe{Box::from_raw(owner.cast::<crate::gpu_image::Texture>())});}
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn fnrdp_native_texture_cache_clear(){crate::gpu_image::clear_current_cache();}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_image_presented(owner: *mut c_void) {
+    let Some(lease)=(unsafe{owner.cast::<ImageLease>().as_ref()}) else {return;};
+    if !lease.presented.swap(true,std::sync::atomic::Ordering::AcqRel) {
+        let now=std::time::Instant::now();
+        lease.view.present(lease.revision,now);
+        for (timing,revision) in &lease.timings {timing.lock().unwrap().present(*revision,now);}
+    }
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fnrdp_image_ref_free(owner: *mut c_void) {
+    if !owner.is_null() { drop(unsafe { Box::from_raw(owner.cast::<ImageLease>()) }); }
+}
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fnrdp_session_pixels(s: *mut c_void) -> Pixels {
     let session = unsafe { session(s) };

@@ -60,12 +60,16 @@ Kirigami.ApplicationWindow {
     readonly property int pageMargin: 24
     property bool optionsExpanded: false
     property bool restoringLayout: true
+    // A compositor can temporarily expose a zero-size placeholder output
+    // during takeover/hotplug. Never commit an invalid Wayland window size.
+    readonly property int availableDesktopWidth: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 760
+    readonly property int availableDesktopHeight: Screen.desktopAvailableHeight > 40 ? Screen.desktopAvailableHeight : 800
     readonly property int compactWidth: Math.min(Math.ceil(Math.max(launcherBanner.implicitWidth,
-        compactFields.implicitWidth + root.pageMargin * 2, launcherFooter.implicitWidth)), Screen.desktopAvailableWidth)
+        compactFields.implicitWidth + root.pageMargin * 2, launcherFooter.implicitWidth)), availableDesktopWidth)
     readonly property int compactHeight: Math.min(Math.ceil(launcherBanner.implicitHeight + compactForm.implicitHeight
-        + compactForm.Layout.topMargin + compactForm.Layout.bottomMargin + launcherFooter.implicitHeight + 2), Screen.desktopAvailableHeight - 40)
-    readonly property int expandedWidth: Math.min(800, Screen.desktopAvailableWidth)
-    readonly property int expandedHeight: Math.min(740, Screen.desktopAvailableHeight - 40)
+        + compactForm.Layout.topMargin + compactForm.Layout.bottomMargin + launcherFooter.implicitHeight + 2), availableDesktopHeight - 40)
+    readonly property int expandedWidth: Math.min(800, availableDesktopWidth)
+    readonly property int expandedHeight: Math.min(740, availableDesktopHeight - 40)
     readonly property int launcherWidth: optionsExpanded ? expandedWidth : compactWidth
     readonly property int launcherHeight: optionsExpanded ? expandedHeight : compactHeight
     property bool connectedView: false
@@ -75,8 +79,27 @@ Kirigami.ApplicationWindow {
     property bool launchConnectionPending: false
     property var launcherBeforeSession: null
     readonly property bool busy: rdp.state === "connecting"
+    readonly property bool connectionProgressVisible: (busy || (passwords.busy && !connectedView))
+        && !masterDialog.visible && !credentials.opened && !certificateDialog.opened && !compactError.opened
+    readonly property Component connectionProgressDimmer: progress.Overlay.modal
+    readonly property bool outsideSessionDialogVisible: infoDialog.opened
+        || (quickSettings.opened && !folderDialog.visible) || credentials.opened
+        || compactError.opened || disconnectDialog.opened
+    function dismissOutsideSessionDialog() {
+        if (infoDialog.opened) infoDialog.close()
+        else if (quickSettings.opened && !folderDialog.visible) quickSettings.close()
+        else if (credentials.opened) credentials.reject()
+        else if (compactError.opened) compactError.close()
+        else if (disconnectDialog.opened) disconnectDialog.reject()
+    }
     readonly property bool fullScreen: visibility === Window.FullScreen
-    readonly property int connectionQualityLevel: rdp.networkQuality.level
+    property var graphicsStatus: ({})
+    Timer {
+        interval: 1000; repeat: true; running: root.connectedView
+        onTriggered: { const status = qtBridge.io({op: "graphics-status"}); root.graphicsStatus = status.value || {}; }
+    }
+    Connections { target: rdp; function onStateChanged() { if (rdp.state !== "connected") root.graphicsStatus = {}; } }
+    readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited && rdp.networkQuality.level >= 2 ? 2 : rdp.networkQuality.level
     readonly property string authenticationMethod: {
         switch (rdp.sessionCapabilities.securityProtocol) {
         case 0: return qsTr("Legacy RDP security")
@@ -88,7 +111,7 @@ Kirigami.ApplicationWindow {
         default: return qsTr("Unknown")
         }
     }
-    readonly property string connectionQualityText: [qsTr("Connection quality unavailable"),
+    readonly property string connectionQualityText: graphicsStatus.graphicsLimited ? qsTr("Graphics performance limited") : [qsTr("Connection quality unavailable"),
         qsTr("Poor Connection"), qsTr("Fair Connection"), qsTr("Good Connection")][connectionQualityLevel]
     readonly property string connectionPingText: rdp.networkQuality.latencyMs < 0
         ? qsTr("Measuring…") : rdp.networkQuality.latencyMs === 0
@@ -195,7 +218,12 @@ Kirigami.ApplicationWindow {
                 && !disconnectDialog.opened && !aboutDialog.opened && !masterDialog.opened)
             primarySession.item.remoteSurface.forceActiveFocus();
     }
-    onActiveChanged: if (active && connectedView) Qt.callLater(restoreRemoteFocus)
+    onActiveChanged: if (active && connectedView) Qt.callLater(function() {
+        // Activation may arrive between a toolbar button's press and release.
+        // Moving keyboard focus away at that point cancels its click in Qt.
+        if (!primarySession.item || !primarySession.item.barHasFocus())
+            root.restoreRemoteFocus()
+    })
     function toggleOptions() {
         saveLayout()
         restoringLayout = true
@@ -988,7 +1016,7 @@ Kirigami.ApplicationWindow {
                                 currentIndex: Number(rdp.config.audio)
                                 onActivated: rdp.setOption("audio", currentIndex)
                             }
-                            OptionCheck { text: qsTr("Record from this computer's microphone"); optionKey: "microphone" }
+                            OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
                         }
                     }
                     AppGroup {
@@ -1124,7 +1152,14 @@ Kirigami.ApplicationWindow {
         objectName: "sessionView"
         property rect viewport
         property bool barVisible: true
+        property bool barPaintVisible: true
         property alias remoteSurface: surface
+        function barHasFocus() {
+            if (toolbar.moving || toolbar.resizing) return true
+            for (let item = sessionView.Window.window.activeFocusItem; item; item = item.parent)
+                if (item === toolbar) return true
+            return false
+        }
         function revealBar() { toolbar.reveal(); toolbar.panel.forceActiveFocus() }
         function restoreBar(state) { toolbar.restore(state) }
         function dragBar(point, fraction, length, pin) {
@@ -1138,6 +1173,7 @@ Kirigami.ApplicationWindow {
             objectName: "remoteSurface"
             anchors.fill: parent
             backend: rdp
+            enabled: !root.connectionProgressVisible
             viewport: sessionView.viewport
             autoResize: !sessionDisplays.fullscreen && root.flag("dynamicResolution")
             focus: root.connectedView
@@ -1150,6 +1186,9 @@ Kirigami.ApplicationWindow {
             id: toolbar
             anchors.fill: parent
             visible: sessionView.barVisible
+            // Keep the original MouseArea's grab alive across native windows
+            // without drawing a second bar on the monitor it has left.
+            opacity: sessionView.barPaintVisible ? 1 : 0
             initialState: rdp.connectionBarState
             hideHandle: root.flag("hideConnectionBarHandle")
             keepOpen: sessionMenu.visible || infoDialog.visible || disconnectDialog.visible || quickSettings.visible
@@ -1252,7 +1291,7 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 SessionToolButton { objectName: "sessionActionsButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "view-more-symbolic"; onClicked: sessionMenu.popup(); ToolTip.text: qsTr("Session actions"); ToolTip.visible: hovered }
-                SessionToolButton { Layout.fillWidth: toolbar.sideEdge; icon.name: "window-minimize"; onClicked: sessionDisplays.minimize(); ToolTip.text: qsTr("Minimize"); ToolTip.visible: hovered }
+                SessionToolButton { objectName: "connectionBarMinimizeButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "window-minimize"; onClicked: sessionDisplays.minimize(); ToolTip.text: qsTr("Minimize"); ToolTip.visible: hovered }
                 SessionToolButton { Layout.fillWidth: toolbar.sideEdge; icon.name: root.fullScreen ? "view-restore" : "view-fullscreen"; onClicked: root.toggleFullscreen(); ToolTip.text: root.fullScreen ? qsTr("Restore window") : qsTr("Full screen"); ToolTip.visible: hovered }
                 SessionToolButton { objectName: "connectionBarDisconnectButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "window-close"; onClicked: root.requestDisconnect(); ToolTip.text: qsTr("Disconnect"); ToolTip.visible: hovered }
             }
@@ -1270,6 +1309,7 @@ Kirigami.ApplicationWindow {
     }
 
     Shortcut { sequence: "Ctrl+Alt+Return"; context: Qt.ApplicationShortcut; enabled: root.connectedView; onActivated: root.toggleFullscreen() }
+    Shortcut { sequence: "Meta+Alt+M"; context: Qt.ApplicationShortcut; enabled: root.connectedView; onActivated: sessionDisplays.releaseMouse() }
     Shortcut { sequence: "F1"; enabled: !root.connectedView && !root.busy && !passwords.busy; onActivated: aboutDialog.open() }
     Shortcut { sequence: "Ctrl+Alt+Home"; context: Qt.ApplicationShortcut; enabled: root.connectedView; onActivated: { root.revealToolbar() } }
     Shortcut { sequence: "Ctrl+Alt+End"; context: Qt.ApplicationShortcut; enabled: root.connectedView; onActivated: rdp.sendCtrlAltDelete() }
@@ -1534,7 +1574,16 @@ Kirigami.ApplicationWindow {
                         id: quickDisplayContent
                         width: quickDisplayPage.availableWidth
                         spacing: Kirigami.Units.largeSpacing
-                        Note { text: qsTr("Remote desktop: %1 × %2").arg(rdp.remoteWidth).arg(rdp.remoteHeight) }
+                        Repeater {
+                            objectName: "quickResolutionSummary"
+                            model: sessionDisplays.remoteResolutions
+                            delegate: Note {
+                                required property var modelData
+                                text: modelData.name.length
+                                    ? qsTr("%1: %2 × %3").arg(modelData.name).arg(modelData.width).arg(modelData.height)
+                                    : qsTr("Remote desktop: %1 × %2").arg(modelData.width).arg(modelData.height)
+                            }
+                        }
                         OptionCheck {
                             id: quickMultiMonitor
                             objectName: "quickMultiMonitor"
@@ -1615,6 +1664,10 @@ Kirigami.ApplicationWindow {
                             }
                             OptionCheck { objectName: "quickForwardShortcuts"; text: qsTr("Forward Keyboard Shortcuts"); optionKey: "keyboardMode"; checked: rdp.config.keyboardMode !== "0" }
                         }
+                        RowLayout {
+                            AppButton { objectName: "quickReleaseMouseButton"; text: qsTr("Release mouse"); icon.name: "input-mouse"; onClicked: sessionDisplays.releaseMouse() }
+                        }
+                        Note { text: qsTr("Win+Alt+M always releases the mouse from the remote desktop.") }
                         Note { visible: !rdp.sessionCapabilities.clipboard; text: qsTr("Clipboard sharing is unavailable on this server.") }
                         Kirigami.Separator { Layout.fillWidth: true; color: root.borderColor }
                         Note { text: qsTr("Device and audio changes apply when you restart the session.") }
@@ -1629,7 +1682,7 @@ Kirigami.ApplicationWindow {
                             currentIndex: Number(rdp.config.audio)
                             onActivated: rdp.setOption("audio", currentIndex)
                         }
-                        OptionCheck { text: qsTr("Record from this computer's microphone"); optionKey: "microphone" }
+                        OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
                         Label { text: qsTr("Shared folder:") }
                         RowLayout {
                             Layout.fillWidth: true
@@ -1678,19 +1731,42 @@ Kirigami.ApplicationWindow {
     AppDialog {
         id: progress
         objectName: "connectionProgressDialog"
+        // Keep startup/recovery attached to the session scene. A native popup
+        // can outlive its visible binding during a fullscreen/output handover.
+        parent: root.contentItem
+        popupType: Popup.Item
         anchors.centerIn: parent
-        preferredWidth: Kirigami.Units.gridUnit * 24
-        modal: true
+        preferredWidth: Math.min(Kirigami.Units.gridUnit * 24, root.width - 32)
+        maximumWidth: root.width - 32
+        header: null
+        footer: null
+        // Keep local session controls usable during recovery. Remote input is
+        // disabled separately until a desktop image is available.
+        modal: false
+        dim: true
+        Overlay.modeless: root.connectionProgressDimmer
         closePolicy: Popup.NoAutoClose
-        visible: (root.busy || passwords.busy) && !masterDialog.visible
-            && !credentials.opened && !certificateDialog.opened && !compactError.opened
+        function syncOpen() {
+            if (root.connectionProgressVisible) open()
+            else close()
+        }
+        Connections {
+            target: root
+            function onConnectionProgressVisibleChanged() { progress.syncOpen() }
+        }
+        Component.onCompleted: syncOpen()
         showCloseButton: false
-        padding: root.pageMargin
+        padding: 16
         ColumnLayout {
             width: parent.width
-            spacing: Kirigami.Units.largeSpacing * 2
+            spacing: Kirigami.Units.largeSpacing
             RowLayout {
-                BusyIndicator { running: root.busy || passwords.busy }
+                spacing: Kirigami.Units.largeSpacing
+                BusyIndicator {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    running: root.busy || passwords.busy
+                }
                 Label { text: root.busy ? rdp.message : qsTr("Waiting for the remote desktop…"); Layout.fillWidth: true; wrapMode: Text.WordWrap }
             }
             AppButton { text: qsTr("Cancel"); visible: root.busy; Layout.alignment: Qt.AlignRight; onClicked: rdp.disconnectFromHost() }
@@ -1984,9 +2060,17 @@ Kirigami.ApplicationWindow {
         rejectOnDismiss: true
         closeOnFocusLoss: false
         Shortcut {
-            sequence: "Escape"
-            context: Qt.ApplicationShortcut
+            sequences: ["Return", "Enter"]
+            context: Qt.WindowShortcut
             enabled: certificateDialog.opened
+            autoRepeat: false
+            onActivated: certificateDialog.accept()
+        }
+        Shortcut {
+            sequence: "Escape"
+            context: Qt.WindowShortcut
+            enabled: certificateDialog.opened
+            autoRepeat: false
             onActivated: certificateDialog.reject()
         }
     }
@@ -2001,6 +2085,7 @@ Kirigami.ApplicationWindow {
         property string title: rdp.certificate.changed ? qsTr("The remote computer’s identity has changed") : qsTr("Verify the remote computer")
         function open() { opened = true; certificateWindow.openForDialog(); forceActiveFocus() }
         function close() { opened = false; certificateWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
+        function accept() { rdp.answerCertificate(rememberCertificate.checked ? 1 : 2); close() }
         function reject() { rdp.answerCertificate(0); close() }
         implicitWidth: Math.min(maximumWidth, certificateContents.implicitWidth + leftPadding + rightPadding)
         implicitHeight: Math.min(maximumHeight, certificateContents.implicitHeight + topPadding + bottomPadding)
@@ -2029,13 +2114,13 @@ Kirigami.ApplicationWindow {
                 Label { text: qsTr("Subject: %1").arg(rdp.certificate.subject || ""); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
                 Label { text: qsTr("Issuer: %1").arg(rdp.certificate.issuer || ""); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
                 Label { text: qsTr("Fingerprint:") }
-                AppTextArea { text: rdp.certificate.fingerprint || ""; readOnly: true; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true; font.family: "monospace"; selectByMouse: true }
+                AppTextArea { objectName: "certificateFingerprint"; text: rdp.certificate.fingerprint || ""; readOnly: true; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true; font.family: "monospace"; selectByMouse: true }
                 Label { visible: rdp.certificate.changed === true; text: qsTr("Previously trusted: %1").arg(rdp.certificate.oldFingerprint || ""); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
-                AppCheck { id: rememberCertificate; text: qsTr("Remember this certificate for this computer") }
+                AppCheck { id: rememberCertificate; objectName: "rememberCertificateCheck"; text: qsTr("Remember this certificate for this computer") }
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
-                    AppButton { objectName: "certificateConnectButton"; text: qsTr("Connect"); icon.name: "network-connect"; onClicked: { rdp.answerCertificate(rememberCertificate.checked ? 1 : 2); certificateDialog.close() } }
-                    AppButton { objectName: "certificateCancelButton"; text: qsTr("Cancel"); icon.name: "dialog-cancel"; onClicked: { rdp.answerCertificate(0); certificateDialog.close() } }
+                    AppButton { objectName: "certificateConnectButton"; text: qsTr("Connect"); icon.name: "network-connect"; onClicked: certificateDialog.accept() }
+                    AppButton { objectName: "certificateCancelButton"; text: qsTr("Cancel"); icon.name: "dialog-cancel"; onClicked: certificateDialog.reject() }
                 }
             }
         }
@@ -2189,6 +2274,12 @@ Kirigami.ApplicationWindow {
     AppDialog {
         id: infoDialog
         objectName: "connectionInformationDialog"
+        property string transportText: "TCP"
+        function updateTransport() {
+            const value = qtBridge.io({ op: "transport-info" }).value
+            if (typeof value === "string") transportText = value
+        }
+        Timer { interval: 1000; running: infoDialog.opened; repeat: true; onTriggered: infoDialog.updateTransport() }
         parent: infoWindow.contentAnchor
         popupType: Popup.Item
         anchors.centerIn: parent
@@ -2206,6 +2297,7 @@ Kirigami.ApplicationWindow {
         standardButtons: Dialog.Close
         onClosed: { infoWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
         onAboutToShow: {
+            updateTransport()
             footer.leftPadding = padding
             footer.rightPadding = padding
             footer.topPadding = 8
@@ -2230,9 +2322,31 @@ Kirigami.ApplicationWindow {
             }
             Label { text: qsTr("User: %1").arg(rdp.config.username); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { objectName: "authenticationMethodLabel"; text: qsTr("Authentication: %1").arg(root.authenticationMethod); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { text: qsTr("Desktop: %1 × %2").arg(rdp.remoteWidth).arg(rdp.remoteHeight); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { visible: sessionDisplays.monitorCount <= 1; text: qsTr("Desktop: %1 × %2").arg(rdp.remoteWidth).arg(rdp.remoteHeight); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Repeater {
+                model: sessionDisplays.monitorCount > 1 ? sessionDisplays.remoteResolutions : []
+                Label { required property int index; required property var modelData; text: qsTr("Display %1 resolution: %2 × %3").arg(index+1).arg(modelData.width).arg(modelData.height); Layout.fillWidth:true; wrapMode:Text.Wrap }
+            }
             Label { text: qsTr("Display: Qt 6 / Wayland"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("Protocol: System FreeRDP 3"); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { objectName: "transportMethodLabel"; text: qsTr("Transport: %1").arg(infoDialog.transportText); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { objectName: "graphicsCodecLabel"; visible: !!root.graphicsStatus.reported; text: qsTr("Graphics: %1").arg(root.graphicsStatus.codec || ""); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? qsTr("hardware") : qsTr("software")) : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Repeater {
+                model: root.graphicsStatus.monitors || []
+                Label { required property int index; required property var modelData; text: qsTr("Display %1: %2 Hz (maximum %3 Hz)").arg(index+1).arg(Number(modelData.refreshRate).toFixed(2)).arg(Number(modelData.maxRefreshRate || modelData.refreshRate).toFixed(2)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+            }
+            Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? qsTr("GPU (shared encoder surfaces)") : qsTr("CPU")); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { visible: !!root.graphicsStatus.decoder; text: qsTr("Decoder: %1").arg(root.graphicsStatus.decoder || ""); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Repeater {
+                model: root.graphicsStatus.deliveredOutputs || []
+                Label { required property int index; required property var modelData; text: qsTr("Display %1 delivered: %2 fps").arg(index+1).arg(Number(modelData.presentedFps || 0).toFixed(1)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+            }
+            Label { visible: !!root.graphicsStatus.decoderFallback; text: root.graphicsStatus.decoderFallback || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { visible: !!root.graphicsStatus.decodeMs; text: qsTr("Decoding time: %1 ms").arg(Number(root.graphicsStatus.decodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { visible: !!root.graphicsStatus.reported; text: qsTr("Graphics processing time: %1 ms").arg(Number(root.graphicsStatus.encodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { objectName: "graphicsFallbackLabel"; visible: !!root.graphicsStatus.fallbackReason; text: root.graphicsStatus.fallbackReason || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: !rdp.networkQuality.measuredByRdp && rdp.config.gateway.length > 0; text: qsTr("Ping measured to the gateway"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: rdp.networkQuality.bandwidthKbps > 0; text: qsTr("Available bandwidth: %1 Mbps").arg((rdp.networkQuality.bandwidthKbps / 1000).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
         }

@@ -4,6 +4,8 @@
 #include <QClipboard>
 #include <QMimeData>
 #include <QUrl>
+#include <QScreen>
+#include <QWindow>
 #include <memory>
 
 Backend::Backend(QObject *parent) : QObject(parent) {
@@ -41,7 +43,19 @@ Backend::~Backend() {
         delete m_session;
     }
     fnrdp_state_free(m_rust);
+    fnrdp_snapshot_free(m_frame);
     m_rust = nullptr;
+}
+QImage Backend::frame(QRect region, quint64 *revision, void **lease) const {
+    const auto image=fnrdp_snapshot_region(m_frame,region.x(),region.y(),region.width(),region.height(),revision?*revision:0);
+    if(!image.data)return {};
+    if(revision)*revision=image.revision;
+    if(lease)*lease=image.owner;
+    return QImage(image.data,image.width,image.height,image.stride,QImage::Format_RGB32,
+        [](void *owner){fnrdp_image_ref_free(owner);},image.owner);
+}
+RustImageRef Backend::nativeFrame(QRect region,quint64 revision) const {
+    return fnrdp_snapshot_native_region(m_frame,region.x(),region.y(),region.width(),region.height(),revision);
 }
 QVariantMap Backend::call(const QVariantMap &request) {
     auto encoded = QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact);
@@ -155,12 +169,12 @@ void Backend::connectToHost(QString password, bool remember, bool savedPassword)
     if (!call({{"op", "begin"}, {"password", password}, {"remember", remember}, {"savedPassword", savedPassword}}).value("ok").toBool()) return;
     persist();
     delete m_session;
-    m_frame = {};
+    fnrdp_snapshot_free(m_frame); m_frame = nullptr;
     m_remoteWidth = m_remoteHeight = 0;
     const auto *clipboardMime = QApplication::clipboard()->mimeData();
     const auto screens=MonitorLayout::hostScreens();
     QJsonArray monitors;
-    for(const auto &s:screens)monitors.append(QJsonObject{{"name",s.name},{"x",s.geometry.x()},{"y",s.geometry.y()},{"width",s.geometry.width()},{"height",s.geometry.height()},{"physicalWidth",s.physicalSize.width()},{"physicalHeight",s.physicalSize.height()},{"orientation",s.orientation},{"primary",s.primary},{"scale",s.pixelRatio}});
+    for(const auto &s:screens)monitors.append(QJsonObject{{"name",s.name},{"x",s.geometry.x()},{"y",s.geometry.y()},{"width",s.geometry.width()},{"height",s.geometry.height()},{"physicalWidth",s.physicalSize.width()},{"physicalHeight",s.physicalSize.height()},{"refreshRate",s.refreshRate},{"orientation",s.orientation},{"primary",s.primary},{"scale",s.pixelRatio}});
     const auto plan=QJsonDocument(QJsonObject{{"screens",monitors},{"initial",true},{"options",QJsonObject::fromVariantMap(m_config)}}).toJson(QJsonDocument::Compact);
     const auto initialLayout=MonitorLayout::fromValue(rustObject(fnrdp_display_plan(plan.constData())));
     setMultiMonitorActive(initialLayout.monitors.size() > 1);
@@ -177,14 +191,16 @@ void Backend::connectToHost(QString password, bool remember, bool savedPassword)
         if (m_reconnectRequested) { m_reconnectRequested = false; requestConnection(); }
     });
     connect(m_session, &Session::frameAvailable, this, [this] {
+        fnrdp_snapshot_free(m_frame);
         m_frame = m_session->takeFrame();
         emit frameChanged();
     });
     connect(m_session, &Session::cursorImageAvailable, this, [this](QImage image, QPoint hotspot) {
-        emit cursorChanged(QCursor(QPixmap::fromImage(image), hotspot.x(), hotspot.y()));
+        m_cursor = QCursor(QPixmap::fromImage(image), hotspot.x(), hotspot.y());
+        emit cursorChanged(m_cursor);
     });
     connect(m_session, &Session::cursorShapeAvailable, this,
-            [this](int shape) { emit cursorChanged(QCursor(Qt::CursorShape(shape))); });
+            [this](int shape) { m_cursor = QCursor(Qt::CursorShape(shape)); emit cursorChanged(m_cursor); });
     connect(m_session, &Session::desktopSize, this, [this](int w, int h) {
         m_remoteWidth = w;
         m_remoteHeight = h;
@@ -251,14 +267,15 @@ void Backend::key(quint32 code, bool down, bool repeat) {
         m_session->key(code, down, repeat);
     }
 }
-void Backend::mouse(quint16 flags, int x, int y) {
+void Backend::mouse(quint32 flags, int x, int y) {
     if (m_session && m_state == "connected") {
         m_session->mouse(flags, x, y);
     }
 }
 void Backend::resizeDesktop(int width, int height, double pixelRatio) {
     if (m_session && call({{"op", "can-resize"}}).value("allowed").toBool()) {
-        const auto layout = MonitorLayout::single(QSize(width, height), pixelRatio);
+        const auto *screen = QGuiApplication::focusWindow() ? QGuiApplication::focusWindow()->screen() : MonitorLayout::primaryScreen();
+        const auto layout = MonitorLayout::single(QSize(width, height), pixelRatio, screen ? screen->refreshRate() : 60.0);
         if (layout.valid()) m_session->setMonitorLayout(layout);
     }
 }
@@ -266,7 +283,8 @@ bool Backend::setRemoteResolution(int width, int height) {
     const auto result = call({{"op", "manual-resolution"}, {"width", width}, {"height", height}});
     if (!result.value("ok").toBool()) { emit sessionNotice(result.value("error").toString()); return false; }
     m_saveTimer.start();
-    if (m_session) m_session->setMonitorLayout(MonitorLayout::single(QSize(result.value("width").toInt(), result.value("height").toInt()), 1.0));
+    const auto *screen = QGuiApplication::focusWindow() ? QGuiApplication::focusWindow()->screen() : MonitorLayout::primaryScreen();
+    if (m_session) m_session->setMonitorLayout(MonitorLayout::single(QSize(result.value("width").toInt(), result.value("height").toInt()), 1.0, screen ? screen->refreshRate() : 60.0));
     return true;
 }
 void Backend::setMonitorLayout(const MonitorLayout &layout) {

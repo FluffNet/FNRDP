@@ -1,0 +1,146 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-18",
+  "fixture": "tests/live/GraphicsMotion.qml",
+  "defaults": {"hostGraphics": "NSCodec/TCP", "hostH264OptIn": "FNRDP_HOST_GRAPHICS=auto", "udpOptInBothRoles": "FNRDP_UDP=1"},
+  "measurement": "15 seconds of decoded motion after warmup; keypress to decoded marker, software-only LAN VMs, not physical input feel",
+  "host": {
+    "address": "192.168.0.24",
+    "plasma": "6.8",
+    "freerdp": "3.32.2",
+    "ffmpeg": "9.0.2",
+    "vcpus": 2,
+    "hardwareEncoder": false
+  },
+  "samples": [
+    {
+      "name": "Final installed AVC444v2/reliable TLS UDP",
+      "fps": 34.86,
+      "p95FrameGapMs": 46.48,
+      "motionKeysMs": [77.592035, 63.260822, 130.462909, 150.283030, 83.400331, 82.147949],
+      "idleKeysMs": [42.985482, 59.720631, 62.555310, 41.649964],
+      "udpActive": true
+    },
+    {
+      "name": "Final AVC444v2/TCP with corrected UTC timestamps",
+      "fps": 32.66,
+      "p95FrameGapMs": 48.03,
+      "motionKeysMs": [82.445107, 95.231896, 117.041528, 115.253275, 97.961949, 77.096208],
+      "idleKeysMs": [42.997198, 47.898111, 56.137136, 40.085728],
+      "udpActive": false
+    },
+    {
+      "name": "Earlier AVC444v2/reliable TLS UDP decoded probe",
+      "fps": 34.06,
+      "p95FrameGapMs": 48.37,
+      "motionKeysMs": [98.769812, 80.714702, 96.306034, 79.768795, 81.526851, 96.242821],
+      "idleKeysMs": [45.346695, 35.683408, 35.761759, 56.404977],
+      "udpActive": true,
+      "retransmittedDatagrams": 0
+    },
+    {
+      "name": "Previous Release NSCodec/TCP",
+      "fps": 12.53,
+      "p95FrameGapMs": 97.02,
+      "motionKeysMs": [
+        83.283567,
+        81.390149,
+        166.845658,
+        84.980743,
+        158.960852,
+        78.179932
+      ],
+      "idleKeysMs": [
+        77.927699,
+        38.098264,
+        70.91204,
+        70.20449
+      ]
+    },
+    {
+      "name": "AVC444v2/TCP",
+      "fps": 31.79,
+      "p95FrameGapMs": 50.56,
+      "motionKeysMs": [
+        88.080693,
+        76.170217,
+        88.405804,
+        57.920639,
+        105.695486,
+        108.183713
+      ],
+      "idleKeysMs": [
+        48.4714,
+        48.810454,
+        50.381624,
+        64.321799
+      ]
+    },
+    {
+      "name": "AVC444v2/reliable TLS UDP, v2 SYN",
+      "fps": 33.33,
+      "p95FrameGapMs": 48.33,
+      "motionKeysMs": [
+        115.626923,
+        89.311317,
+        76.082908,
+        103.911094,
+        108.906698,
+        119.031837
+      ],
+      "idleKeysMs": [
+        52.239316,
+        40.265753,
+        39.724373,
+        54.442686
+      ]
+    },
+    {
+      "name": "AVC444v2/reliable TLS UDP, earlier Release sample",
+      "fps": 35.13,
+      "p95FrameGapMs": 46.96,
+      "motionKeysMs": [
+        109.064489,
+        94.022283,
+        97.912259,
+        97.245632,
+        87.118349,
+        80.276278
+      ],
+      "idleKeysMs": [
+        48.040591,
+        34.903555,
+        35.169907,
+        34.392225
+      ]
+    },
+    {
+      "name": "AVC420/reliable TLS UDP",
+      "fps": 25.59,
+      "p95FrameGapMs": 60.63,
+      "motionKeysMs": [
+        95.735259,
+        129.077062,
+        94.229116,
+        105.790735,
+        97.367972,
+        97.586634
+      ],
+      "idleKeysMs": [
+        86.349332,
+        84.241856,
+        72.62332,
+        70.761746
+      ]
+    }
+  ],
+  "limitations": [
+    "Host H.264 is opt-in because mstsc automatic graphics-session recovery can remain black over TCP or UDP; fresh processes work",
+    "Client UDP is opt-in with FNRDP_UDP=1; Windows-host UDP still drops and auto-recovers TCP",
+    "Native cold DVC/GFX handover can take 30-40 seconds despite a quick initial bitmap image",
+    "Software encoding and decoding only; no GPU/render node on host VM",
+    "No RDPEUDP2/version 3 data path, lossy DTLS or FEC reconstruction",
+    "No claim of 60/120 FPS gaming latency or WAN performance",
+    "Legacy hashless UDP routing falls back to TCP when simultaneous pending offers are ambiguous"
+  ]
+}

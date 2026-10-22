@@ -70,12 +70,42 @@ fnrdp_defaults() {
 
 post_install() {
     fnrdp_defaults install
+    if [ -x /usr/bin/fnrdp-host ] && [ -d /etc/fnrdp-host ]; then
+        /usr/bin/fnrdp-host --sync-login-hook
+        /usr/bin/fnrdp-host --sync-host-identity
+    fi
 }
 
 post_upgrade() {
     post_install "$1"
+    if [ -d /run/systemd/system ]; then
+        fnrdp_discovery=$(systemctl is-active fnrdp-host.service 2>/dev/null || true)
+        fnrdp_running=$(systemctl list-units --state=active --plain --no-legend 'fnrdp-host@*.service' | awk '{print $1}')
+        systemctl stop fnrdp-host.service || true
+        if [ -n "$fnrdp_running" ]; then
+            # Stop old per-account input owners before starting the shared seat.
+            systemctl stop $fnrdp_running 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service || true
+            systemctl daemon-reload
+            systemctl start $fnrdp_running
+        else
+            systemctl daemon-reload
+        fi
+        if [ "$fnrdp_discovery" = active ] || [ -n "$fnrdp_running" ]; then
+            systemctl enable --now fnrdp-host.service
+        fi
+    fi
 }
 
 post_remove() {
     fnrdp_defaults remove
+}
+
+pre_remove() {
+    if [ -d /run/systemd/system ]; then
+        systemctl disable --now fnrdp-host.service || true
+        systemctl stop 'fnrdp-host@*.service' 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service fnrdp-name.service || true
+    fi
+    if [ -x /usr/bin/fnrdp-host ]; then
+        /usr/bin/fnrdp-host --remove-login-hook
+    fi
 }

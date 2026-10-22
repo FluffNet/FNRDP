@@ -84,7 +84,7 @@ impl Files {
     pub unsafe fn caps(&self) -> u32 {
         unsafe {
             if self.available() {
-                cliprdr_file_context_current_flags(self.file) | CB_CAN_LOCK_CLIPDATA
+                cliprdr_file_context_current_flags(self.file) | CB_CAN_LOCK_CLIPDATA | 0x20
             } else {
                 0
             }

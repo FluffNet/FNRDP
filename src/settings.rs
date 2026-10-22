@@ -37,7 +37,42 @@ pub fn load() -> Result<J, String> {
     Ok(J::Object(BTreeMap::new()))
 }
 pub fn save(value: &J) -> Result<(), String> {
-    storage::atomic_write(&path(), encode(value).as_bytes(), true)
+    let _lock = preferences_lock()?;
+    let mut values = value.map();
+    // A running client may have loaded its preferences before the host KCM
+    // changed authentication. Preserve the latest host settings on client saves.
+    if let Ok(bytes) = storage::read(&path(), 1024 * 1024) {
+        if let Ok(current) = decode(&String::from_utf8_lossy(&bytes)) {
+            for (key, value) in current.map() {
+                if key.starts_with("host/") {
+                    values.insert(key, value);
+                }
+            }
+        }
+    }
+    storage::atomic_write(&path(), encode(&J::Object(values)).as_bytes(), true)
+}
+pub fn save_host(mode: &str) -> Result<(), String> {
+    if !matches!(mode, "tls" | "nla" | "off") {
+        return Err("Invalid host authentication mode".into());
+    }
+    let initial = load()?;
+    let _lock = preferences_lock()?;
+    let mut values = match storage::read(&path(), 1024 * 1024) {
+        Ok(bytes) => decode(&String::from_utf8_lossy(&bytes))?.map(),
+        Err(_) => initial.map(),
+    };
+    values.insert("host/enabled".into(), (mode != "off").into());
+    if mode != "off" {
+        values.insert("host/authentication".into(), mode.into());
+    }
+    storage::atomic_write(&path(), encode(&J::Object(values)).as_bytes(), true)
+}
+fn preferences_lock() -> Result<storage::Lock, String> {
+    let location = path();
+    std::fs::create_dir_all(location.parent().ok_or("Invalid preferences path")?)
+        .map_err(|e| e.to_string())?;
+    storage::Lock::acquire(&location)
 }
 fn unescape(text: &str) -> Vec<u8> {
     let mut result = Vec::new();

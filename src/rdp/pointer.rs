@@ -59,6 +59,40 @@ unsafe extern "C" fn set(ctx: *mut Context, base: *mut Pointer) -> i32 {
     unsafe {
         let p = &*base.cast::<Cursor>();
         if !p.pixels.is_null() {
+            if std::env::var_os("FNRDP_CURSOR_TRACE").is_some() {
+                use std::hash::{Hash, Hasher};
+                let mut hash = std::hash::DefaultHasher::new();
+                (&*p.pixels).hash(&mut hash);
+                eprintln!(
+                    "FNRDP_CURSOR {}x{} hotspot {},{} hash {:016x}",
+                    p.base.width,
+                    p.base.height,
+                    p.base.xPos,
+                    p.base.yPos,
+                    hash.finish()
+                );
+                if let Some(folder) = std::env::var_os("FNRDP_CURSOR_CAPTURE_DIR") {
+                    use std::{io::Write, os::unix::fs::OpenOptionsExt};
+                    static SAVED: std::sync::atomic::AtomicUsize =
+                        std::sync::atomic::AtomicUsize::new(0);
+                    if SAVED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 32 {
+                        let path = std::path::PathBuf::from(folder)
+                            .join(format!("{:016x}.png", hash.finish()));
+                        if let Ok(mut file) = std::fs::OpenOptions::new()
+                            .write(true)
+                            .create_new(true)
+                            .mode(0o600)
+                            .custom_flags(0x20000)
+                            .open(path)
+                        {
+                            let bytes =
+                                Image::new(p.base.width as i32, p.base.height as i32, &*p.pixels)
+                                    .encode(1);
+                            let _ = file.write_all(&bytes);
+                        }
+                    }
+                }
+            }
             Runtime::emit(
                 runtime(ctx),
                 J::obj([
@@ -76,6 +110,9 @@ unsafe extern "C" fn set(ctx: *mut Context, base: *mut Pointer) -> i32 {
 }
 unsafe extern "C" fn hide(ctx: *mut Context) -> i32 {
     unsafe {
+        if std::env::var_os("FNRDP_CURSOR_TRACE").is_some() {
+            eprintln!("FNRDP_CURSOR hidden");
+        }
         Runtime::event(runtime(ctx), "cursorShape", [("blank", true.into())]);
         1
     }

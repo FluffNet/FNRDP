@@ -1,0 +1,10 @@
+Oct 19 15:37:09 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 15:37:09 shy-pc fnrdp-host[968708]: Native AV1 full-color decoder negotiated
+Oct 19 15:37:10 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, av1_vaapi
+Oct 19 15:37:10 shy-pc fnrdp-host[968708]: Native AV1 restarting fresh decoder history for CPU recovery
+Oct 19 15:37:10 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, av1_vaapi
+Oct 19 15:37:57 shy-pc fnrdp-host[968708]: Graphics surface ready: 800x800, H.264 AVC444v2
+Oct 19 15:37:57 shy-pc fnrdp-host[968708]: Native AV1 full-color decoder negotiated
+Oct 19 15:37:57 shy-pc fnrdp-host[968708]: Graphics surface ready: 800x800, 1 independent surfaces, av1_vaapi
+Oct 19 15:38:20 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, av1_vaapi
+Oct 19 15:38:20 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, av1_vaapi

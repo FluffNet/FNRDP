@@ -1,0 +1,62 @@
+{
+  "date": "2026-10-18",
+  "version": "2026.10-3",
+  "tlsRecoveryFollowup": "host-tls-reconnect-2026-10-18.json",
+  "host": "192.168.0.24",
+  "windowsClient": "Windows 10 mstsc on 192.168.0.87",
+  "nativeClient": "FNRDP on 192.168.0.93",
+  "default": "TLS 1.2 or newer + PAM",
+  "preference": "~/.config/FNRDP/fnrdp.conf: host/authentication and host/enabled",
+  "polkit": "com.flufflinux.fnrdp",
+  "passwordChangeHooksAdded": false,
+  "cargoDependenciesAdded": 0,
+  "freshAccount": {
+    "name": "fnrdptls",
+    "enrolled": false,
+    "ntVerifierPresent": false,
+    "userFnrdpConfigRequired": false,
+    "windowsTls": "pass",
+    "nativeTls": "pass"
+  },
+  "passwordChanges": [
+    { "account": "sy", "client": "Windows mstsc", "method": "Linux passwd in the remote terminal", "changedLocal": "10:06:18", "oldRejectedLocal": "10:08:00", "windowsNewAcceptedLocal": "10:09:03", "nativeNewAccepted": true },
+    { "account": "sy", "client": "FNRDP", "method": "Linux passwd in the remote terminal", "changedLocal": "10:11:15", "windowsNewAcceptedLocal": "10:12:15", "nativeNewAcceptedLocal": "10:13:03" }
+  ],
+  "originalPasswordRestoredLocal": "10:13:27",
+  "restoredPasswordTest": { "windows": "pass", "native": "pass", "finalInstalledMstscAcceptedLocal": "10:26:38" },
+  "nla": {
+    "account": "fnrdpqa",
+    "nativeConnectedSimultaneouslyWithSyTls": true,
+    "actualQmlPasswordPrompt": "pass",
+    "actualQmlUpdateWithAdministratorAuthorization": "pass",
+    "externalLinuxPasswordChangeRequiresExplicitUpdate": true
+  },
+  "checks": {
+    "rustUnitPassed": 133,
+    "integrationPassed": 2,
+    "environmentTestsIgnoredInOrdinarySuite": 7,
+    "strictAllTargetClippy": "pass",
+    "releaseMakeFakeroot": "pass",
+    "packagedCTest": "pass",
+    "liveTlsAuthenticatedCookieAndDesktopPixels": "pass",
+    "liveTlsWrongCredentialsAndForbiddenSecurityModes": "pass",
+    "liveNlaWrongCredentialsAndForbiddenSecurityModes": "pass",
+    "updatedClientToWindows10ExtendedNla": "pass"
+  },
+  "installed": {
+    "machines": ["192.168.0.93", "192.168.0.24"],
+    "clientSha256": "add6b20e7202bd380b952b7d13ced81dde47d659c0b684b601783419a8fe497f",
+    "hostSha256": "b15dfd9b3afdc3379f57f3b88dedf27212d3dfc28b2fcdf44da7f02d6eb8046e",
+    "runtimeArchiveSha256": "165b16b2003edc1e030ea9e07efb911d96cc10d19b5e06c5fef4830f05a57116"
+  },
+  "pendingOrLimited": [
+    "Windows 11 VM not available; not tested",
+    "Short-outage password prompts are fixed by the TLS recovery follow-up; restart, expired or revoked recovery grants still require sign-in",
+    "Expired-password and multi-step PAM/MFA conversations are not implemented",
+    "Server sign-in currently cannot switch the initially routed username",
+    "Unknown physical keyboard layouts use US mapping; broad IME/locale testing remains",
+    "FreeRDP emitted nonfatal Client Info/finalization and microphone-channel diagnostics in the TLS mstsc run",
+    "Full device/large-file suite was not repeated under TLS in this follow-up"
+  ],
+  "photos": "images/host-tls-pam-2026-10-18/"
+}

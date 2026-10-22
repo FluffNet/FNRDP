@@ -1,0 +1,5 @@
+192.168.0.30:3389: offered=0x0b; selected=8 (Extended NLA); flags=0x2f
+192.168.0.30:3389: offered=0x03; selected=2 (NLA); flags=0x2f
+192.168.0.30:3389: offered=0x01; rejected=5 (NLA required)
+192.168.0.30:3389: offered=0x00; rejected=5 (NLA required)
+192.168.0.30:3389: offered=absent (old client); error=Connection reset by peer (os error 104)

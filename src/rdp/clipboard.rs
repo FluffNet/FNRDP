@@ -56,6 +56,10 @@ pub unsafe extern "C" fn disconnected(context: *mut c_void, event: *const Channe
                     (*(*r).clip).ClientFileContentsRequest = (*r).file_download;
                 }
                 (*r).clip = ptr::null_mut();
+                // A drag belongs to one channel lifetime. Reconnecting may
+                // republish its file clipboard, but must never repeat the drop.
+                (*r).native_drop_request = None;
+                (*r).native_drop = false;
                 Runtime::event(r, "fileClipboard", [("available", false.into())]);
                 Runtime::event(r, "clipboard", [("available", false.into())]);
                 Runtime::policy(r, "clipboard-disconnect", []);
@@ -180,6 +184,9 @@ unsafe extern "C" fn ack(clip: *mut Clip, ack: *const ClipAck) -> u32 {
             }
         }
         if point.has("x") {
+            if (*r).native_drop {
+                return 0;
+            }
             let input = (*(*clip).rdpcontext).input;
             let x = point["x"].int() as u16;
             let y = point["y"].int() as u16;
@@ -264,7 +271,19 @@ impl Runtime<'_> {
             if !advertised["ready"].bool() {
                 return;
             }
-            let entries = advertised["formats"].arr();
+            let mut entries = advertised["formats"].arr().to_vec();
+            if Runtime::policy(this, "clipboard-enabled", [])["enabled"].bool() {
+                entries.push(J::obj([
+                    ("id", (crate::drop_protocol::CAPABILITY_ID as i64).into()),
+                    ("name", crate::drop_protocol::CAPABILITY.into()),
+                ]));
+                if (*this).native_drop_request.is_some() {
+                    entries.push(J::obj([
+                        ("id", (crate::drop_protocol::REQUEST_ID as i64).into()),
+                        ("name", crate::drop_protocol::REQUEST.into()),
+                    ]));
+                }
+            }
             if std::env::var_os("FNRDP_TRACE").is_some() {
                 eprintln!("Rust clipboard announce: {}", advertised.encode());
             }
@@ -373,6 +392,15 @@ unsafe extern "C" fn formats(clip: *mut Clip, list: *const ClipFormats) -> u32 {
             return rc;
         }
         let r = runtime((*clip).rdpcontext);
+        // A capability-only reply is control traffic, not a new clipboard owner.
+        if (*list).numFormats == 1
+            && !(*list).formats.is_null()
+            && text((*(*list).formats).formatName) == crate::drop_protocol::CAPABILITY
+        {
+            (*r).native_drop = true;
+            eprintln!("FNRDP native file drops negotiated");
+            return 0;
+        }
         (*r).remote_text = None;
         (*r).remote_image = Image::default();
         (*r).remote_files.clear();
@@ -425,6 +453,13 @@ unsafe extern "C" fn request(clip: *mut Clip, request: *const ClipRequest) -> u3
         }
         let data = if !Runtime::policy(r, "clipboard-enabled", [])["enabled"].bool() {
             vec![]
+        } else if format == crate::drop_protocol::REQUEST_ID {
+            (*r).native_drop_request
+                .take()
+                .and_then(|(x, y)| crate::drop_protocol::encode(x, y))
+                .unwrap_or_default()
+        } else if format == crate::drop_protocol::CAPABILITY_ID {
+            1u32.to_le_bytes().to_vec()
         } else if format == FILES {
             (*r).files
                 .as_mut()

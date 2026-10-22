@@ -1,0 +1,104 @@
+{
+  "seconds": 101.03156971931458,
+  "deliveredFps": 57.407798533800204,
+  "arrivalRate": 59.579177575309785,
+  "pauseCounts": {
+    "feedback_backpressure": 8,
+    "forward_udp_recovery": 1,
+    "transport_or_dispatch_gap": 1
+  },
+  "cases": [
+    {
+      "time": 1792574054.385074,
+      "frame": 1572672961,
+      "arrivalGapMs": 134.14,
+      "hostSendGapMs": 132.027,
+      "frameBytes": 8462.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574056.206546,
+      "frame": 1572673065,
+      "arrivalGapMs": 84.043,
+      "hostSendGapMs": 90.822,
+      "frameBytes": 7945.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574065.216049,
+      "frame": 1572673603,
+      "arrivalGapMs": 129.802,
+      "hostSendGapMs": 136.945,
+      "frameBytes": 8109.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574090.610744,
+      "frame": 1572675116,
+      "arrivalGapMs": 153.397,
+      "hostSendGapMs": 16.508,
+      "frameBytes": 6727.0,
+      "cause": "forward_udp_recovery",
+      "forwardMissing": [
+        3269673619
+      ]
+    },
+    {
+      "time": 1792574096.10162,
+      "frame": 1572675446,
+      "arrivalGapMs": 144.858,
+      "hostSendGapMs": 16.815,
+      "frameBytes": 111496.0,
+      "cause": "transport_or_dispatch_gap",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574113.587006,
+      "frame": 1572676490,
+      "arrivalGapMs": 109.054,
+      "hostSendGapMs": 109.199,
+      "frameBytes": 7069.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574120.083614,
+      "frame": 1572676876,
+      "arrivalGapMs": 97.377,
+      "hostSendGapMs": 99.652,
+      "frameBytes": 6535.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574125.212452,
+      "frame": 1572677181,
+      "arrivalGapMs": 88.727,
+      "hostSendGapMs": 89.774,
+      "frameBytes": 6723.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574131.622333,
+      "frame": 1572677563,
+      "arrivalGapMs": 110.537,
+      "hostSendGapMs": 110.143,
+      "frameBytes": 6096.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    },
+    {
+      "time": 1792574149.759074,
+      "frame": 1572678646,
+      "arrivalGapMs": 115.858,
+      "hostSendGapMs": 117.787,
+      "frameBytes": 6158.0,
+      "cause": "feedback_backpressure",
+      "forwardMissing": []
+    }
+  ]
+}

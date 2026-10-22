@@ -1,0 +1,30 @@
+{
+  "windowed": {
+    "state": "connected",
+    "fullscreen": false,
+    "size": {
+      "width": 1280,
+      "height": 800,
+      "autoResize": true,
+      "managerFullscreen": false
+    },
+    "width": 1280,
+    "height": 800,
+    "codec": "H.264 AVC444v2",
+    "fallback": ""
+  },
+  "fullscreen": {
+    "state": "connected",
+    "fullscreen": true,
+    "size": {
+      "width": 1920,
+      "height": 1080,
+      "autoResize": false,
+      "managerFullscreen": true
+    },
+    "width": 1920,
+    "height": 1080,
+    "codec": "H.264 AVC444v2",
+    "fallback": ""
+  }
+}

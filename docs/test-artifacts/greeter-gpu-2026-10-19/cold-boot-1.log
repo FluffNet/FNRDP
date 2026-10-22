@@ -1,0 +1,11 @@
+[    6.018936] FL-GF3196 systemd[873]: Started Plasma Login.
+[    6.019699] FL-GF3196 systemd[873]: Started Plasma Wallpaper on Login screen.
+[    6.679848] FL-GF3196 systemd[873]: Stopped Plasma Wallpaper on Login screen.
+[    6.691877] FL-GF3196 systemd[873]: Stopped Plasma Login.
+[    9.388313] FL-GF3196 systemd[873]: Started Plasma Login.
+[    9.389804] FL-GF3196 systemd[873]: Started Plasma Wallpaper on Login screen.
+[    5.785095] FL-GF3196 fnrdp-host[486]: NLA + PAM account authentication accepted
+[    6.273124] FL-GF3196 systemd[1]: Starting [systemd-run] /usr/bin/fnrdp-host --desktop-session...
+[    6.685900] FL-GF3196 systemd[1]: fnrdp-desktop@fnrdpqa.service: Sent signal SIGUSR2 to main process 1113 (fnrdp-host) on client request.
+[    9.495903] FL-GF3196 fnrdp-host[486]: Desktop capture started: 4480x1440
+[    9.816948] FL-GF3196 fnrdp-host[486]: Graphics surface ready: 4480x1440, H.264 AVC444v2

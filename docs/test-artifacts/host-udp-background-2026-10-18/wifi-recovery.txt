@@ -1,0 +1,33 @@
+OUTAGE_START
+2026-10-18T12:55:41+03:00
+State Recv-Q Send-Q Local Address:Port  Peer Address:Port
+ESTAB 0      5833    192.168.0.93:42008 192.168.0.24:ms-wbt-server
+ESTAB 0      106     192.168.0.93:42018 192.168.0.24:ms-wbt-server
+State Recv-Q Send-Q Local Address:Port  Peer Address:Port
+ESTAB 0      0       192.168.0.93:45252 192.168.0.87:ms-wbt-server
+TCP_AVAILABLE_UDP_STILL_BLOCKED
+2026-10-18T12:55:46+03:00
+TCP_WHILE_BACKGROUND_UDP_PENDING
+2026-10-18T12:55:56+03:00
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0       192.168.0.93:37770 192.168.0.87:3389 users:(("fnrdp",pid=3839759,fd=38))
+ESTAB 0      0       192.168.0.93:33480 192.168.0.24:3389 users:(("fnrdp",pid=3702978,fd=23))
+ESTAB 0      0       192.168.0.93:33486 192.168.0.24:3389 users:(("fnrdp",pid=3839879,fd=41))
+table inet fnrdp_wifi_recovery {
+	chain tcpout {
+		type filter hook output priority -20; policy accept;
+	}
+
+	chain udpout {
+		type filter hook output priority -20; policy accept;
+		ip daddr { 192.168.0.24, 192.168.0.87 } udp dport 3389 counter packets 4 bytes 4640 drop
+	}
+}
+UDP_AVAILABLE
+2026-10-18T12:56:03+03:00
+AFTER_BACKGROUND_HANDOVER
+2026-10-18T12:56:21+03:00
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0       192.168.0.93:37770 192.168.0.87:3389 users:(("fnrdp",pid=3839759,fd=38))
+ESTAB 0      216     192.168.0.93:33480 192.168.0.24:3389 users:(("fnrdp",pid=3702978,fd=23))
+ESTAB 0      0       192.168.0.93:33486 192.168.0.24:3389 users:(("fnrdp",pid=3839879,fd=41))

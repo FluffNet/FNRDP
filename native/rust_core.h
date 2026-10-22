@@ -1,4 +1,6 @@
 #pragma once
+extern "C" int fnrdp_video_swap_interval();
+extern "C" void fnrdp_gpu_presentation_available(bool);
 // Private ABI: callers retain input storage during calls. Returned strings/bytes
 // and opaque handles are owned by Rust and released with their matching function.
 #include <cstddef>
@@ -52,6 +54,17 @@ bool fnrdp_session_frame(void *,bool);
 void fnrdp_session_input(void *,const char *,const unsigned char *,size_t);
 void fnrdp_session_layout(void *,const char *);
 RustPixels fnrdp_session_pixels(void *);
+struct RustImageRef {const unsigned char *data; void *owner; int32_t width,height,stride; uint64_t revision;};
+void *fnrdp_session_snapshot(void *);
+void fnrdp_snapshot_free(void *);
+RustImageRef fnrdp_snapshot_region(void *,int32_t,int32_t,int32_t,int32_t,uint64_t);
+RustImageRef fnrdp_snapshot_native_region(void *,int32_t,int32_t,int32_t,int32_t,uint64_t);
+struct RustNativeTexture {uint32_t texture; void *owner;};
+RustNativeTexture fnrdp_native_texture(void *);
+void fnrdp_native_texture_free(void *);
+void fnrdp_native_texture_cache_clear();
+void fnrdp_image_ref_free(void *);
+void fnrdp_image_presented(void *);
 void fnrdp_session_run(void *,void *,const RustSessionUi *);
 char *fnrdp_session_call(void *,const char *);
 uint32_t fnrdp_native_scan(uint32_t);

@@ -32,7 +32,7 @@ pub fn resolve_with_cancel(value: &str, cancelled: impl Fn() -> bool) -> Result<
     ))
 }
 
-fn encoded_name(host: &str) -> Option<Vec<u8>> {
+pub(crate) fn encoded_name(host: &str) -> Option<Vec<u8>> {
     if host.is_empty()
         || host.len() > 15
         || !host
@@ -62,7 +62,7 @@ fn query(id: u16, name: &[u8]) -> Vec<u8> {
     packet
 }
 
-fn word(packet: &[u8], offset: usize) -> Option<u16> {
+pub(crate) fn word(packet: &[u8], offset: usize) -> Option<u16> {
     Some(u16::from_be_bytes(
         packet.get(offset..offset + 2)?.try_into().ok()?,
     ))
@@ -70,7 +70,7 @@ fn word(packet: &[u8], offset: usize) -> Option<u16> {
 
 // Expand only bounded, backwards-pointing DNS-style name compression. The
 // returned wire name must match the exact name and suffix that we requested.
-fn read_name(packet: &[u8], cursor: &mut usize) -> Option<Vec<u8>> {
+pub(crate) fn read_name(packet: &[u8], cursor: &mut usize) -> Option<Vec<u8>> {
     let mut position = *cursor;
     let mut jumped = false;
     let mut name = Vec::new();

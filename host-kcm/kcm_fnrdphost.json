@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Name": "Remote Desktop",
+        "Description": "Connect to this computer using FNRDP Host",
+        "Icon": "preferences-system-network-remote"
+    },
+    "X-KDE-System-Settings-Parent-Category": "network",
+    "X-KDE-Keywords": "rdp,remote desktop,mstsc,host,sharing,fnrdp",
+    "X-KDE-FormFactors": "desktop"
+}

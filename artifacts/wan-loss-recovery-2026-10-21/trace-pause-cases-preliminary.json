@@ -1,0 +1,333 @@
+[
+  {
+    "at": 1792569280.85255,
+    "frame": 1567905367,
+    "arrivalGapMs": 119.82,
+    "hostSendGapMs": 123.9,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567905353,
+        14.0,
+        14.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569282.702515,
+    "frame": 1567905473,
+    "arrivalGapMs": 95.95,
+    "hostSendGapMs": 91.89,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567905458,
+        15.0,
+        15.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569283.212836,
+    "frame": 1567905501,
+    "arrivalGapMs": 88.37,
+    "hostSendGapMs": 82.59,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567905486,
+        15.0,
+        15.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569285.678359,
+    "frame": 1567905647,
+    "arrivalGapMs": 163.29,
+    "hostSendGapMs": 162.41,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567905637,
+        10.0,
+        10.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569286.945412,
+    "frame": 1567905716,
+    "arrivalGapMs": 102.93,
+    "hostSendGapMs": 103.89,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567905702,
+        14.0,
+        14.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569289.690654,
+    "frame": 1567905875,
+    "arrivalGapMs": 84.54,
+    "hostSendGapMs": 83.88,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567905859,
+        16.0,
+        16.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569292.562934,
+    "frame": 1567906042,
+    "arrivalGapMs": 150.26,
+    "hostSendGapMs": 14.83,
+    "missingDatagrams": [
+      3645999081
+    ],
+    "hostRetries": [
+      [
+        3645999081,
+        139.0
+      ],
+      [
+        3645999082,
+        139.0
+      ],
+      [
+        3645999083,
+        139.0
+      ],
+      [
+        3645999084,
+        139.0
+      ],
+      [
+        3645999085,
+        139.0
+      ],
+      [
+        3645999086,
+        139.0
+      ],
+      [
+        3645999087,
+        139.0
+      ],
+      [
+        3645999088,
+        139.0
+      ],
+      [
+        3645999089,
+        139.0
+      ],
+      [
+        3645999090,
+        139.0
+      ]
+    ],
+    "flowBlocks": []
+  },
+  {
+    "at": 1792569294.55386,
+    "frame": 1567906161,
+    "arrivalGapMs": 89.91,
+    "hostSendGapMs": 16.54,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": []
+  },
+  {
+    "at": 1792569298.184486,
+    "frame": 1567906378,
+    "arrivalGapMs": 103.59,
+    "hostSendGapMs": 101.87,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567906364,
+        14.0,
+        14.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569312.956167,
+    "frame": 1567907253,
+    "arrivalGapMs": 118.18,
+    "hostSendGapMs": 118.75,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567907240,
+        13.0,
+        13.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569316.668937,
+    "frame": 1567907471,
+    "arrivalGapMs": 380.88,
+    "hostSendGapMs": 380.38,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567907456,
+        15.0,
+        15.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569321.415325,
+    "frame": 1567907736,
+    "arrivalGapMs": 164.64,
+    "hostSendGapMs": 164.71,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567907725,
+        11.0,
+        11.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569322.051758,
+    "frame": 1567907767,
+    "arrivalGapMs": 99.73,
+    "hostSendGapMs": 100.96,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567907752,
+        15.0,
+        15.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569324.497148,
+    "frame": 1567907910,
+    "arrivalGapMs": 102.12,
+    "hostSendGapMs": 103.17,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567907896,
+        14.0,
+        14.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569327.435094,
+    "frame": 1567908082,
+    "arrivalGapMs": 328.58,
+    "hostSendGapMs": 336.03,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567908064,
+        18.0,
+        18.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569332.110812,
+    "frame": 1567908345,
+    "arrivalGapMs": 189.62,
+    "hostSendGapMs": 190.63,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567908334,
+        11.0,
+        11.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569340.449627,
+    "frame": 1567908833,
+    "arrivalGapMs": 107.02,
+    "hostSendGapMs": 100.92,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567908819,
+        14.0,
+        14.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569340.735276,
+    "frame": 1567908846,
+    "arrivalGapMs": 81.43,
+    "hostSendGapMs": 83.58,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567908829,
+        17.0,
+        17.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569343.181054,
+    "frame": 1567908990,
+    "arrivalGapMs": 100.02,
+    "hostSendGapMs": 100.18,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567908976,
+        14.0,
+        14.0
+      ]
+    ]
+  },
+  {
+    "at": 1792569348.858649,
+    "frame": 1567909323,
+    "arrivalGapMs": 96.8,
+    "hostSendGapMs": 94.95,
+    "missingDatagrams": [],
+    "hostRetries": [],
+    "flowBlocks": [
+      [
+        1567909306,
+        17.0,
+        17.0
+      ]
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+
+running 1 test
+FNRDP-TEST-12692: automatic sleep inhibited during the remote session
+FNRDP-TEST-12692: automatic sleep inhibited during the remote session
+test wallet::tests::live_sleep_inhibitors_release_independently ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.02s
+

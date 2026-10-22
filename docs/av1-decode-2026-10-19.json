@@ -1,0 +1,118 @@
+{
+  "date": "2026-10-19",
+  "version": "2026.10-3",
+  "implementation": {
+    "logic": "Rust",
+    "interface": "QML",
+    "new_cargo_dependencies": 0,
+    "hardware_decode": [
+      "Intel and AMD through system FFmpeg AV1 + VA-API",
+      "NVIDIA through system FFmpeg AV1 + CUDA/NVDEC"
+    ],
+    "reconstruction": "VA-API NV12 surfaces exported read-only as DMA-BUFs; shared headless EGL/OpenGL shader reconstructs full color; one BGRx readback",
+    "cuda_reconstruction": "CUDA/NVDEC path retains system FFmpeg readback and CPU full-color reconstruction; NVIDIA hardware was unavailable",
+    "fallbacks": [
+      "Unavailable hardware -> libdav1d CPU AV1",
+      "Active GPU failure -> bounded native CPU retry with fresh encoder generation/keyframe and decoder history",
+      "AV1 decoder failure -> existing hardware H.264, then software H.264",
+      "Existing uncompressed graphics compatibility paths retained"
+    ],
+    "limits": "Still copies final BGRx into the desktop/GDI/Qt path; not end-to-end zero-copy"
+  },
+  "fixed_stream_decode": {
+    "host_gpu": "AMD RX 7800 XT",
+    "outputs": [
+      [
+        2560,
+        1440
+      ],
+      [
+        1920,
+        1080
+      ]
+    ],
+    "frames": 40,
+    "measurement": "34 frames after 6 warm-up frames, independent parallel output workers; same pre-encoded AV1 packets for both modes",
+    "cpu": {
+      "mean_ms": 19.922,
+      "p50_ms": 19.816,
+      "p95_ms": 22.651,
+      "process_cpu_ticks": 344
+    },
+    "gpu": {
+      "mean_ms": 7.921,
+      "p50_ms": 7.852,
+      "p95_ms": 9.089,
+      "process_cpu_ticks": 25
+    },
+    "mean_reduction_percent": 60.23993574942275,
+    "cpu_ticks_reduction_percent": 92.73255813953489,
+    "quality": {
+      "maximum_rgb_difference": 0,
+      "mean_rgb_difference": 0
+    },
+    "cpu_time_caveat": "Process CPU ticks include all 40 decoded frames, exclude encoding and PNG output; this is a decoder test, not whole-desktop CPU usage"
+  },
+  "live_two_output": {
+    "setup": "Headless FNRDP loopback on shy-pc, same GPU encodes and decodes; two remote outputs total4480x1440. Avoids recursive GUI capture. Synthetic input-to-decoded-pixel timing.",
+    "gpu": {
+      "fps": 26.33,
+      "p95_gap_ms": 51.97,
+      "busy_input_ms": [
+        142.113139,
+        147.056703,
+        137.627627,
+        146.16721,
+        158.884399,
+        149.584125
+      ],
+      "idle_input_ms": [
+        65.132436,
+        62.098631,
+        73.072175,
+        57.885156
+      ]
+    },
+    "cpu": {
+      "fps": 20.73,
+      "p95_gap_ms": 62.2,
+      "busy_input_ms": [
+        172.058405,
+        188.560589,
+        158.728402,
+        131.974872,
+        152.623199,
+        134.223179
+      ],
+      "idle_input_ms": [
+        69.821987,
+        95.329566,
+        78.116385,
+        87.614012
+      ]
+    },
+    "note": "Separate moving-scene runs; not a claim of 60/170 fps, WAN performance or physical-device feel."
+  },
+  "passed": [
+    "178 unit tests, 2 integration tests, strict Clippy and packaged CTest",
+    "Same-packet dual-output hardware AV1 decoder versus CPU, pixel-identical",
+    "Non-aligned 1350x900 full-color AV1 quality test; same 38.816 dB PSNR as CPU path",
+    "Existing GPU H.264 plane/packing regression test",
+    "Live AV1 motion, mouse/keyboard input and reliable encrypted UDP on two outputs",
+    "Injected GPU failure after five updates -> fresh AV1 CPU recovery, desktop/input remain usable",
+    "900x1350 + 1350x900 portrait/non-aligned live GPU decoding",
+    "5120x1440 live AV1 VA-API/OpenGL decode and encode",
+    "12-second scoped TCP reset/UDP block -> TLS reconnect proof resumes desktop and GPU AV1/UDP returns",
+    "Dev VM without AV1 decoding hardware selects CPU automatically and reports the fallback",
+    "Final live GPU AV1 test verifies secondary-monitor pointer and keyboard round-trip"
+  ],
+  "vendor_validation": {
+    "amd": "RX 7800 XT hardware pass, actual VA-API AV1 surfaces and OpenGL reconstruction",
+    "intel": "VA-API integration and unsupported-device fallback checked; no AV1-capable physical Intel GPU was available",
+    "nvidia": "CUDA/NVDEC integration and per-device format-selection unit tests pass; no NVIDIA hardware available"
+  },
+  "runtime": {
+    "host_sha256": "2ddd6ed4e5c1339f99124ecc698cb7d0a6285f40df16bd5a7a59809b406e972b",
+    "client_sha256": "03156b9e7bf28cddb0319ed8591186aae4a05011b7654102641464e2a0425ece"
+  }
+}

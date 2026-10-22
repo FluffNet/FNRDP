@@ -1,0 +1,27 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-17",
+  "host": "192.168.0.24",
+  "clients": ["Windows 10 mstsc as sy", "FNRDP as fnrdpqa from 192.168.0.93"],
+  "host_binary_sha256": "8add3212acabc369095065f22be3705532e8dd528932e9a56d319d8ba9a6c19a",
+  "checks": {"rust_unit_passed": 106, "rust_unit_ignored": 4, "integration_passed": 2, "clippy_warnings_denied": true, "release_fakeroot": true},
+  "printers": {
+    "windows": {"driver": "Microsoft Print To PDF", "transport": "standard RDP XPS", "output_pages": 2, "visually_checked_pages": [1, 2]},
+    "fnrdp": {"driver": "FreeRDP CUPS", "transport": "PostScript", "output_pages": 2, "visually_checked_pages": [1, 2], "two_copies_produced_two_two_page_pdfs": true},
+    "cross_user_job_rejected": true,
+    "native_disconnect_removed_only_native_queue": true,
+    "windows_helper": false,
+    "unvalidated": ["physical printers", "Letter paper output", "vendor driver formats", "advanced trays/finishing/duplex preferences"],
+    "partial": ["System CUPS enumeration exposes other accounts' printer names; cross-account job submission is denied"]
+  },
+  "redirected_filesystems": {
+    "fixture_bytes": 5368709243,
+    "sha256": "8070d01776364dcb7836833b7cf54cdaa517bc4f1ea1d1f61d947df8572dfea3",
+    "full_copy_hash_matches": {"fnrdp_download": true, "fnrdp_upload": true, "mstsc_download": true, "mstsc_upload": true},
+    "seconds": {"fnrdp_download": 234.373, "fnrdp_upload": 143.414, "mstsc_download": 251.137, "mstsc_upload": 160.642},
+    "operations": ["64-bit length", "read/write below and above 4 GiB", "sparse zero reads", "truncate shrink/grow", "Unicode names", "timestamps", "readonly toggle", "replace rename", "delete", "mkdir/rmdir"],
+    "flush": {"mstsc": "passed", "native_freerdp": "STATUS_NOT_SUPPORTED, reported as ENOTSUP"},
+    "remaining": ["POSIX ownership and ACLs", "hard links", "symlink creation", "xattrs", "platform-specific locking", "bounded directory replies and brief caches"]
+  },
+  "implementation": {"application_logic": "Rust", "new_cargo_dependencies": 0, "system_dependencies_added": ["cups", "ghostscript"], "polkit": "com.flufflinux.fnrdp"}
+}

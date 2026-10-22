@@ -1,23 +1,38 @@
 //! Rust backend; a minimal native adapter exposes Qt values to QML.
 //! Cryptography and JSON parsing use system OpenSSL and json-c, with no Cargo dependencies.
 mod clipboard;
+mod cadence;
+mod event;
+mod gpu_image;
 mod credentials;
 mod crypto;
+mod drop_protocol;
 mod ffi;
 mod files;
+pub mod host;
 mod input;
+mod interaction;
 mod json;
 mod launch;
+mod memory;
+mod microphone;
 mod monitors;
+mod native_graphics;
+mod places;
+mod pointer_lock;
+mod pointer_mode;
 mod preflight;
+mod presentation;
 mod rdp;
 mod resolver;
 mod session;
 pub mod settings;
 mod shortcuts;
+mod shared_folder;
 mod state;
 mod storage;
 mod surface;
+mod transport;
 mod vault;
 pub mod wallet;
 pub use resolver::resolve;
@@ -155,7 +170,9 @@ pub fn arguments(input: &str) -> Result<String, String> {
     // Advertise a full-feature session without automatic appearance tuning.
     // Only explicit checkbox settings applied after parsing control appearance.
     a.push("/network:lan".into());
-    a.push("/gfx".into());
+    // Bare /gfx disables AVC in system FreeRDP. Explicitly offer H.264 so
+    // modern hosts can select AVC444, while older hosts retain their fallback.
+    a.push("/gfx:AVC444,AVC420".into());
     // Negotiate these channels once; Rust gates data and runtime changes.
     a.push("/disp".into());
     a.push("+clipboard".into());
@@ -179,7 +196,7 @@ pub fn arguments(input: &str) -> Result<String, String> {
         if drive.contains(',') || !std::path::Path::new(drive).is_dir() {
             return Err("Choose an existing shared folder without commas in its path.".into());
         }
-        a.push(format!("/drive:Shared,{drive}"));
+        a.push(format!("/drive:FNRDP,{drive}"));
     }
     if yes(&c, "admin", false) {
         a.push("/admin".into());

@@ -1,0 +1,11 @@
+
+running 1 test
+PASS: real TCP loss, empty password, authenticated desktop pixels and fresh ARC cookie
+[17:08:38:392] [1078205:001073c5] [ERROR][com.freerdp.core] - [tls-reconnect-probe]: ERRCONNECT_CONNECT_CANCELLED [0x0002000B]
+PASS: consumed old cookie rejected; only the isolated sign-in screen is available
+PASS: intentional client disconnect revokes the newest cookie
+PASS: revoked recovery requires explicit sign-in even with a cached password
+test host::tests::live_tls_cookie_recovers_without_password_and_rejects_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 197 filtered out; finished in 26.94s
+

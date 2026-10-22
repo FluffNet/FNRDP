@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-18",
+  "version": "2026.10-3",
+  "branch": "fnrdp-host-prototype",
+  "policy": {
+    "graphics_default": "highest advertised supported AVC mode",
+    "udp_default": true,
+    "compatibility_overrides": ["FNRDP_HOST_GRAPHICS=nscodec", "FNRDP_UDP=0"],
+    "stalled_frame_ack_fallback": ["AVC444v2", "AVC444", "AVC420", "uncompressed", "end failed transport for authenticated recovery"],
+    "stalled_frame_ack_seconds_per_mode": 5,
+    "udp_setup_timeout_seconds": 3,
+    "udp_idle_timeout_seconds": 65,
+    "active_udp_loss": "bounded source retransmissions, then authenticated TCP recovery",
+    "fresh_requested_restart_detach_seconds": 1,
+    "credentials": "existing authenticated account credentials reused in memory; no password bypass",
+    "static_resources": "TCP; UDP_PREFERRED static-channel tunneling is not advertised",
+    "udp_security": "TLS 1.2 pinned to accepted TCP public key, one-use request cookie"
+  },
+  "installed": {
+    "hosts": ["192.168.0.93", "192.168.0.24"],
+    "package_sha256": "dfc403192bef1f92b46c61cc1a67b46c148f39801e5ef3d641cee7c408db4ea4",
+    "client_sha256": "c0f3f486a679d3b63227850eff50165560e623736b619442896decf2c27954fa",
+    "host_sha256": "ba8beac2d2cb56be922681245ba22d3354990bcb3977d73b87f20a3ebbeb87f4",
+    "ownership": "root:root 0755",
+    "service_protections": ["NoNewPrivileges=yes", "ProtectHome=read-only for account workers"]
+  },
+  "validation": {
+    "rust_unit_passed": 130,
+    "integration_passed": 2,
+    "environment_dependent_ignored": 7,
+    "strict_all_target_clippy": "passed",
+    "release_make_fakeroot": "passed",
+    "packaged_ctest": "passed",
+    "new_application_logic": "Rust",
+    "added_cargo_dependencies": 0,
+    "added_cpp_or_python": false
+  },
+  "live_checks": {
+    "windows_udp_probe": {"seconds": 75, "enhanced_transport_remained_active": true, "visible_decoded_desktop": true},
+    "native_default_udp_probe": {"seconds": 75, "opt_in_environment_required": false, "enhanced_transport_remained_active": true, "visible_decoded_desktop": true},
+    "mstsc_recovery": "previously black process recovered after legacy-before-ResetGraphics ordering was removed; repeated service restarts and outer desktop reconnects rendered correctly",
+    "native_active_udp_loss": {
+      "filter_began_utc": "04:34:56",
+      "filter_seconds": 12,
+      "retransmission_failure_utc": "04:35:01",
+      "nla_pam_accepted_utc": "04:35:02",
+      "avc444v2_over_tcp_ready_utc": "04:35:03",
+      "password_prompt": false
+    },
+    "windows_udp_loss": "12-second UDP-only drop triggered automatic TCP recovery; nested mstsc desktop remained visible",
+    "windows_restart": "repeated fresh Restart session retained desktop, clipboard and display control after the one-second detach interval; immediate restarts had also failed in the TCP-only control",
+    "native_resize_pixels": [[1350, 900], [1500, 975], [2048, 1152]],
+    "native_clipboard": "actual Unicode values matched both directions through Klipper, including after resize and recovery",
+    "windows_clipboard": "actual Unicode values matched FNRDP -> Windows -> mstsc -> host Klipper and the reverse route; no Windows companion",
+    "nested_input": "pointer test counter increased from 5 to 6; Unicode keyboard text arrived after Windows restart",
+    "handover": "installed native and mstsc GFX negotiated within about one second after desktop capture became ready; account login/startup excluded"
+  },
+  "synthetic_lan_software_vm_measurements": {
+    "udp_blocked_at_startup_avc444_tcp": {"decoded_fps": 32.60, "p95_frame_gap_ms": 48.16, "udp_active": false},
+    "explicitly_non_gfx_client_nscodec": {"decoded_fps": 14.27, "p95_frame_gap_ms": 74.69, "udp_active": false},
+    "normal_enhanced_default": {
+      "decoded_fps": 31.53,
+      "p95_frame_gap_ms": 51.17,
+      "udp_active": true,
+      "motion_key_to_decoded_pixel_ms": [92.840553, 128.232655, 121.750594, 93.277492, 80.798153, 95.345357],
+      "idle_key_to_decoded_pixel_ms": [63.846644, 51.030535, 57.300846, 57.32507]
+    },
+    "qualification": "decoder measurements on busy software-only LAN VMs; not final screen presentation FPS, physical-device feel, WAN validation or gaming latency; no additional speedup over the earlier optimized AVC implementation established"
+  },
+  "remaining": [
+    "GPU encoding/decoding and zero-copy capture",
+    "newer MS-RDPEUDP2/version-3 packet format",
+    "FEC reconstruction and lossy DTLS",
+    "WAN and sustained loss/jitter performance",
+    "physical multi-monitor and hardware-device regression coverage",
+    "printer output, audio signal, HTML/image and multi-GiB file transfer were not all repeated in this graphics follow-up"
+  ],
+  "cleanup": "test UDP filters removed; disposable fnrdpgfx desktop and services stopped; real sy and fnrdpqa sessions left available"
+}

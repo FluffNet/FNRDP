@@ -1,0 +1,285 @@
+
+
+TimeCreated : 10/18/2026 2:26:20 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 2:26:20 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 2:26:19 PM
+Id          : 1027
+Message     : Connected to domain () with session 2575273835.
+
+TimeCreated : 10/18/2026 2:26:19 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 2:26:19 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 2:26:19 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 2:26:19 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 2:26:19 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 2:26:08 PM
+Id          : 1026
+Message     : RDP ClientActiveX has been disconnected (Reason= 2308)
+
+TimeCreated : 10/18/2026 2:26:08 PM
+Id          : 1105
+Message     : The multi-transport connection has been disconnected.
+
+TimeCreated : 10/18/2026 2:25:03 PM
+Id          : 1027
+Message     : Connected to domain () with session 1349066242.
+
+TimeCreated : 10/18/2026 2:24:04 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 2:24:04 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 2:24:03 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 2:24:03 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 2:24:03 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 2:24:03 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 2:24:03 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 2:24:03 PM
+Id          : 1024
+Message     : RDP ClientActiveX is trying to connect to the server (192.168.0.24)
+
+TimeCreated : 10/18/2026 2:22:40 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 2:22:40 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 2:22:40 PM
+Id          : 1027
+Message     : Connected to domain () with session 545703460.
+
+TimeCreated : 10/18/2026 2:22:40 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 2:22:40 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 2:22:40 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 2:22:39 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 2:22:39 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 2:22:29 PM
+Id          : 1026
+Message     : RDP ClientActiveX has been disconnected (Reason= 2308)
+
+TimeCreated : 10/18/2026 2:22:29 PM
+Id          : 1105
+Message     : The multi-transport connection has been disconnected.
+
+TimeCreated : 10/18/2026 2:21:08 PM
+Id          : 1027
+Message     : Connected to domain () with session 2844073329.
+
+TimeCreated : 10/18/2026 2:18:51 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 2:18:51 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 2:18:51 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 2:18:51 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 2:18:51 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 2:18:50 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 2:18:50 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 2:18:50 PM
+Id          : 1024
+Message     : RDP ClientActiveX is trying to connect to the server (192.168.0.24)
+
+TimeCreated : 10/18/2026 2:16:26 PM
+Id          : 1026
+Message     : RDP ClientActiveX has been disconnected (Reason= 2)
+
+TimeCreated : 10/18/2026 2:16:26 PM
+Id          : 1105
+Message     : The multi-transport connection has been disconnected.
+
+TimeCreated : 10/18/2026 2:16:26 PM
+Id          : 226
+Message     : RDPClient_SSL: An error was encountered when transitioning from TsSslStateDisconnected to TsSslStateDisconnected in response to TsSslEventInvalidState (error code 0x8000FFFF).
+
+TimeCreated : 10/18/2026 2:13:26 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 2:13:26 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 2:13:26 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 2:13:25 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 2:13:25 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 2:13:25 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 2:13:25 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 2:13:25 PM
+Id          : 1024
+Message     : RDP ClientActiveX is trying to connect to the server (192.168.0.24)
+
+TimeCreated : 10/18/2026 2:06:32 PM
+Id          : 1026
+Message     : RDP ClientActiveX has been disconnected (Reason= 2)
+
+TimeCreated : 10/18/2026 2:06:32 PM
+Id          : 1105
+Message     : The multi-transport connection has been disconnected.
+
+TimeCreated : 10/18/2026 2:06:32 PM
+Id          : 226
+Message     : RDPClient_SSL: An error was encountered when transitioning from TsSslStateDisconnected to TsSslStateDisconnected in response to TsSslEventInvalidState (error code 0x8000FFFF).
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 2:06:17 PM
+Id          : 1024
+Message     : RDP ClientActiveX is trying to connect to the server (192.168.0.24)
+
+TimeCreated : 10/18/2026 2:04:05 PM
+Id          : 1026
+Message     : RDP ClientActiveX has been disconnected (Reason= 2308)
+
+TimeCreated : 10/18/2026 2:04:05 PM
+Id          : 1105
+Message     : The multi-transport connection has been disconnected.
+
+TimeCreated : 10/18/2026 1:56:31 PM
+Id          : 1027
+Message     : Connected to domain () with session 1005.
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1401
+Message     : The server is using version 0xA0600 of the RDP graphics protocol (client mode: 0, AVC available: 1).
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1402
+Message     : The client is using hardware memory for the frame buffer.
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1103
+Message     : The client has established a multi-transport connection to the server.
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1025
+Message     : RDP ClientActiveX has connected to the server
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1102
+Message     : The client has initiated a multi-transport connection to the server 192.168.0.24.
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1029
+Message     : Base64(SHA256(UserName)) is = CpEGEa+deyMIsFxpLdzGhNrde0wCtX73ojTdRz2y1X0=-
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1028
+Message     : Server supports SSL = supported
+
+TimeCreated : 10/18/2026 1:55:50 PM
+Id          : 1024
+Message     : RDP ClientActiveX is trying to connect to the server (192.168.0.24)

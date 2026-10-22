@@ -1,0 +1,6 @@
+OUTAGE_START
+2026-10-18T14:25:50+03:00
+Netid State Recv-Q Send-Q Local Address:Port          Peer Address:Port
+tcp   ESTAB 0      0       192.168.0.24:ms-wbt-server 192.168.0.30:63170
+NETWORK_AVAILABLE
+2026-10-18T14:26:00+03:00

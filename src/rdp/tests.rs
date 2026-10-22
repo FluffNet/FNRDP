@@ -60,6 +60,42 @@ fn administrative_session_reaches_system_freerdp_settings() {
     }
 }
 #[test]
+fn client_really_advertises_h264_and_avc444_to_system_freerdp() {
+    let args = crate::arguments("computer\t192.0.2.1\nusername\tuser\n").unwrap();
+    let args = args
+        .lines()
+        .map(|s| CString::new(s).unwrap())
+        .collect::<Vec<_>>();
+    let mut argv = args
+        .iter()
+        .map(|s| s.as_ptr().cast_mut())
+        .collect::<Vec<_>>();
+    let settings = Settings::new();
+    unsafe {
+        assert_eq!(
+            freerdp_client_settings_parse_command_line(
+                settings.0,
+                argv.len() as i32,
+                argv.as_mut_ptr(),
+                0
+            ),
+            0
+        );
+        for field in [
+            FreeRDP_SupportGraphicsPipeline,
+            FreeRDP_GfxH264,
+            FreeRDP_GfxAVC444,
+            FreeRDP_GfxAVC444v2,
+        ] {
+            assert_ne!(
+                freerdp_settings_get_bool(settings.0, field),
+                0,
+                "Missing capability {field}"
+            );
+        }
+    }
+}
+#[test]
 fn automatic_security_and_compatibility_retry_use_real_system_settings() {
     for enabled in [true, false] {
         let wire = format!(

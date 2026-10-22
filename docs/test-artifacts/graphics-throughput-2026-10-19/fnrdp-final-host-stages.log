@@ -1,0 +1,89 @@
+Oct 19 17:05:44 shy-pc fnrdp-host[1074845]: Graphics host stages/frame: capture 0.02 ms, composition 0.12 ms, encode/delivery 9.26 ms
+Oct 19 17:05:46 shy-pc fnrdp-host[1074845]: Graphics performance: H.264 AVC444v2 (native), independent surfaces, 18.0 fps, 12.95 Mbit/s encoded, 10.33 ms encode/frame
+Oct 19 17:05:46 shy-pc fnrdp-host[1074845]: GPU encoder stages/frame: conversion 0.80 ms, RGB upload 0.51 ms, codec 7.62 ms (h264_vaapi)
+Oct 19 17:05:49 shy-pc fnrdp-host[1074845]: Graphics host stages/frame: capture 0.01 ms, composition 0.00 ms, encode/delivery 9.35 ms
+Oct 19 17:05:51 shy-pc fnrdp-host[1074845]: Graphics performance: H.264 AVC444v2 (native), independent surfaces, 59.7 fps, 32.20 Mbit/s encoded, 9.29 ms encode/frame
+Oct 19 17:05:51 shy-pc fnrdp-host[1074845]: GPU encoder stages/frame: conversion 0.78 ms, RGB upload 0.48 ms, codec 6.96 ms (h264_vaapi)
+Oct 19 17:05:54 shy-pc fnrdp-host[1074845]: Graphics host stages/frame: capture 0.01 ms, composition 0.00 ms, encode/delivery 9.24 ms
+Oct 19 17:05:56 shy-pc fnrdp-host[1074845]: Graphics performance: H.264 AVC444v2 (native), independent surfaces, 60.0 fps, 32.53 Mbit/s encoded, 9.06 ms encode/frame
+Oct 19 17:05:56 shy-pc fnrdp-host[1074845]: GPU encoder stages/frame: conversion 0.81 ms, RGB upload 0.48 ms, codec 6.91 ms (h264_vaapi)
+Oct 19 17:05:59 shy-pc fnrdp-host[1074845]: Graphics host stages/frame: capture 0.01 ms, composition 0.00 ms, encode/delivery 10.43 ms
+Oct 19 17:06:01 shy-pc fnrdp-host[1074845]: Graphics performance: H.264 AVC444v2 (native), independent surfaces, 59.6 fps, 32.33 Mbit/s encoded, 10.89 ms encode/frame
+Oct 19 17:06:01 shy-pc fnrdp-host[1074845]: GPU encoder stages/frame: conversion 0.81 ms, RGB upload 0.57 ms, codec 8.50 ms (h264_vaapi)
+Oct 19 17:12:44 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.02 ms, composition 0.15 ms, encode/delivery 7.08 ms
+Oct 19 17:12:45 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 20.3 fps, 17.30 Mbit/s encoded, 10.79 ms encode/frame
+Oct 19 17:12:46 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.45 ms, RGB upload 1.45 ms, codec 5.28 ms (av1_vaapi)
+Oct 19 17:12:46 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.82 ms, RGB upload 0.82 ms, codec 6.27 ms (av1_vaapi)
+Oct 19 17:12:49 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 11.75 ms
+Oct 19 17:12:50 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 59.8 fps, 25.36 Mbit/s encoded, 11.92 ms encode/frame
+Oct 19 17:12:51 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.47 ms, RGB upload 1.81 ms, codec 4.90 ms (av1_vaapi)
+Oct 19 17:12:51 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.98 ms, RGB upload 1.17 ms, codec 5.10 ms (av1_vaapi)
+Oct 19 17:12:54 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 11.80 ms
+Oct 19 17:12:55 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 60.0 fps, 24.53 Mbit/s encoded, 11.82 ms encode/frame
+Oct 19 17:12:56 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.42 ms, RGB upload 1.78 ms, codec 4.82 ms (av1_vaapi)
+Oct 19 17:12:56 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.93 ms, RGB upload 1.13 ms, codec 5.17 ms (av1_vaapi)
+Oct 19 17:12:59 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 11.91 ms
+Oct 19 17:13:00 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 60.0 fps, 24.58 Mbit/s encoded, 11.90 ms encode/frame
+Oct 19 17:13:01 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.41 ms, RGB upload 1.71 ms, codec 4.92 ms (av1_vaapi)
+Oct 19 17:13:01 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.90 ms, RGB upload 1.11 ms, codec 5.58 ms (av1_vaapi)
+Oct 19 17:13:04 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 10.87 ms
+Oct 19 17:13:57 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.02 ms, composition 0.36 ms, encode/delivery 16.15 ms
+Oct 19 17:13:58 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 10.8 fps, 8.36 Mbit/s encoded, 18.86 ms encode/frame
+Oct 19 17:14:00 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.58 ms, RGB upload 1.70 ms, codec 12.46 ms (av1_vaapi)
+Oct 19 17:14:00 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.96 ms, RGB upload 1.26 ms, codec 13.48 ms (av1_vaapi)
+Oct 19 17:14:02 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 19.62 ms
+Oct 19 17:14:03 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 32.9 fps, 16.46 Mbit/s encoded, 19.43 ms encode/frame
+Oct 19 17:14:05 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.75 ms, RGB upload 1.86 ms, codec 11.31 ms (av1_vaapi)
+Oct 19 17:14:05 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.99 ms, RGB upload 1.30 ms, codec 12.94 ms (av1_vaapi)
+Oct 19 17:14:07 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 19.56 ms
+Oct 19 17:14:08 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 32.8 fps, 16.47 Mbit/s encoded, 19.59 ms encode/frame
+Oct 19 17:14:10 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.70 ms, RGB upload 1.87 ms, codec 11.36 ms (av1_vaapi)
+Oct 19 17:14:10 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.95 ms, RGB upload 1.34 ms, codec 12.84 ms (av1_vaapi)
+Oct 19 17:14:12 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 19.41 ms
+Oct 19 17:14:13 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 29.4 fps, 14.60 Mbit/s encoded, 19.45 ms encode/frame
+Oct 19 17:15:09 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.20 ms, encode/delivery 10.24 ms
+Oct 19 17:15:10 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 16.0 fps, 9.17 Mbit/s encoded, 10.95 ms encode/frame
+Oct 19 17:15:11 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.66 ms, RGB upload 1.88 ms, codec 5.10 ms (av1_vaapi)
+Oct 19 17:15:11 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.14 ms, RGB upload 1.26 ms, codec 4.98 ms (av1_vaapi)
+Oct 19 17:15:14 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 11.33 ms
+Oct 19 17:15:15 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 58.5 fps, 22.05 Mbit/s encoded, 11.34 ms encode/frame
+Oct 19 17:15:16 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.57 ms, RGB upload 1.95 ms, codec 5.57 ms (av1_vaapi)
+Oct 19 17:15:16 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.88 ms, RGB upload 0.89 ms, codec 6.19 ms (av1_vaapi)
+Oct 19 17:15:19 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 11.27 ms
+Oct 19 17:15:20 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 60.0 fps, 20.79 Mbit/s encoded, 11.32 ms encode/frame
+Oct 19 17:15:21 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.55 ms, RGB upload 2.01 ms, codec 5.87 ms (av1_vaapi)
+Oct 19 17:15:21 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.87 ms, RGB upload 0.86 ms, codec 6.20 ms (av1_vaapi)
+Oct 19 17:15:25 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 11.29 ms
+Oct 19 17:15:25 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 54.3 fps, 19.31 Mbit/s encoded, 11.30 ms encode/frame
+Oct 19 17:15:26 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.63 ms, RGB upload 1.97 ms, codec 5.41 ms (av1_vaapi)
+Oct 19 17:15:26 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.93 ms, RGB upload 0.94 ms, codec 6.07 ms (av1_vaapi)
+Oct 19 17:16:08 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.68 ms, encode/delivery 9.60 ms
+Oct 19 17:16:09 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 9.2 fps, 7.59 Mbit/s encoded, 9.51 ms encode/frame
+Oct 19 17:16:09 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.44 ms, RGB upload 1.35 ms, codec 4.92 ms (av1_vaapi)
+Oct 19 17:16:10 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.24 ms, RGB upload 1.30 ms, codec 5.38 ms (av1_vaapi)
+Oct 19 17:16:13 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.02 ms, composition 0.00 ms, encode/delivery 11.64 ms
+Oct 19 17:16:14 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 59.5 fps, 24.75 Mbit/s encoded, 11.94 ms encode/frame
+Oct 19 17:16:14 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.49 ms, RGB upload 1.52 ms, codec 5.86 ms (av1_vaapi)
+Oct 19 17:16:15 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 0.88 ms, RGB upload 1.16 ms, codec 6.47 ms (av1_vaapi)
+Oct 19 17:16:18 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 12.07 ms
+Oct 19 17:16:19 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 59.1 fps, 25.25 Mbit/s encoded, 12.10 ms encode/frame
+Oct 19 17:16:19 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.66 ms, RGB upload 2.12 ms, codec 4.96 ms (av1_vaapi)
+Oct 19 17:16:20 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.14 ms, RGB upload 1.47 ms, codec 5.14 ms (av1_vaapi)
+Oct 19 17:16:23 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 0.00 ms, encode/delivery 12.46 ms
+Oct 19 17:16:24 shy-pc fnrdp-host[1081135]: Graphics performance: AV1 (full color), independent surfaces, 54.3 fps, 22.98 Mbit/s encoded, 12.41 ms encode/frame
+Oct 19 17:16:25 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 2.39 ms, RGB upload 2.01 ms, codec 4.81 ms (av1_vaapi)
+Oct 19 17:16:25 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.18 ms, RGB upload 1.19 ms, codec 5.51 ms (av1_vaapi)
+Oct 19 17:16:55 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.02 ms, composition 2.29 ms, encode/delivery 20.59 ms
+Oct 19 17:16:56 shy-pc fnrdp-host[1081135]: Graphics performance: H.264 AVC444v2, independent surfaces, 10.4 fps, 12.69 Mbit/s encoded, 24.73 ms encode/frame
+Oct 19 17:16:58 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.34 ms, RGB upload 1.80 ms, codec 22.73 ms (h264_vaapi)
+Oct 19 17:16:58 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.17 ms, RGB upload 1.14 ms, codec 29.60 ms (h264_vaapi)
+Oct 19 17:17:00 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 4.55 ms, encode/delivery 36.50 ms
+Oct 19 17:17:01 shy-pc fnrdp-host[1081135]: Graphics performance: H.264 AVC444v2, independent surfaces, 21.1 fps, 23.49 Mbit/s encoded, 36.47 ms encode/frame
+Oct 19 17:17:03 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.42 ms, RGB upload 2.16 ms, codec 25.16 ms (h264_vaapi)
+Oct 19 17:17:03 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.19 ms, RGB upload 1.18 ms, codec 30.26 ms (h264_vaapi)
+Oct 19 17:17:05 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 4.33 ms, encode/delivery 36.70 ms
+Oct 19 17:17:06 shy-pc fnrdp-host[1081135]: Graphics performance: H.264 AVC444v2, independent surfaces, 20.8 fps, 23.33 Mbit/s encoded, 36.86 ms encode/frame
+Oct 19 17:17:08 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.44 ms, RGB upload 2.15 ms, codec 25.36 ms (h264_vaapi)
+Oct 19 17:17:08 shy-pc fnrdp-host[1081135]: GPU encoder stages/frame: conversion 1.24 ms, RGB upload 1.11 ms, codec 29.94 ms (h264_vaapi)
+Oct 19 17:17:10 shy-pc fnrdp-host[1081135]: Graphics host stages/frame: capture 0.03 ms, composition 4.44 ms, encode/delivery 36.71 ms
+Oct 19 17:17:11 shy-pc fnrdp-host[1081135]: Graphics performance: H.264 AVC444v2, independent surfaces, 19.3 fps, 21.57 Mbit/s encoded, 36.43 ms encode/frame

@@ -160,6 +160,22 @@ impl Bus {
         args: &[Arg],
         timeout: i32,
     ) -> Result<J, String> {
+        let reply = self.exchange(destination, path, interface, method, args, timeout)?;
+        let mut iter: DbusIter = unsafe { std::mem::zeroed() };
+        if unsafe { dbus_message_iter_init(reply.0, &mut iter) } == 0 {
+            return Ok(J::Null);
+        }
+        unsafe { value(&mut iter) }
+    }
+    fn exchange(
+        &mut self,
+        destination: &CStr,
+        path: &CStr,
+        interface: &CStr,
+        method: &str,
+        args: &[Arg],
+        timeout: i32,
+    ) -> Result<Message, String> {
         let method = CString::new(method).map_err(|_| "Invalid wallet method.")?;
         let request = Message(unsafe {
             dbus_message_new_method_call(
@@ -212,10 +228,7 @@ impl Bus {
         if unsafe { dbus_message_get_type(reply.0) } == 3 {
             return Err("Wallet service rejected the request.".into());
         }
-        if unsafe { dbus_message_iter_init(reply.0, &mut iter) } == 0 {
-            return Ok(J::Null);
-        }
-        unsafe { value(&mut iter) }
+        Ok(reply)
     }
     fn contains(&mut self, wallet: &str, key: &str) -> bool {
         !wallet.is_empty()
@@ -318,6 +331,62 @@ impl Bus {
         ]))
     }
 }
+/// A logind inhibitor is an owned, close-on-exec descriptor. Closing it (also
+/// on a crash) releases sleep inhibition, independently of this D-Bus reply.
+/// This does not inhibit screen locking or change any saved power settings.
+/// Use the desktop-entry ID for `who` so desktop shells can resolve the
+/// application's localized name and icon without guessing from a label.
+pub(crate) fn inhibit_sleep(who: &str, why: &str) -> Option<std::os::fd::OwnedFd> {
+    use std::os::fd::FromRawFd;
+    let result = (|| unsafe {
+        dbus_threads_init_default();
+        let connection = dbus_bus_get_private(1, std::ptr::null_mut());
+        if connection.is_null() {
+            return Err("System bus unavailable".to_owned());
+        }
+        dbus_connection_set_exit_on_disconnect(connection, 0);
+        let mut bus = Bus {
+            connection,
+            handles: BTreeMap::new(),
+        };
+        let reply = bus.exchange(
+            c"org.freedesktop.login1",
+            c"/org/freedesktop/login1",
+            c"org.freedesktop.login1.Manager",
+            "Inhibit",
+            &[
+                Arg::Text("sleep"),
+                Arg::Text(who),
+                Arg::Text(why),
+                Arg::Text("block"),
+            ],
+            1500,
+        )?;
+        let mut iter: DbusIter = std::mem::zeroed();
+        if dbus_message_iter_init(reply.0, &mut iter) == 0
+            || dbus_message_iter_get_arg_type(&mut iter) != 104
+        {
+            return Err("Sleep inhibitor returned no descriptor".into());
+        }
+        let mut fd = -1;
+        // libdbus returns a new FD_CLOEXEC duplicate owned by the caller.
+        dbus_message_iter_get_basic(&mut iter, (&mut fd as *mut i32).cast());
+        if fd < 0 {
+            return Err("Sleep inhibitor descriptor unavailable".into());
+        }
+        Ok(std::os::fd::OwnedFd::from_raw_fd(fd))
+    })();
+    match result {
+        Ok(fd) => {
+            eprintln!("{who}: automatic sleep inhibited during the remote session");
+            Some(fd)
+        }
+        Err(error) => {
+            eprintln!("{who}: could not inhibit sleep: {error}");
+            None
+        }
+    }
+}
 /// Reuse the session-bus adapter; Klipper reads return latest text history.
 /// Missing Klipper is a supported no-op; setters use KDE's system clipboard.
 pub(crate) fn clipboard_text(set: Option<&str>) -> Option<String> {
@@ -364,6 +433,35 @@ pub fn perform(request: &J) -> J {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[ignore = "requires logind sleep-inhibition permission; checks owned descriptor lifecycle"]
+    fn live_sleep_inhibitors_release_independently() {
+        use std::os::fd::AsRawFd;
+        unsafe extern "C" {
+            fn fcntl(fd: i32, command: i32, ...) -> i32;
+        }
+        let who = format!("FNRDP-TEST-{}", std::process::id());
+        let count = || {
+            let output = std::process::Command::new("systemd-inhibit")
+                .args(["--list", "--no-pager"])
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+            String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .filter(|line| line.contains(&who))
+                .count()
+        };
+        assert_eq!(count(), 0);
+        let one = inhibit_sleep(&who, "Scoped inhibitor test").unwrap();
+        let two = inhibit_sleep(&who, "Independent inhibitor test").unwrap();
+        assert_eq!(unsafe { fcntl(one.as_raw_fd(), 1) } & 1, 1);
+        assert_eq!(count(), 2);
+        drop(one);
+        assert_eq!(count(), 1);
+        drop(two);
+        assert_eq!(count(), 0);
+    }
     #[test]
     #[ignore = "Requires an authorized desktop with an unlocked system wallet"]
     fn live_wallet_roundtrip_removes_its_temporary_entry() {

@@ -1,0 +1,121 @@
+
+
+TimeCreated : 10/18/2026 1:53:48 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 1, its transport type set to UDP.
+
+TimeCreated : 10/18/2026 1:53:48 PM
+Id          : 131
+Message     : The server accepted a new UDP connection from client [192.168.0.93]:52830.
+
+TimeCreated : 10/18/2026 1:53:33 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (2048, 1152), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:53:33 PM
+Id          : 162
+Message     : The client supports version 0xA0701 of the RDP graphics protocol, client mode: 2, AVC available: 1, Initial profile: 2. Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:53:32 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 1, its transport type set to TCP: Reason Code: 5 (Unknown).
+
+TimeCreated : 10/18/2026 1:53:32 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 3, its transport type set to TCP: Reason Code: 2 (Forced by Server Configuration).
+
+TimeCreated : 10/18/2026 1:53:32 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:47110.
+
+TimeCreated : 10/18/2026 1:52:21 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 1, its transport type set to TCP: Reason Code: 3 (No UDP Packets Received).
+
+TimeCreated : 10/18/2026 1:52:06 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (2048, 1152), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:52:06 PM
+Id          : 162
+Message     : The client supports version 0xA0701 of the RDP graphics protocol, client mode: 2, AVC available: 1, Initial profile: 2. Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:52:06 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 1, its transport type set to TCP: Reason Code: 5 (Unknown).
+
+TimeCreated : 10/18/2026 1:52:05 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 3, its transport type set to TCP: Reason Code: 2 (Forced by Server Configuration).
+
+TimeCreated : 10/18/2026 1:52:05 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:47836.
+
+TimeCreated : 10/18/2026 1:51:39 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (2048, 1152), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:50:36 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (1500, 975), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:50:36 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (868, 450), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:49:07 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (2048, 1152), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:49:06 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (2730, 1536), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 168
+Message     : The resolution requested by the client: Monitor 0: (2730, 1536), origin: (0, 0). Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 162
+Message     : The client supports version 0xA0701 of the RDP graphics protocol, client mode: 2, AVC available: 1, Initial profile: 2. Server: WIN11-108
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 1, its transport type set to UDP.
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 1, its transport type set to UDP.
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 131
+Message     : The server accepted a new UDP connection from client [192.168.0.93]:48415.
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 135
+Message     : The multi-transport connection finished for tunnel: 3, its transport type set to TCP: Reason Code: 2 (Forced by Server Configuration).
+
+TimeCreated : 10/18/2026 1:49:04 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:33940.
+
+TimeCreated : 10/18/2026 1:48:31 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:57244.
+
+TimeCreated : 10/18/2026 1:48:31 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:57228.
+
+TimeCreated : 10/18/2026 1:48:31 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:57214.
+
+TimeCreated : 10/18/2026 1:48:31 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:57202.
+
+TimeCreated : 10/18/2026 1:48:31 PM
+Id          : 131
+Message     : The server accepted a new TCP connection from client 192.168.0.93:57198.

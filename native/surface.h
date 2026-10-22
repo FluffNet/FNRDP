@@ -1,9 +1,11 @@
 #pragma once
+#include <memory>
 #include "backend.h"
-#include <QQuickPaintedItem>
+#include <QQuickItem>
+#include <QPixmap>
 #include <QPointer>
 #include <QTimer>
-class RemoteSurface : public QQuickPaintedItem {
+class RemoteSurface : public QQuickItem {
     Q_OBJECT
     Q_PROPERTY(Backend *backend READ backend WRITE setBackend NOTIFY backendChanged)
     Q_PROPERTY(QRect viewport READ viewport WRITE setViewport NOTIFY viewportChanged)
@@ -12,10 +14,14 @@ class RemoteSurface : public QQuickPaintedItem {
     explicit RemoteSurface(QQuickItem *parent = nullptr);
     ~RemoteSurface() override;
     Backend *backend() const { return m_backend; }
+    Q_INVOKABLE QVariantMap cursorInfo() const {
+        const auto value = cursor(); const auto size = value.pixmap().size(); const auto point = value.hotSpot();
+        return {{"shape", int(value.shape())}, {"width", size.width()}, {"height", size.height()}, {"x", point.x()}, {"y", point.y()}};
+    }
     void setBackend(Backend *backend);
-    void paint(QPainter *painter) override;
+    Q_INVOKABLE void releaseInput() { releaseKeys(); }
     QRect viewport() const { return m_viewport; }
-    void setViewport(QRect viewport) { if (viewport != m_viewport) { m_viewport = viewport; update(); emit viewportChanged(); } }
+    void setViewport(QRect viewport) { if (viewport != m_viewport) { m_viewport = viewport; m_revision=0; refreshFrame(); update(); emit viewportChanged(); } }
     bool autoResize() const { return m_autoResize; }
     void setAutoResize(bool enabled) { if (m_autoResize == enabled) return; m_autoResize = enabled; if (enabled) m_resizeTimer.start(); else m_resizeTimer.stop(); }
   signals:
@@ -23,6 +29,7 @@ class RemoteSurface : public QQuickPaintedItem {
     void viewportChanged();
 
   protected:
+    QSGNode *updatePaintNode(QSGNode *, UpdatePaintNodeData *) override;
     void dragEnterEvent(QDragEnterEvent *) override;
     void dragMoveEvent(QDragMoveEvent *) override;
     void dropEvent(QDropEvent *) override;
@@ -38,6 +45,7 @@ class RemoteSurface : public QQuickPaintedItem {
     bool eventFilter(QObject *, QEvent *) override;
 
   private:
+    void refreshFrame();
     QRectF desktopRect() const;
     QVariantMap displayGeometry() const;
     void dispatch(const QVariantMap &event);
@@ -48,6 +56,12 @@ class RemoteSurface : public QQuickPaintedItem {
     void releaseKeys();
     Backend *m_backend = nullptr;
     QImage m_frame;
+    QSize m_frameSize;
+    std::shared_ptr<void> m_gpuLease;
+    bool m_nativeAllowed=true;
+    quint64 m_revision=0;
+    bool m_textureDirty=true;
+    void *m_imageLease=nullptr;
     QRect m_viewport;
     bool m_autoResize = true;
     void *m_input = nullptr;

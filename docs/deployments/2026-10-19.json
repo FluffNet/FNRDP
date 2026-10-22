@@ -1,0 +1,87 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-19",
+  "branch": "fnrdp-host-prototype",
+  "manifest": "2026-10-19-runtime.sha256",
+  "manifest_sha256": "05d133335c109ea49c690b70275a92871953b0e9cb2947104b6152f02b0a965e",
+  "verified_package_files_per_machine": 22,
+  "machines": [
+    {
+      "account": "mai",
+      "address": "192.168.0.93",
+      "role": "development VM",
+      "plasma": "6.8.0",
+      "cpus": 16,
+      "installed_files_match": true
+    },
+    {
+      "account": "sy",
+      "address": "192.168.0.24",
+      "role": "test VM",
+      "plasma": "6.8.0",
+      "cpus": 4,
+      "installed_files_match": true
+    },
+    {
+      "account": "shy",
+      "address": "192.168.0.129",
+      "role": "physical two-monitor client",
+      "installed_files_match": true
+    }
+  ],
+  "validation": {
+    "graphics_hardware": "See ../graphics-hardware-2026-10-19.json for current live results and remaining work",
+    "unit_tests_passed": 174,
+    "integration_tests_passed": 2,
+    "opt_in_live_tests_excluded": 12,
+    "release_fakeroot": "passed",
+    "packaged_ctest": "passed",
+    "strict_all_target_clippy": "passed",
+    "two_physical_monitors_qml_regression": "passed",
+    "bar_handoff": "Held cross-output drag, reverse crossing at one logical pixel either side of the boundary, release and two independent screenshots; only destination painted",
+    "minimize": "KWin authoritative state: five satellite-bar cycles, primary-bar activation/held-click tests, minimize from either native window and restore from either output; queued activation settled before restore",
+    "reconnect_controls": "Scoped TCP interruption: both outputs tinted; group minimize and restore responsive during connecting; automatic recovery after removing rule; temporary firewall and timer removed",
+    "physical_logout": "sy physical takeover/logout returned to greeter without ending fnrdptls RDP; worker and connection tuple preserved",
+    "native_audio": {
+      "real_speakers": 3,
+      "real_microphones": 3,
+      "simultaneous_dummy_signal_passes": 4,
+      "frequencies_hz": [
+        440,
+        880,
+        1000,
+        1600
+      ],
+      "hotplug": "passed",
+      "manual_remote_defaults_preserved": true,
+      "unicode_quoted_device_label": "passed",
+      "disconnect_cleanup": "passed",
+      "recorded_physical_microphones": false
+    },
+    "notifications": "Only remote user's devicenotifications unloaded; restored on disconnect. Also pauses USB attachment notices from that module. Uses no-auto-start D-Bus",
+    "shy_idle_host": "Zero CPU ticks over five seconds after peer disconnect, two threads, no encoder workers; physical desktop still locked",
+    "windows_mac_peripheral_matrix_repeated": false,
+    "remote_cursors": "Both outputs: arrow, text, resize, drag, capture and hidden shapes; Wayland Spectacle crosshair; Qt cursor values retained across view recreation; TCP interruption recovered desktop, UDP and cursor updates",
+    "cursor_evidence": "../host-cursors-2026-10-19.json",
+    "physical_cursor_feel": "Not measured; shy-pc physical desktop locked",
+    "mac_cursor_matrix": "Not repeated; Mac locked",
+    "waiting_dialog": "Reproduced connected state with native popup still opened; replaced with explicitly opened/closed in-window popup. Fresh client connections, cold account desktop startup, scoped TCP interruption and manual disconnect clear the actual dialog and both monitor tints",
+    "quick_resolutions": [
+      "DP-1: 2560 x 1440",
+      "HDMI-A-1: 1920 x 1080"
+    ],
+    "certificate_keys": "Native Enter from fingerprint and Cancel; Numpad Enter from Remember checkbox; Escape from Cancel",
+    "same_account_takeover": "NLA and TLS/PAM replacements close the previous connection after authentication, preserving desktop. Rejected NLA and TLS sign-ins do not displace owner; different account remains connected",
+    "mouse_side_buttons": "Native Back/Forward through FNRDP into Firefox on the VM: A > B > C > Back to B > Forward to C",
+    "audio_tray": "Installed KDE tray filter: 0 inputs before, all 3 named microphones after. Visible secondary-monitor popup has Input devices. Standard-channel endpoint fixture passes filter and generated 440 Hz PCM test. No physical microphone recorded; fresh Windows/Mac matrix not repeated",
+    "cold_boot_greeter": "Three power-off/start cycles with immediate RDP before SSH: both client monitors connected, physical c1 greeter/UI/wallpaper active, zero greeter core dumps, zero placeholder/output-open errors. Separate authenticated pre-Ready abort kept the abandoned desktop locked and restored the greeter without ending the other user's RDP",
+    "test_vm_gpu": "KWin OpenGL ES 3.2, virgl on Intel UHD Graphics 630. VA-API only VideoProc; no H.264 encode profile. Software fallback uses bounded parallel output workers.",
+    "graphics_pipeline": "See ../graphics-pipeline-2026-10-19.json for GPU conversion, bounded parallel output encoding, motion/input results and warning policy"
+  },
+  "remaining": [
+    "Hiding host hardware endpoints in an existing same-user physical audio server",
+    "Native multi-device extension is FNRDP-to-FNRDP; unmodified Windows/Mac clients use standard default channels",
+    "Full-worker replacement reconnect grant remains documented as partial",
+    "End-to-end zero-copy capture, client hardware decoding and fresh Intel/NVIDIA/Windows/macOS hardware matrix"
+  ]
+}
