@@ -12,10 +12,6 @@ On the Plasma 6.8.1 VM, repeated single/dual transitions, exact native/RDP posit
 
 The optional observer under `tests/live/PlasmaDesktopProbe` is for explicitly installed VM diagnostics only. It reads live model/grid counts through the installed Plasma QML objects; remove both its widget and package after testing. It is not part of the application install.
 
-![Primary desktop after a two-monitor cold RDP connection](artifacts/plasma-desktop-2026-10-22/rdp-primary.png)
-
-![Native desktop after authenticated PLM login](artifacts/plasma-desktop-2026-10-22/native-plm-login.png)
-
 ## WAN frame flow and recovery - 2026-10-21
 
 The later pause investigation found host capture stopping behind delayed native

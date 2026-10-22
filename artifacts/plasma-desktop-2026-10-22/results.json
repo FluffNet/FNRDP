@@ -35,11 +35,6 @@
     "rust": "252 library tests + 5 integration tests passed; 23 opt-in tests ignored; strict all-target Clippy and optimized host build passed"
   },
   "scope": "VM candidate only. No deployment to shy-pc, Acer or test VM; installed client remains release 4. No new accounts, Cargo dependencies or C++ implementation.",
-  "photos": {
-    "rdp-primary.png": "source containment capture, not a client decoding/performance measurement",
-    "rdp-secondary.png": "source containment capture with no duplicated icons",
-    "native-plm-login.png": "actual Proxmox console after successful native PLM login; temporary fixture files visible before cleanup"
-  },
   "limitations": [
     "Additional Plasma versions, different native monitor layouts, other users and abrupt host-process kills were not retested in this pass.",
     "Remote profiles checkpoint at layout changes and orderly teardown. A forced process kill may lose recent RDP-only placement changes.",
