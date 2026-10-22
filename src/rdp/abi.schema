@@ -155,6 +155,12 @@ CLIPRDR_FILE_CONTENTS_RESPONSE|FileResponse
  streamId|u32
  cbRequested|u32
  requestedData|*const u8
+CLIPRDR_LOCK_CLIPBOARD_DATA|ClipLock
+ common|ClipHeader
+ clipDataId|u32
+CLIPRDR_UNLOCK_CLIPBOARD_DATA|ClipUnlock
+ common|ClipHeader
+ clipDataId|u32
 CliprdrClientContext|Clip
  custom|*mut c_void
  MonitorReady|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
@@ -172,10 +178,10 @@ CliprdrClientContext|Clip
  ServerFileContentsRequest|Option<unsafe extern "C" fn(*mut Clip, *const FileRequest) -> u32>
  ClientFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
  ServerFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
- ClientLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
- ServerLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
- ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
- ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ClientLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>
+ ServerLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>
+ ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>
+ ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>
  rdpcontext|*mut Context
 wClipboardDelegate|ClipboardDelegate
  basePath|*mut c_char

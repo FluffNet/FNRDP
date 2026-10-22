@@ -696,6 +696,7 @@ Item {
                 }),
                 shortcuts: displays.shortcutStatus,
                 mouseCapture: displays.mouseCapture, graphics: window.graphicsStatus,
+                graphicsDetailsVisible: find("fnrdpGraphicsDetails").visible,
                 windowActive: window.active, remoteFocused: find("remoteSurface").activeFocus,
                 remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
                 fullscreen: window.visibility === Window.FullScreen,

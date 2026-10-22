@@ -2330,23 +2330,29 @@ Kirigami.ApplicationWindow {
             Label { text: qsTr("Display: Qt 6 / Wayland"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("Protocol: System FreeRDP 3"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { objectName: "transportMethodLabel"; text: qsTr("Transport: %1").arg(infoDialog.transportText); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { objectName: "graphicsCodecLabel"; visible: !!root.graphicsStatus.reported; text: qsTr("Graphics: %1").arg(root.graphicsStatus.codec || ""); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? qsTr("hardware") : qsTr("software")) : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Repeater {
-                model: root.graphicsStatus.monitors || []
-                Label { required property int index; required property var modelData; text: qsTr("Display %1: %2 Hz (maximum %3 Hz)").arg(index+1).arg(Number(modelData.refreshRate).toFixed(2)).arg(Number(modelData.maxRefreshRate || modelData.refreshRate).toFixed(2)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+            ColumnLayout {
+                objectName: "fnrdpGraphicsDetails"
+                visible: !!root.graphicsStatus.reported
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Label { objectName: "graphicsCodecLabel"; visible: !!root.graphicsStatus.reported; text: qsTr("Graphics: %1").arg(root.graphicsStatus.codec || ""); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? qsTr("hardware") : qsTr("software")) : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Repeater {
+                    model: root.graphicsStatus.monitors || []
+                    Label { required property int index; required property var modelData; text: qsTr("Display %1: %2 Hz (maximum %3 Hz)").arg(index+1).arg(Number(modelData.refreshRate).toFixed(2)).arg(Number(modelData.maxRefreshRate || modelData.refreshRate).toFixed(2)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+                }
+                Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? qsTr("GPU (shared encoder surfaces)") : qsTr("CPU")); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.decoder; text: qsTr("Decoder: %1").arg(root.graphicsStatus.decoder || ""); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Repeater {
+                    model: root.graphicsStatus.deliveredOutputs || []
+                    Label { required property int index; required property var modelData; text: qsTr("Display %1 delivered: %2 fps").arg(index+1).arg(Number(modelData.presentedFps || 0).toFixed(1)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+                }
+                Label { visible: !!root.graphicsStatus.decoderFallback; text: root.graphicsStatus.decoderFallback || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.decodeMs; text: qsTr("Decoding time: %1 ms").arg(Number(root.graphicsStatus.decodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.reported; text: qsTr("Graphics processing time: %1 ms").arg(Number(root.graphicsStatus.encodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { objectName: "graphicsFallbackLabel"; visible: !!root.graphicsStatus.fallbackReason; text: root.graphicsStatus.fallbackReason || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
-            Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? qsTr("GPU (shared encoder surfaces)") : qsTr("CPU")); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.decoder; text: qsTr("Decoder: %1").arg(root.graphicsStatus.decoder || ""); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Repeater {
-                model: root.graphicsStatus.deliveredOutputs || []
-                Label { required property int index; required property var modelData; text: qsTr("Display %1 delivered: %2 fps").arg(index+1).arg(Number(modelData.presentedFps || 0).toFixed(1)); Layout.fillWidth:true; wrapMode:Text.Wrap }
-            }
-            Label { visible: !!root.graphicsStatus.decoderFallback; text: root.graphicsStatus.decoderFallback || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.decodeMs; text: qsTr("Decoding time: %1 ms").arg(Number(root.graphicsStatus.decodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.reported; text: qsTr("Graphics processing time: %1 ms").arg(Number(root.graphicsStatus.encodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { objectName: "graphicsFallbackLabel"; visible: !!root.graphicsStatus.fallbackReason; text: root.graphicsStatus.fallbackReason || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: !rdp.networkQuality.measuredByRdp && rdp.config.gateway.length > 0; text: qsTr("Ping measured to the gateway"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: rdp.networkQuality.bandwidthKbps > 0; text: qsTr("Available bandwidth: %1 Mbps").arg((rdp.networkQuality.bandwidthKbps / 1000).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
         }
