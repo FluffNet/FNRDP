@@ -76,23 +76,39 @@ post_install() {
     fi
 }
 
+fnrdp_upgrade_host() {
+    fnrdp_discovery=$(systemctl is-active fnrdp-host.service 2>/dev/null || true)
+    fnrdp_units=$(systemctl list-units --type=service --state=active,activating,reloading --plain --no-legend 'fnrdp-host@*.service') || return 1
+    fnrdp_running=$(printf '%s\n' "$fnrdp_units" | awk '{print $1}')
+    case "$fnrdp_discovery" in
+        active|activating|reloading) fnrdp_restart_discovery=yes ;;
+        *) fnrdp_restart_discovery=no ;;
+    esac
+    if [ "$fnrdp_restart_discovery" = no ] && [ -z "$fnrdp_running" ]; then
+        # An installed but stopped host stays stopped, with its enablement intact.
+        systemctl daemon-reload
+        return $?
+    fi
+
+    printf 'Restarting FNRDP host after upgrade; all inbound RDP connections will disconnect.\n'
+    # Stop discovery first so it cannot recreate workers during the upgrade.
+    # Unit names come only from systemd; splitting this whitespace list is intended.
+    systemctl stop fnrdp-host.service || return 1
+    systemctl stop $fnrdp_running 'fnrdp-host-guard@*.service' 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service fnrdp-name.service || return 1
+    # All workers, reconnect grants and old listeners are gone before any restart.
+    systemctl daemon-reload || return 1
+    if [ -n "$fnrdp_running" ]; then
+        systemctl start $fnrdp_running || return 1
+    fi
+    if [ "$fnrdp_restart_discovery" = yes ]; then
+        systemctl start fnrdp-host.service || return 1
+    fi
+}
+
 post_upgrade() {
     post_install "$1"
     if [ -d /run/systemd/system ]; then
-        fnrdp_discovery=$(systemctl is-active fnrdp-host.service 2>/dev/null || true)
-        fnrdp_running=$(systemctl list-units --state=active --plain --no-legend 'fnrdp-host@*.service' | awk '{print $1}')
-        systemctl stop fnrdp-host.service || true
-        if [ -n "$fnrdp_running" ]; then
-            # Stop old per-account input owners before starting the shared seat.
-            systemctl stop $fnrdp_running 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service || true
-            systemctl daemon-reload
-            systemctl start $fnrdp_running
-        else
-            systemctl daemon-reload
-        fi
-        if [ "$fnrdp_discovery" = active ] || [ -n "$fnrdp_running" ]; then
-            systemctl enable --now fnrdp-host.service
-        fi
+        fnrdp_upgrade_host
     fi
 }
 

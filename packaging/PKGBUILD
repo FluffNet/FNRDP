@@ -1,10 +1,13 @@
 pkgname=fnrdp
 pkgver=2026.10
-pkgrel=3
+pkgrel=4
 pkgdesc='Native remote desktop client and experimental host for Fluff Linux'
 arch=('x86_64' 'aarch64')
 url='https://github.com/FluffNet/FNRDP'
 license=('MIT')
+replaces=('remmina' 'krdp')
+conflicts=('krdp')
+provides=('krdp')
 install=fnrdp.install
 depends=('glibc' 'gcc-libs' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-wayland>=6.8' 'kirigami' 'qqc2-desktop-style' 'breeze-icons' 'kwayland' 'libkscreen' 'wayland' 'openssl' 'dbus' 'libpng' 'json-c>=0.15' 'freerdp>=3.32' 'fuse3' 'shared-mime-info' 'desktop-file-utils')
 depends+=('ffmpeg' 'gstreamer' 'gst-plugins-base' 'gst-plugin-pipewire' 'kcmutils' 'ki18n' 'kcoreaddons' 'kio' 'pam' 'polkit' 'libpulse' 'cups' 'ghostscript')

@@ -48,7 +48,7 @@ add_custom_command(OUTPUT ${QT_ENTRY}
 set_source_files_properties(${QT_ENTRY} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
 add_executable(fnrdp ${QT_ENTRY} native/app.cpp native/places.cpp native/places.h native/ui_tools.cpp native/ui_tools.h native/clipboard_image.cpp native/clipboard_image.h native/backend.cpp native/backend.h native/credentials.cpp native/credentials.h native/session.cpp native/session.h native/monitor_layout.cpp native/monitor_layout.h native/session_displays.cpp native/session_displays.h native/surface.cpp native/surface.h)
 add_dependencies(fnrdp rust_core)
-target_compile_definitions(fnrdp PRIVATE FNRDP_VERSION="2026.10-3")
+target_compile_definitions(fnrdp PRIVATE FNRDP_VERSION="2026.10-4")
 target_link_libraries(fnrdp PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 KF6::KIOFileWidgets PkgConfig::FREERDP PkgConfig::KWAYLAND PkgConfig::KSCREEN)
 link_rust_backend(fnrdp)
 target_compile_options(fnrdp PRIVATE -Wall -Wextra -Wpedantic)
