@@ -1,0 +1,36 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-17",
+  "host": "192.168.0.24",
+  "native_client": "192.168.0.93",
+  "windows": "Windows 10 at 192.168.0.87",
+  "host_binary_sha256": "52a21ac76531fbfda69a58589a1ad532fcd439c6349058a1fc4d27b12aea18eb",
+  "client_binary_sha256": "01db9e303990ae221c2c8a13fb9e0ce60467e06c179eea7bbd60a740bc00949d",
+  "checks": {"rust_unit_passed":109,"integration_passed":2,"environment_dependent_ignored":4,"clippy_warnings_denied":true,"packaged_ctest":true,"release_fakeroot":true},
+  "clipboard": {
+    "fixture_bytes": 5368709243,
+    "incoming_file_size_ceiling_removed": true,
+    "old_1GiB_cache_ceiling_removed": true,
+    "storage": "private disk state; 1 MiB incoming chunks; capacity check with 64 MiB headroom",
+    "stream_locking": true,
+    "copies": [
+      {"from":"Windows mstsc","to":"FNRDP Host sy","sha256":"8070d01776364dcb7836833b7cf54cdaa517bc4f1ea1d1f61d947df8572dfea3","matched":true},
+      {"from":"FNRDP Host sy","to":"Windows Explorer via mstsc","sha256":"5ed5f6a19c3905a85910984779f4a4d489ae94cc215e538715f594bbc8be030d","matched":true},
+      {"from":"FNRDP client","to":"FNRDP Host fnrdpqa","sha256":"8070d01776364dcb7836833b7cf54cdaa517bc4f1ea1d1f61d947df8572dfea3","matched":true},
+      {"from":"FNRDP Host fnrdpqa","to":"FNRDP client","sha256":"5ed5f6a19c3905a85910984779f4a4d489ae94cc215e538715f594bbc8be030d","matched":true,"seconds":47.914},
+      {"from":"FNRDP client","to":"Windows host","sha256":"6b6a2a67aa194bcbd961a187c4685970ba69783080808f08df4501cc3c3a9eeb","matched":true,"clipboard_changed_during_copy":true},
+      {"from":"Windows host","to":"FNRDP client","sha256":"8070d01776364dcb7836833b7cf54cdaa517bc4f1ea1d1f61d947df8572dfea3","matched":true,"seconds":134.006}
+    ],
+    "folder_tests": {"native_round_trip":true,"windows_upload_with_5GiB_member":true,"host_folder_pasted_in_explorer":true,"unicode_and_binary_hashes_matched":true,"empty_subdirectories_preserved":true},
+    "recovery": {"partial_removed_after_cancellation":true,"observed_partial_bytes_before_cancel":196083712,"30GiB_sparse_descriptor_rejected_for_insufficient_space":true,"no_partial_left_after_capacity_rejection":true,"dead_cache_cleanup_unit_passed":true},
+    "remaining": ["1000 host descriptors and bounded client alias handles","destination filename restrictions","host receives files completely before publishing URLs","file edits during copying are not immutable snapshots","clipboard links are not preserved as links"]
+  },
+  "redirected_filesystems": {
+    "final_native_and_mstsc": ["5 GiB length","markers below and above 4 GiB","sparse zero reads","truncate shrink/grow","fsync","mtime","readonly toggle","replacement rename","delete and directory cleanup"],
+    "native_extension_passed": ["full rwx modes","hard links with matching inode and link count","relative symlink/readlink/follow","binary xattrs","POSIX ACL storage round trip","current owner/group namespace mapping","nanosecond timestamps","cross-process byte-range lock conflict/query/unlock"],
+    "standard_windows_range_lock_contention_and_unlock": true,
+    "remaining": ["Windows standard path has no GETLK or Unix ownership/ACL/xattr/link APIs","ACL storage is not arbitrary remote identity enforcement","special files and NTFS alternate streams","bounded directory listings and brief caches","complete POSIX/NTFS semantic equivalence is not claimed"]
+  },
+  "nested_session_recovery": {"trigger":"restart the outer FNRDP connection used to control the Windows VM","result":"inner mstsc ended with a protocol-error dialog; a fresh connection is required","cause_isolated":false,"evidence":"docs/images/host-large-files-2026-10-17/nested-control-restart-error.png"},
+  "implementation": {"application_logic":"Rust","qml_and_existing_qt_glue_unchanged":true,"new_cargo_dependencies":0,"windows_helper":false,"polkit":"com.flufflinux.fnrdp"}
+}

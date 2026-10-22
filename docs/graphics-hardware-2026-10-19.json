@@ -1,0 +1,761 @@
+{
+  "version": "2026.10-3",
+  "tests": {
+    "rust_unit_passed": 173,
+    "integration_passed": 2,
+    "ordinary_suite_ignored": 10,
+    "hardware_color_roundtrip": "passed",
+    "hardware_wide_portrait_atomic_frames": "passed",
+    "clippy": "passed",
+    "ctest": "passed"
+  },
+  "live": [
+    {
+      "test": "two native monitors",
+      "seq": 201041,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.83,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 14.70116393870538,
+        "encoder": "libx264",
+        "fallbackReason": "No usable hardware H.264 encoder; using software",
+        "graphicsLimited": true,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792402657344-1",
+            "refreshRate": 169.83
+          },
+          {
+            "name": "Virtual-FNRDP-1792402657344-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 169.83,
+        "reported": true
+      },
+      "monitorCount": 2,
+      "resolutions": [
+        "Virtual-FNRDP-1792402549921251122-1: 1280 × 720",
+        "Virtual-FNRDP-1792402549921251122-2: 800 × 600"
+      ]
+    },
+    {
+      "test": "native capture after relative movement",
+      "seq": 201043,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": true,
+        "requested": true,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.83,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 15.868854831422144,
+        "encoder": "libx264",
+        "fallbackReason": "No usable hardware H.264 encoder; using software",
+        "graphicsLimited": true,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792402657344-1",
+            "refreshRate": 169.83
+          },
+          {
+            "name": "Virtual-FNRDP-1792402657344-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 169.83,
+        "reported": true
+      },
+      "monitorCount": 2,
+      "resolutions": [
+        "Virtual-FNRDP-1792402549921251122-1: 1280 × 720",
+        "Virtual-FNRDP-1792402549921251122-2: 800 × 600"
+      ]
+    },
+    {
+      "test": "native pointer capture",
+      "seq": 201051,
+      "state": "connected",
+      "mouseCapture": {
+        "active": true,
+        "available": true,
+        "requested": true,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 5.3686190848104225,
+        "encoder": "libx264",
+        "fallbackReason": "No usable hardware H.264 encoder; using software",
+        "graphicsLimited": false,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792403008689622804-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 800 × 800"
+      ]
+    },
+    {
+      "test": "force release hotkey",
+      "seq": 201052,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": true,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 4.60631395283041,
+        "encoder": "libx264",
+        "fallbackReason": "No usable hardware H.264 encoder; using software",
+        "graphicsLimited": false,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792403008689622804-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 800 × 800"
+      ]
+    },
+    {
+      "test": "wide desktop independent GPU surfaces",
+      "seq": 82,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.83,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 29.041905801765424,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792403233613944660-1",
+            "refreshRate": 169.83
+          },
+          {
+            "name": "Virtual-FNRDP-1792403233613944660-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 169.83,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 4480 × 1440"
+      ]
+    },
+    {
+      "test": "60 Hz client ceiling",
+      "seq": 112,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 18.9099151725115,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": false,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792404295335337872-1",
+            "refreshRate": 60
+          },
+          {
+            "name": "Virtual-FNRDP-1792404295335337872-2",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 4480 × 1440"
+      ]
+    },
+    {
+      "test": "live portrait GPU surfaces",
+      "seq": 119,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.83,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 32.57054480620301,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792404510619628743-1",
+            "refreshRate": 169.83
+          },
+          {
+            "name": "Virtual-FNRDP-1792404510619628743-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 169.83,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "height": 2560,
+            "id": 1,
+            "width": 1440,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 3360 × 2560"
+      ]
+    },
+    {
+      "test": "user-selected lower refresh preserved",
+      "seq": 121,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 74.97,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 26.392777428916148,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792404510619628743-1",
+            "refreshRate": 60
+          },
+          {
+            "name": "Virtual-FNRDP-1792404510619628743-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 74.97,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "height": 2560,
+            "id": 1,
+            "width": 1440,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 3360 × 2560"
+      ]
+    },
+    {
+      "test": "scoped network interruption recovery",
+      "seq": 134,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 7.603254366270074,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": false,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792404811032498773-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": null
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 800 × 800"
+      ]
+    },
+    {
+      "test": "wide GPU surfaces restored after reconnect",
+      "seq": 136,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.83,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 18.8355904937693,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "name": "Virtual-FNRDP-1792404891155337192-1",
+            "refreshRate": 169.83
+          },
+          {
+            "name": "Virtual-FNRDP-1792404891155337192-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 169.83,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 4480 × 1440"
+      ]
+    },
+    {
+      "test": "per-display current and maximum refresh",
+      "seq": 159,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.83,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 49.35938978318853,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.83,
+            "name": "Virtual-FNRDP-1792405012465738365-1",
+            "refreshRate": 169.83
+          },
+          {
+            "maxRefreshRate": 74.97,
+            "name": "Virtual-FNRDP-1792405012465738365-2",
+            "refreshRate": 74.97
+          }
+        ],
+        "refreshRate": 169.83,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 4480 × 1440"
+      ]
+    },
+    {
+      "test": "windowed resizing uses 60 Hz client screen",
+      "seq": 164,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 8.309167427683107,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": false,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 60,
+            "name": "Virtual-FNRDP-1792405132173517502-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": null
+      },
+      "monitorCount": 0,
+      "resolutions": [
+        "Remote desktop: 1024 × 768"
+      ]
+    },
+    {
+      "test": "current 60 Hz with retained 169.83 Hz maximum",
+      "seq": 167,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 8.282812815231704,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "graphicsLimited": false,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.83,
+            "name": "Virtual-FNRDP-1792405132173517502-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": null
+      },
+      "monitorCount": 0,
+      "resolutions": [
+        "Remote desktop: 1024 × 768"
+      ]
+    },
+    {
+      "test": "installed native capture active",
+      "seq": 201072,
+      "state": "connected",
+      "mouseCapture": {
+        "active": true,
+        "available": true,
+        "requested": true,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 6.656692645288862,
+        "encoder": "libx264",
+        "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+        "graphicsLimited": false,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "maxRefreshRate": 60,
+            "name": "Virtual-FNRDP-1792405238423-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": null
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 1024 × 768"
+      ]
+    },
+    {
+      "test": "native capture releases on dialog focus",
+      "seq": 201074,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": true,
+        "requested": true,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 6.366089316958803,
+        "encoder": "libx264",
+        "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+        "graphicsLimited": false,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "maxRefreshRate": 60,
+            "name": "Virtual-FNRDP-1792405238423-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": null
+      },
+      "monitorCount": 1,
+      "resolutions": [
+        "Remote desktop: 1024 × 768"
+      ]
+    },
+    {
+      "test": "native capture cleared after disconnect",
+      "seq": 201078,
+      "state": "disconnected",
+      "mouseCapture": {
+        "active": false,
+        "available": true,
+        "requested": false,
+        "supported": false,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {},
+      "monitorCount": 0,
+      "resolutions": [
+        "Remote desktop: 1024 × 768"
+      ]
+    },
+    {
+      "test": "final native two-display connection",
+      "seq": 201091,
+      "state": "connected",
+      "mouseCapture": {
+        "active": false,
+        "available": false,
+        "requested": false,
+        "supported": true,
+        "x": 0,
+        "y": 0
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 30.29372917810412,
+        "encoder": "libx264",
+        "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+        "graphicsLimited": true,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.83099365234375,
+            "name": "Virtual-FNRDP-1792405529929-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.9729995727539,
+            "name": "Virtual-FNRDP-1792405529929-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "libx264",
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "libx264",
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "monitorCount": 2,
+      "resolutions": [
+        "DP-1: 2560 × 1440",
+        "HDMI-A-1: 1920 × 1080"
+      ]
+    }
+  ],
+  "limits": [
+    "AV1 GPU capability confirmed separately; native AV1 transport and adaptive codec selection are not implemented",
+    "Application-requested automatic pointer capture is not implemented; current capture is manual",
+    "CPU YUV conversion and hardware-frame upload remain; no zero-copy path",
+    "170 Hz virtual modes and capture caps are not proof of 170 delivered frames/s",
+    "No NVIDIA hardware or fresh Windows/macOS hardware-encoder matrix in this run"
+  ]
+}

@@ -26,16 +26,16 @@ QList<HostMonitor> MonitorLayout::hostScreens() {
             screen->angleBetween(screen->nativeOrientation(), screen->orientation()),
             screen->geometry().height() > screen->geometry().width());
         result.append({screen->name(), screen->geometry(), screen->physicalSize(), angle,
-                       screen == primaryScreen(), ratio});
+                       screen == primaryScreen(), ratio, 100, screen->refreshRate()});
     }
     return result;
 }
-MonitorLayout MonitorLayout::single(QSize size, double pixelRatio) {
-    return build({{QString(), QRect(QPoint(), size), QSizeF(340, 190), 0, true, pixelRatio}});
+MonitorLayout MonitorLayout::single(QSize size, double pixelRatio, double refreshRate) {
+    return build({{QString(), QRect(QPoint(), size), QSizeF(340, 190), 0, true, pixelRatio, 100, refreshRate}});
 }
 MonitorLayout MonitorLayout::build(QList<HostMonitor> screens) {
     QJsonArray input;
-    for (const auto &screen : screens) input.append(QJsonObject{{"name", screen.name}, {"x", screen.geometry.x()}, {"y", screen.geometry.y()}, {"width", screen.geometry.width()}, {"height", screen.geometry.height()}, {"physicalWidth", screen.physicalSize.width()}, {"physicalHeight", screen.physicalSize.height()}, {"orientation", screen.orientation}, {"primary", screen.primary}, {"scale", screen.pixelRatio}, {"desktopScaleFactor", screen.pixelRatio == 1.0 ? screen.desktopScaleFactor : qRound(screen.pixelRatio * 100)}});
+    for (const auto &screen : screens) input.append(QJsonObject{{"name", screen.name}, {"x", screen.geometry.x()}, {"y", screen.geometry.y()}, {"width", screen.geometry.width()}, {"height", screen.geometry.height()}, {"physicalWidth", screen.physicalSize.width()}, {"physicalHeight", screen.physicalSize.height()}, {"orientation", screen.orientation}, {"primary", screen.primary}, {"scale", screen.pixelRatio}, {"refreshRate", screen.refreshRate}, {"desktopScaleFactor", screen.pixelRatio == 1.0 ? screen.desktopScaleFactor : qRound(screen.pixelRatio * 100)}});
     const auto encoded = QJsonDocument(input).toJson(QJsonDocument::Compact);
     return fromValue(rustObject(fnrdp_monitors(encoded.constData())));
 }
@@ -46,7 +46,7 @@ MonitorLayout MonitorLayout::fromValue(const QVariantMap &value) {
     result.bounds = QRect(bounds.value("x").toInt(), bounds.value("y").toInt(), bounds.value("width").toInt(), bounds.value("height").toInt());
     for (const auto &item : value.value("monitors").toList()) {
         const auto m = item.toMap();
-        result.monitors.append({m.value("name").toString(), QRect(m.value("x").toInt(), m.value("y").toInt(), m.value("width").toInt(), m.value("height").toInt()), QSizeF(m.value("physicalWidth").toDouble(), m.value("physicalHeight").toDouble()), m.value("orientation").toInt(), m.value("primary").toBool(), 1.0, m.value("desktopScaleFactor").toInt()});
+        result.monitors.append({m.value("name").toString(), QRect(m.value("x").toInt(), m.value("y").toInt(), m.value("width").toInt(), m.value("height").toInt()), QSizeF(m.value("physicalWidth").toDouble(), m.value("physicalHeight").toDouble()), m.value("orientation").toInt(), m.value("primary").toBool(), 1.0, m.value("desktopScaleFactor").toInt(), m.value("refreshRate",60.0).toDouble()});
     }
     return result;
 }
@@ -56,7 +56,7 @@ QRect MonitorLayout::viewport(int index) const {
 }
 QVariantMap MonitorLayout::json() const {
     QVariantList values;
-    for(const auto &m:monitors)values.append(QVariantMap{{"name",m.name},{"x",m.geometry.x()},{"y",m.geometry.y()},{"width",m.geometry.width()},{"height",m.geometry.height()},{"physicalWidth",m.physicalSize.width()},{"physicalHeight",m.physicalSize.height()},{"orientation",m.orientation},{"primary",m.primary},{"desktopScaleFactor",m.desktopScaleFactor}});
+    for(const auto &m:monitors)values.append(QVariantMap{{"name",m.name},{"x",m.geometry.x()},{"y",m.geometry.y()},{"width",m.geometry.width()},{"height",m.geometry.height()},{"physicalWidth",m.physicalSize.width()},{"physicalHeight",m.physicalSize.height()},{"orientation",m.orientation},{"primary",m.primary},{"desktopScaleFactor",m.desktopScaleFactor},{"refreshRate",m.refreshRate}});
     return {{"monitors",values},{"bounds",QVariantMap{{"x",bounds.x()},{"y",bounds.y()},{"width",bounds.width()},{"height",bounds.height()}}}};
 }
 

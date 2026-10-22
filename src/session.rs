@@ -128,11 +128,17 @@ pub struct Input {
     pub data: Vec<u8>,
 }
 #[derive(Default)]
+struct Inputs {
+    queue: VecDeque<Input>,
+    buttons: u32,
+}
+#[derive(Default)]
 pub struct Frame {
     pub width: i32,
     pub height: i32,
     pub stride: i32,
     pub pixels: Vec<u8>,
+    pub images: Vec<crate::presentation::Image>,
 }
 #[repr(C)]
 pub struct Callbacks {
@@ -154,6 +160,12 @@ pub struct NativeError {
     pub compatibility_retry: bool,
     pub message: *const c_char,
     pub name: *const c_char,
+}
+impl NativeError {
+    fn reconnectable(&self) -> bool {
+        // ERRINFO describes a deliberate server termination, including takeover.
+        self.code != 0 && self.code >> 16 != 1 && !self.authentication
+    }
 }
 struct Policy {
     clipboard: Clipboard,
@@ -242,7 +254,7 @@ pub struct Session {
     first_image: AtomicBool,
     resolution_restart: AtomicBool,
     recovery: Arc<Recovery>,
-    inputs: Mutex<VecDeque<Input>>,
+    inputs: Mutex<Inputs>,
     certificate: Mutex<Option<i32>>,
     certificate_wake: Condvar,
     policy: Mutex<Policy>,
@@ -268,7 +280,7 @@ impl Session {
                 options: Mutex::new(options),
                 ..Recovery::default()
             }),
-            inputs: Mutex::new(VecDeque::new()),
+            inputs: Mutex::new(Inputs::default()),
             certificate: Mutex::new(None),
             certificate_wake: Condvar::new(),
             policy: Mutex::new(Policy {
@@ -342,16 +354,42 @@ impl Session {
     }
     pub fn push(&self, input: Input) {
         let mut q = self.inputs.lock().unwrap();
+        if input.kind == 2 {
+            let flags = input.value["code"].int() as u32;
+            if flags == crate::rdp::abi::PTR_FLAGS_MOVE
+                && q.buttons == 0
+                && q.queue.back().is_some_and(|last| {
+                    last.kind == 2
+                        && last.value["code"].int() as u32 == crate::rdp::abi::PTR_FLAGS_MOVE
+                })
+            {
+                // Decoding may stall briefly. Hover needs the newest location,
+                // not a later burst of historical positions. Keep every drag
+                // sample, button, wheel and keyboard event in its original order.
+                *q.queue.back_mut().unwrap() = input;
+                return;
+            }
+            let buttons = if flags & crate::input::EXTENDED_MOUSE != 0 {
+                (flags & 3) << 16
+            } else {
+                flags & 0x7000
+            };
+            if flags & crate::rdp::abi::PTR_FLAGS_DOWN != 0 {
+                q.buttons |= buttons;
+            } else {
+                q.buttons &= !buttons;
+            }
+        }
         if input.kind == 4 {
-            q.retain(|v| v.kind != 4);
+            q.queue.retain(|v| v.kind != 4);
         }
         if input.kind == 3 || input.kind == 6 {
-            q.retain(|v| v.kind != 3 && v.kind != 6);
+            q.queue.retain(|v| v.kind != 3 && v.kind != 6);
         }
-        q.push_back(input);
+        q.queue.push_back(input);
     }
     pub fn pop(&self) -> Option<Input> {
-        self.inputs.lock().unwrap().pop_front()
+        self.inputs.lock().unwrap().queue.pop_front()
     }
     pub fn frame(&self, publish: bool) -> bool {
         if publish {
@@ -601,6 +639,7 @@ impl Session {
         let mut initial_negotiation = true;
         let mut image_retries = 0;
         let mut failure = String::new();
+        let mut sleep_inhibitor: Option<std::os::fd::OwnedFd> = None;
         'connection: loop {
             if self.stopped() {
                 break;
@@ -650,6 +689,13 @@ impl Session {
                 status("connecting", "Negotiating a compatible connection…".into());
             };
             if connected {
+                #[cfg(not(test))]
+                if sleep_inhibitor.is_none() {
+                    sleep_inhibitor = crate::wallet::inhibit_sleep(
+                        "com.flufflinux.FNRDP",
+                        "Connected to a remote desktop",
+                    );
+                }
                 let started = now();
                 let mut image_announced = false;
                 status("connecting", "Waiting for the remote desktop…".into());
@@ -711,7 +757,7 @@ impl Session {
                                 secret.0.push(0);
                                 password = Some(secret);
                                 image_retries = 0;
-                                self.inputs.lock().unwrap().clear();
+                                *self.inputs.lock().unwrap() = Inputs::default();
                                 status(
                                     "connecting",
                                     if manual_recovery {
@@ -722,12 +768,18 @@ impl Session {
                                     .into(),
                                 );
                                 (cb.cleanup)(owner);
+                                // Let the server finish detaching its old
+                                // desktop transport before a fresh logon.
+                                std::thread::sleep(Duration::from_secs(1));
                                 continue 'connection;
                             }
                             // A static desktop is healthy after its first image. Never
                             // interpret an absence of subsequent updates as a failure.
                             if !image_announced
-                                && now().duration_since(started) >= Duration::from_secs(5)
+                                // A cold host may still be creating and locking
+                                // its desktop. Do not tear down that first logon
+                                // before its image and reconnect grant can arrive.
+                                && now().duration_since(started) >= Duration::from_secs(15)
                             {
                                 if reconnect_enabled && image_retries < 2 && !self.stopped() {
                                     image_retries += 1;
@@ -746,7 +798,7 @@ impl Session {
                         }
                         2 if reconnect_enabled
                             && !self.stopped()
-                            && (cb.error)(owner).code != 0 =>
+                            && (cb.error)(owner).reconnectable() =>
                         {
                             status("connecting", "Connection interrupted. Reconnecting…".into());
                             if !(cb.reconnect)(owner) {
@@ -766,6 +818,7 @@ impl Session {
             }
             break;
         }
+        drop(sleep_inhibitor.take());
         drop(password);
         let error = (cb.error)(owner);
         if !self.stopped() && error.authentication {
@@ -803,6 +856,26 @@ impl Session {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn deliberate_server_endings_never_trigger_automatic_reconnect() {
+        for (code, authentication, expected) in [
+            (0, false, false),
+            (0x10005, false, false),
+            (0x1000c, false, false),
+            (0x2000d, false, true),
+            (0x20009, true, false),
+        ] {
+            let error = super::NativeError {
+                code,
+                protocol: 2,
+                authentication,
+                compatibility_retry: false,
+                message: std::ptr::null(),
+                name: std::ptr::null(),
+            };
+            assert_eq!(error.reconnectable(), expected, "error {code:#x}");
+        }
+    }
     #[test]
     fn disabled_clipboard_cancels_late_replies_and_can_enable_after_login() {
         let s = super::Session::new(super::J::obj([("clipboard", "0".into())]), vec![]);
@@ -932,6 +1005,88 @@ mod tests {
         assert!(s.pop().is_none());
     }
     #[test]
+    fn delayed_hover_keeps_latest_position_but_preserves_drag_and_click_order() {
+        for (press, release) in [
+            (0x9000, 0x1000),
+            (
+                crate::input::EXTENDED_MOUSE | 0x8001,
+                crate::input::EXTENDED_MOUSE | 1,
+            ),
+            (
+                crate::input::EXTENDED_MOUSE | 0x8002,
+                crate::input::EXTENDED_MOUSE | 2,
+            ),
+        ] {
+            let session = super::Session::new(super::J::Null, vec![]);
+            let send = |flags: u32, x: i64| {
+                session.push(super::Input {
+                    kind: 2,
+                    value: super::J::obj([("code", (flags as i64).into()), ("x", x.into())]),
+                    data: vec![],
+                })
+            };
+            for x in 0..1000 {
+                send(0x800, x);
+            }
+            send(press, 1000);
+            for x in 1001..1004 {
+                send(0x800, x);
+            }
+            send(release, 1004);
+            send(0x800, 1005);
+            send(0x800, 1006);
+            let mut positions = vec![];
+            while let Some(input) = session.pop() {
+                positions.push(input.value["x"].int());
+            }
+            assert_eq!(positions, [999, 1000, 1001, 1002, 1003, 1004, 1006]);
+        }
+    }
+    #[test]
+    fn captured_camera_counts_survive_backlog_and_button_transitions() {
+        let session = super::Session::new(super::J::Null, vec![]);
+        let mut expected = Vec::new();
+        // A busy decoder must not replace relative reports with a final
+        // position or let presses/releases change their signed counts.
+        for cycle in 0..100 {
+            for (flags, x, y) in [
+                (crate::input::RELATIVE_MOUSE | 0x0800, 3, -1),
+                (crate::input::RELATIVE_MOUSE | 0x9000, 0, 0),
+                (crate::input::RELATIVE_MOUSE | 0x0800, -32767, 32767),
+                (crate::input::RELATIVE_MOUSE | 0x1000, 0, 0),
+                (crate::input::RELATIVE_MOUSE | 0x0800, 32767, -32767),
+            ] {
+                session.push(super::Input {
+                    kind: 2,
+                    value: super::J::obj([
+                        ("code", (flags as i64).into()),
+                        ("x", x.into()),
+                        ("y", y.into()),
+                    ]),
+                    data: vec![],
+                });
+                expected.push((flags as i64, x, y));
+            }
+            // Also interleave a real keyboard transition.
+            session.push(super::Input {
+                kind: 0,
+                value: super::J::obj([("code", 1.into()), ("down", (cycle % 2 == 0).into())]),
+                data: vec![],
+            });
+        }
+        let mut actual = Vec::new();
+        let mut keys = 0;
+        while let Some(input) = session.pop() {
+            if input.kind == 2 {
+                actual.push((input.value["code"].int(), input.value["x"].int(), input.value["y"].int()));
+            } else { keys += 1; }
+        }
+        assert_eq!(actual, expected);
+        assert_eq!(keys, 100);
+        assert_eq!(actual.iter().map(|(_, x, _)| x).sum::<i64>(), 300);
+        assert_eq!(actual.iter().map(|(_, _, y)| y).sum::<i64>(), -100);
+    }
+    #[test]
     fn certificate_policies_prompt_reject_or_accept_temporarily_and_honor_cancellation() {
         for (policy, decision) in [
             ("0", Some(2)),
@@ -1055,8 +1210,10 @@ mod tests {
             ]),
             b"test".to_vec(),
         );
-        let mut n = Native::default();
-        n.session = &s;
+        let mut n = Native {
+            session: &s,
+            ..Native::default()
+        };
         s.run((&mut n as *mut Native).cast(), &cb);
         assert!(n.cleaned);
         assert!(!n.rejected);
@@ -1292,6 +1449,7 @@ mod tests {
         struct Native {
             session: *const Session,
             recover_on: usize,
+            first_frame_after: usize,
             cancel: bool,
             reject_retry: bool,
             resize: bool,
@@ -1369,7 +1527,9 @@ mod tests {
                 *s.recovery.pending_options.lock().unwrap() = Some(J::Object(options));
                 s.recovery.requested.store(true, Ordering::Release);
             }
-            if n.manual || n.resize || n.connects == n.recover_on {
+            if (n.manual || n.resize || n.connects == n.recover_on)
+                && n.steps >= n.first_frame_after
+            {
                 s.received_image();
             }
             // Keep an established, static desktop running well past the timeout.
@@ -1432,19 +1592,34 @@ mod tests {
             attempts,
             final_state,
             rejects,
+            first_frame_after,
         ) in [
-            (1, true, false, false, false, false, 1, "disconnected", 0),
-            (2, true, false, false, false, false, 2, "disconnected", 0),
-            (3, true, false, false, false, false, 3, "disconnected", 0),
-            (0, true, false, false, false, false, 3, "error", 0),
-            (0, false, false, false, false, false, 1, "error", 0),
-            (0, true, true, false, false, false, 1, "disconnected", 0),
-            (0, true, false, true, false, false, 2, "error", 1),
-            (1, true, false, false, true, false, 2, "disconnected", 0),
-            (1, false, false, false, true, false, 1, "disconnected", 0),
-            (1, true, false, false, false, true, 2, "disconnected", 0),
-            (1, false, false, false, false, true, 2, "disconnected", 0),
-            (1, true, false, true, false, true, 2, "error", 1),
+            (1, true, false, false, false, false, 1, "disconnected", 0, 0),
+            // The desktop arrives after the old five-second deadline. Keep
+            // its first connection alive instead of issuing another login.
+            (
+                1,
+                true,
+                false,
+                false,
+                false,
+                false,
+                1,
+                "disconnected",
+                0,
+                10,
+            ),
+            (2, true, false, false, false, false, 2, "disconnected", 0, 0),
+            (3, true, false, false, false, false, 3, "disconnected", 0, 0),
+            (0, true, false, false, false, false, 3, "error", 0, 0),
+            (0, false, false, false, false, false, 1, "error", 0, 0),
+            (0, true, true, false, false, false, 1, "disconnected", 0, 0),
+            (0, true, false, true, false, false, 2, "error", 1, 0),
+            (1, true, false, false, true, false, 2, "disconnected", 0, 0),
+            (1, false, false, false, true, false, 1, "disconnected", 0, 0),
+            (1, true, false, false, false, true, 2, "disconnected", 0, 0),
+            (1, false, false, false, false, true, 2, "disconnected", 0, 0),
+            (1, true, false, true, false, true, 2, "error", 1, 0),
         ] {
             let s = Session::new(
                 J::obj([
@@ -1457,6 +1632,7 @@ mod tests {
             let mut n = Native {
                 session: &s,
                 recover_on,
+                first_frame_after,
                 cancel,
                 reject_retry,
                 resize,

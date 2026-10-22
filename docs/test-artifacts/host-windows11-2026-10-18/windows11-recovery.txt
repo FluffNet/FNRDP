@@ -1,0 +1,27 @@
+OUTAGE_START
+2026-10-18T13:52:01+03:00
+Netid State Recv-Q Send-Q Local Address:Port  Peer Address:Port
+udp   ESTAB 0      0       192.168.0.93:48415 192.168.0.30:ms-wbt-server
+tcp   ESTAB 0      0       192.168.0.93:33940 192.168.0.30:ms-wbt-server
+TCP_AVAILABLE
+2026-10-18T13:52:06+03:00
+TCP_PENDING_UDP
+2026-10-18T13:52:16+03:00
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0       192.168.0.93:47836 192.168.0.30:3389 users:(("fnrdp",pid=3910372,fd=41))
+table inet fnrdp_win11_recovery {
+	chain tcpout {
+		type filter hook output priority -20; policy accept;
+	}
+
+	chain udpout {
+		type filter hook output priority -20; policy accept;
+		ip daddr 192.168.0.30 udp dport 3389 counter packets 2 bytes 2320 drop
+	}
+}
+UDP_AVAILABLE
+2026-10-18T13:52:23+03:00
+AFTER_HANDOVER
+2026-10-18T13:52:38+03:00
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0       192.168.0.93:47836 192.168.0.30:3389 users:(("fnrdp",pid=3910372,fd=41))

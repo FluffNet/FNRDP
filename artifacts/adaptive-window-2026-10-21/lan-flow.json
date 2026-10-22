@@ -1,0 +1,105 @@
+{
+  "state": "connected",
+  "ping": 1,
+  "graphics": {
+    "captureOutputs": [
+      {
+        "sourceFps": 2.203289711156805,
+        "sourceFrames": 319,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "captureRate": 60,
+    "codec": "H.264 AVC444v2 (independent streams)",
+    "decodeMs": 4.862553927784227,
+    "decodedFrames": 209,
+    "decoder": "FFmpeg H.264 (CPU)",
+    "decoderFallback": "",
+    "decoderQueueMs": 0.053872,
+    "deliveredOutputs": [
+      {
+        "frameIntervals": {
+          "maxMs": 1033.756334,
+          "p50Ms": 217.110099,
+          "p95Ms": 979.585765,
+          "samples": 206
+        },
+        "gpuPresentation": false,
+        "height": 800,
+        "presentedFps": 2.811916371818723,
+        "presentedUpdates": 207,
+        "width": 1280,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "encodeMs": 6.80342504131477,
+    "encoder": "libx264",
+    "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+    "frameFlow": {
+      "ackMs": 11.33582,
+      "adaptive": true,
+      "baseAckMs": 7.783202,
+      "clientQueueMs": 0.046,
+      "inFlight": 0,
+      "inFlightBytes": 0,
+      "maxWindow": 32,
+      "transitJitterMs": 2.394189581853125,
+      "window": 2
+    },
+    "gpuConversion": false,
+    "graphicsLimited": false,
+    "hardwareDecoding": false,
+    "hardwareEncoding": false,
+    "monitors": [
+      {
+        "maxRefreshRate": 60,
+        "name": "Virtual-FNRDP-1792563090854773776-1",
+        "refreshRate": 60
+      }
+    ],
+    "outputs": [
+      {
+        "decodedFps": 2.8113260947690133,
+        "decodedIntervals": {
+          "maxMs": 1033.682929,
+          "p50Ms": 320.07637,
+          "p95Ms": 979.825031,
+          "samples": 204
+        },
+        "decodedUpdates": 205,
+        "height": 800,
+        "presentedFps": 2.811916371818723,
+        "presentedIntervals": {
+          "maxMs": 1033.756334,
+          "p50Ms": 320.12746,
+          "p95Ms": 979.585765,
+          "samples": 204
+        },
+        "presentedUpdates": 205,
+        "width": 1280,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "presentationWaitMs": 0.04127938684720314,
+    "presentedFrames": 209,
+    "queuedBytes": 0,
+    "queuedUpdates": 0,
+    "refreshRate": 60,
+    "reported": true,
+    "surfaces": [
+      {
+        "encoder": "libx264",
+        "gpuCapture": false,
+        "gpuConversion": false,
+        "height": 800,
+        "id": 1,
+        "width": 1280,
+        "x": 0,
+        "y": 0
+      }
+    ]
+  }
+}

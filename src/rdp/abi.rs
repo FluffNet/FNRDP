@@ -1,6 +1,8 @@
 //! System-library ABI. Every used struct field is checked against installed headers.
 #![allow(non_snake_case, non_upper_case_globals, dead_code)]
 use std::ffi::{c_char, c_void};
+pub type HostFuseFiller =
+    unsafe extern "C" fn(*mut c_void, *const c_char, *const HostStat, i64, u32) -> i32;
 pub type VerifyChangedCertificate = unsafe extern "C" fn(
     *mut Instance,
     *const c_char,
@@ -14,12 +16,31 @@ pub type VerifyChangedCertificate = unsafe extern "C" fn(
     *const c_char,
     u32,
 ) -> u32;
+pub type MicrophoneInitialize = unsafe extern "C" fn(
+    *mut c_void,
+    *mut c_void,
+    *mut c_void,
+    *mut MicrophoneChannelDef,
+    i32,
+    u32,
+    unsafe extern "C" fn(*mut c_void, *mut c_void, u32, *mut c_void, u32),
+) -> u32;
 include!(concat!(env!("OUT_DIR"), "/rdp_abi.rs"));
 pub fn zero<T>() -> T {
     // All generated ABI fields are integers, nullable pointers, or optional callbacks.
     unsafe { std::mem::zeroed() }
 }
 unsafe extern "C" {
+    pub fn freerdp_get_disconnect_ultimatum(context: *const Context) -> i32;
+    pub fn rdp_update_lock(update: *mut Update);
+    pub fn rdp_update_unlock(update: *mut Update);
+    pub fn freerdp_set_last_error_ex(
+        context: *mut Context,
+        code: u32,
+        function: *const c_char,
+        file: *const c_char,
+        line: i32,
+    );
     pub fn free(p: *mut c_void);
     pub fn freerdp_client_context_new(entry: *mut Entry) -> *mut Context;
     pub fn freerdp_client_context_free(context: *mut Context);
@@ -43,7 +64,14 @@ unsafe extern "C" {
         instance: *mut Instance,
         check: Option<unsafe extern "C" fn(*mut Instance) -> i32>,
     ) -> i32;
+    pub fn client_common_retry_dialog(
+        instance: *mut Instance,
+        what: *const c_char,
+        current: usize,
+        userarg: *mut c_void,
+    ) -> isize;
     pub fn freerdp_get_last_error(context: *mut Context) -> u32;
+    pub fn freerdp_error_info(instance: *mut Instance) -> u32;
     pub fn freerdp_get_last_error_string(code: u32) -> *const c_char;
     pub fn freerdp_get_last_error_name(code: u32) -> *const c_char;
     pub fn freerdp_settings_set_bool(settings: *mut c_void, key: u32, value: i32) -> i32;
@@ -54,8 +82,10 @@ unsafe extern "C" {
         value: *const c_char,
     ) -> i32;
     pub fn freerdp_settings_set_uint32(settings: *mut c_void, key: u32, value: u32) -> i32;
+    pub fn freerdp_settings_set_uint16(settings: *mut c_void, key: u32, value: u16) -> i32;
     pub fn freerdp_settings_get_uint32(settings: *const c_void, key: u32) -> u32;
     pub fn freerdp_settings_get_string(settings: *const c_void, key: u32) -> *const c_char;
+    pub fn freerdp_settings_get_pointer(settings: *const c_void, key: u32) -> *const c_void;
     pub fn freerdp_settings_set_monitor_def_array_sorted(
         settings: *mut c_void,
         monitors: *const Monitor,
@@ -94,6 +124,18 @@ unsafe extern "C" {
         code: u16,
     ) -> i32;
     pub fn freerdp_input_send_mouse_event(input: *mut c_void, flags: u16, x: u16, y: u16) -> i32;
+    pub fn freerdp_input_send_rel_mouse_event(
+        input: *mut c_void,
+        flags: u16,
+        x: i16,
+        y: i16,
+    ) -> i32;
+    pub fn freerdp_input_send_extended_mouse_event(
+        input: *mut c_void,
+        flags: u16,
+        x: u16,
+        y: u16,
+    ) -> i32;
     pub fn GetVirtualKeyCodeFromKeycode(key: u32, kind: u32) -> u32;
     pub fn GetVirtualScanCodeFromVirtualKeyCode(key: u32, kind: u32) -> u32;
     pub fn WaitForMultipleObjects(

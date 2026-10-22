@@ -1,0 +1,16 @@
+
+running 1 test
+VA-API interactive encoding preset: 7
+Video encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+GPU color conversion: EGL/VA-API shared NV12 surfaces, one RGB upload
+VA-API interactive encoding preset: 7
+Video encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+GPU color conversion: EGL/VA-API shared NV12 surfaces, one RGB upload
+DECODE_COMPARE backend=FFmpeg H.264 (CPU) displays=2560x1440+1920x1080 mean_ms=47.629 p50_ms=46.023 p95_ms=53.512 process_cpu_ticks=462
+DECODE_COMPARE backend=VA-API + OpenGL (GPU) displays=2560x1440+1920x1080 mean_ms=23.851 p50_ms=24.632 p95_ms=24.940 process_cpu_ticks=55
+DECODE_QUALITY maximum_rgb_difference=0 mean_rgb_difference=0.000000
+DECODE_QUALITY maximum_rgb_difference=0 mean_rgb_difference=0.000000
+test host::graphics::encoder::tests::hardware_h264_cpu_gpu_decode_comparison ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 196 filtered out; finished in 4.88s
+

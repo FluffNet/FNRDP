@@ -1,0 +1,553 @@
+//! Isolated TLS sign-in screen. Rust receives passwords; QML only receives
+//! plaintext while the user explicitly reveals it. No desktop starts before PAM.
+use crate::{crypto::Secret, json::J, rdp::Image, storage};
+use std::{
+    ffi::{CStr, CString, c_char, c_void},
+    fs,
+    path::PathBuf,
+    process::{Child, Command, Stdio},
+    ptr,
+    time::{Duration, Instant},
+};
+#[repr(C)]
+struct Names {
+    rules: *const c_char,
+    model: *const c_char,
+    layout: *const c_char,
+    variant: *const c_char,
+    options: *const c_char,
+}
+#[link(name = "xkbcommon")]
+unsafe extern "C" {
+    fn xkb_context_new(flags: u32) -> *mut c_void;
+    fn xkb_context_unref(context: *mut c_void);
+    fn xkb_keymap_new_from_names(
+        context: *mut c_void,
+        names: *const Names,
+        flags: u32,
+    ) -> *mut c_void;
+    fn xkb_keymap_unref(keymap: *mut c_void);
+    fn xkb_state_new(keymap: *mut c_void) -> *mut c_void;
+    fn xkb_state_unref(state: *mut c_void);
+    fn xkb_state_update_key(state: *mut c_void, key: u32, direction: u32) -> u32;
+    fn xkb_keymap_mod_get_index(keymap: *mut c_void, name: *const c_char) -> u32;
+    fn xkb_state_serialize_mods(state: *mut c_void, components: u32) -> u32;
+    fn xkb_state_update_mask(
+        state: *mut c_void,
+        depressed: u32,
+        latched: u32,
+        locked: u32,
+        layout_depressed: u32,
+        layout_latched: u32,
+        layout_locked: u32,
+    ) -> u32;
+    fn xkb_state_key_get_utf8(
+        state: *mut c_void,
+        key: u32,
+        buffer: *mut c_char,
+        size: usize,
+    ) -> i32;
+}
+struct Keyboard {
+    state: *mut c_void,
+    caps: u32,
+    num: u32,
+}
+impl Keyboard {
+    fn new(layout: &str) -> Result<Self, String> {
+        unsafe {
+            let layout = CString::new(layout).unwrap();
+            let context = xkb_context_new(0);
+            if context.is_null() {
+                return Err("Cannot initialize sign-in keyboard".into());
+            }
+            let names = Names {
+                rules: ptr::null(),
+                model: ptr::null(),
+                layout: layout.as_ptr(),
+                variant: ptr::null(),
+                options: ptr::null(),
+            };
+            let keymap = xkb_keymap_new_from_names(context, &names, 0);
+            xkb_context_unref(context);
+            if keymap.is_null() {
+                return Err("Cannot initialize sign-in keyboard layout".into());
+            }
+            let state = xkb_state_new(keymap);
+            let modifier = |name: &CStr| {
+                1u32.checked_shl(xkb_keymap_mod_get_index(keymap, name.as_ptr()))
+                    .unwrap_or(0)
+            };
+            let (caps, num) = (modifier(c"Lock"), modifier(c"Mod2"));
+            xkb_keymap_unref(keymap);
+            if state.is_null() {
+                return Err("Cannot initialize sign-in keyboard state".into());
+            }
+            Ok(Self { state, caps, num })
+        }
+    }
+    fn synchronize(&mut self, flags: u32) {
+        unsafe {
+            let locked = (xkb_state_serialize_mods(self.state, 4) & !(self.caps | self.num))
+                | if flags & 4 != 0 { self.caps } else { 0 }
+                | if flags & 2 != 0 { self.num } else { 0 };
+            xkb_state_update_mask(
+                self.state,
+                xkb_state_serialize_mods(self.state, 1),
+                xkb_state_serialize_mods(self.state, 2),
+                locked,
+                0,
+                0,
+                0,
+            );
+        }
+    }
+    fn key(&mut self, code: u32, down: bool) -> String {
+        unsafe {
+            xkb_state_update_key(self.state, code + 8, u32::from(down));
+            if !down {
+                return String::new();
+            }
+            let mut text = [0u8; 128];
+            let n =
+                xkb_state_key_get_utf8(self.state, code + 8, text.as_mut_ptr().cast(), text.len());
+            if n > 0 && (n as usize) < text.len() {
+                String::from_utf8_lossy(&text[..n as usize]).into_owned()
+            } else {
+                String::new()
+            }
+        }
+    }
+}
+impl Drop for Keyboard {
+    fn drop(&mut self) {
+        unsafe {
+            xkb_state_unref(self.state);
+        }
+    }
+}
+pub struct Screen {
+    child: Child,
+    root: PathBuf,
+    user: String,
+    pub started: Instant,
+    keyboard: Keyboard,
+    secret: Secret,
+    unicode: super::input::Unicode,
+    seq: u64,
+    frame_seq: i64,
+    submitted: bool,
+    error: bool,
+    attempts: u32,
+    submit: Option<[i64; 4]>,
+    reveal_button: Option<[i64; 4]>,
+    revealed: bool,
+    pub width: u32,
+    pub height: u32,
+    region: J,
+}
+pub fn primary_region(monitors: &[crate::rdp::abi::Monitor], width: u32, height: u32) -> J {
+    let left = monitors.iter().map(|m| m.x).min().unwrap_or(0);
+    let top = monitors.iter().map(|m| m.y).min().unwrap_or(0);
+    let primary = monitors
+        .iter()
+        .find(|m| m.is_primary != 0)
+        .or_else(|| monitors.first());
+    let (x, y, w, h, scale) = primary
+        .and_then(|m| {
+            let x = i64::from(m.x) - i64::from(left);
+            let y = i64::from(m.y) - i64::from(top);
+            (m.width > 0
+                && m.height > 0
+                && x >= 0
+                && y >= 0
+                && x + i64::from(m.width) <= i64::from(width)
+                && y + i64::from(m.height) <= i64::from(height))
+            .then_some((
+                x,
+                y,
+                m.width as u32,
+                m.height as u32,
+                if (100..=500).contains(&m.attributes.desktopScaleFactor) {
+                    f64::from(m.attributes.desktopScaleFactor) / 100.0
+                } else {
+                    1.0
+                },
+            ))
+        })
+        .unwrap_or((0, 0, width, height, 1.0));
+    J::obj([
+        ("x", x.into()),
+        ("y", y.into()),
+        ("width", (w as i64).into()),
+        ("height", (h as i64).into()),
+        ("scale", J::Number(scale)),
+    ])
+}
+fn layout(id: u32) -> (&'static str, &'static str) {
+    match id & 0xffff {
+        0x0809 => ("gb", "English (UK)"),
+        0x0407 => ("de", "German"),
+        0x040c => ("fr", "French"),
+        0x040a | 0x0c0a => ("es", "Spanish"),
+        0x0410 => ("it", "Italian"),
+        0x0419 => ("ru", "Russian"),
+        0x040d => ("il", "Hebrew"),
+        0x0416 => ("br", "Portuguese (Brazil)"),
+        0x0816 => ("pt", "Portuguese"),
+        0x0415 => ("pl", "Polish"),
+        _ => ("us", "English (US)"),
+    }
+}
+impl Screen {
+    pub fn new(
+        user: &str,
+        width: u32,
+        height: u32,
+        keyboard_layout: u32,
+        region: J,
+    ) -> Result<Self, String> {
+        let runtime =
+            std::env::var("FNRDP_HOST_RUNTIME").map_err(|_| "Missing private host runtime")?;
+        let root = PathBuf::from(runtime).join(format!(
+            "signin-{}",
+            crate::crypto::hex(&crate::crypto::random::<8>()?)
+        ));
+        fs::create_dir(&root).map_err(|e| e.to_string())?;
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&root, fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
+        // KDE's control style writes application settings even when rendering
+        // offscreen. Keep those writes in this private, disposable runtime;
+        // the host deliberately mounts the user's home read-only.
+        let config = root.join("config");
+        fs::create_dir(&config).map_err(|e| e.to_string())?;
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o700))
+            .map_err(|e| e.to_string())?;
+        let user_config = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")));
+        if let Some(source) = user_config {
+            if let Ok(theme) = storage::read(&source.join("kdeglobals"), 1024 * 1024) {
+                storage::atomic_write(&config.join("kdeglobals"), &theme, true)?;
+            }
+        }
+        let (keyboard_layout, keyboard_name) = layout(keyboard_layout);
+        let child = Command::new(
+            std::env::var_os("FNRDP_LOGIN_APP").unwrap_or_else(|| "/usr/bin/fnrdp".into()),
+        )
+        .args([
+            "--host-login-ui",
+            root.to_str().ok_or("Invalid runtime")?,
+            &width.to_string(),
+            &height.to_string(),
+        ])
+        .env("QT_QPA_PLATFORM", "offscreen")
+        .env("QT_QUICK_BACKEND", "software")
+        .env("QT_SCALE_FACTOR", "1")
+        .env("XDG_CONFIG_HOME", &config)
+        .env("FNRDP_LOGIN_KEYBOARD", keyboard_name)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+        let mut screen = Self {
+            child,
+            root,
+            user: user.into(),
+            started: Instant::now(),
+            keyboard: Keyboard::new(keyboard_layout)?,
+            secret: Secret(Vec::with_capacity(4096)),
+            unicode: Default::default(),
+            seq: 0,
+            frame_seq: -1,
+            submitted: false,
+            error: false,
+            attempts: 0,
+            submit: None,
+            reveal_button: None,
+            revealed: false,
+            width,
+            height,
+            region,
+        };
+        screen.publish()?;
+        Ok(screen)
+    }
+    fn publish(&mut self) -> Result<(), String> {
+        self.seq += 1;
+        let length = std::str::from_utf8(&self.secret.0)
+            .map(|s| s.chars().count())
+            .unwrap_or(0);
+        let mut value = J::obj([
+            ("seq", (self.seq as i64).into()),
+            ("user", self.user.clone().into()),
+            ("length", (length as i64).into()),
+            ("revealed", self.revealed.into()),
+            (
+                "password",
+                if self.revealed {
+                    std::str::from_utf8(&self.secret.0).unwrap_or("")
+                } else {
+                    ""
+                }
+                .into(),
+            ),
+            ("error", self.error.into()),
+            ("region", self.region.clone()),
+        ]);
+        let encoded = Secret(value.encode().into_bytes());
+        if let J::Object(fields) = &mut value {
+            if let Some(J::String(text)) = fields.get_mut("password") {
+                // The explicit preview also lives briefly in the private RAM
+                // runtime file. Erase temporary Rust serialization buffers.
+                unsafe {
+                    crate::crypto::erase(text.as_bytes_mut());
+                }
+            }
+        }
+        storage::atomic_write(&self.root.join("state.json"), &encoded.0, true)
+    }
+    fn text(&mut self, text: &str) {
+        if !text.chars().any(char::is_control) && self.secret.0.len() + text.len() <= 4096 {
+            self.secret.0.extend_from_slice(text.as_bytes());
+            let _ = self.publish();
+        }
+    }
+    pub fn key(&mut self, flags: u16, scan: u8) {
+        let Some(code) = super::input::scan_code(scan, flags) else {
+            return;
+        };
+        let down = flags & 0x8000 == 0;
+        let text = self.keyboard.key(code, down);
+        if !down {
+            return;
+        }
+        match code {
+            28 | 96 => self.submitted = !self.secret.0.is_empty(),
+            14 => {
+                if let Ok(value) = std::str::from_utf8(&self.secret.0) {
+                    if let Some((at, _)) = value.char_indices().next_back() {
+                        crate::crypto::erase(&mut self.secret.0[at..]);
+                        self.secret.0.truncate(at);
+                    }
+                }
+                let _ = self.publish();
+            }
+            1 => {
+                self.revealed = false;
+                crate::crypto::erase(&mut self.secret.0);
+                self.secret.0.clear();
+                let _ = self.publish();
+            }
+            _ => self.text(&text),
+        }
+    }
+    pub fn unicode(&mut self, flags: u16, unit: u16) {
+        if let Some(code) = self.unicode.decode(unit, flags & 0x8000 == 0) {
+            if flags & 0x8000 == 0 {
+                if let Some(c) = char::from_u32(code) {
+                    self.text(&c.to_string());
+                }
+            }
+        }
+    }
+    pub fn synchronize(&mut self, flags: u32) {
+        self.keyboard.synchronize(flags);
+    }
+    pub fn click(&mut self, flags: u16, x: u16, y: u16) {
+        if flags & 0x9000 == 0x9000 && contains(self.reveal_button, x, y) {
+            self.revealed = !self.revealed;
+            let _ = self.publish();
+            return;
+        }
+        if flags & 0x9000 == 0x9000 && contains(self.submit, x, y) {
+            self.submitted = !self.secret.0.is_empty();
+        }
+    }
+    pub fn submission(&mut self) -> Option<Secret> {
+        if !self.submitted {
+            return None;
+        }
+        self.submitted = false;
+        self.revealed = false;
+        self.attempts += 1;
+        let secret = std::mem::replace(&mut self.secret, Secret(Vec::with_capacity(4096)));
+        let _ = self.publish();
+        Some(secret)
+    }
+    pub fn rejected(&mut self) {
+        self.error = true;
+        self.revealed = false;
+        let _ = self.publish();
+    }
+    pub fn alive(&mut self) -> bool {
+        self.started.elapsed() < Duration::from_secs(180)
+            && self.attempts < 5
+            && self.child.try_wait().is_ok_and(|s| s.is_none())
+    }
+    pub fn frame(&mut self) -> Option<(u32, u32, Vec<u8>)> {
+        let bytes = storage::read(&self.root.join("frame.json"), 1024).ok()?;
+        let value = J::parse(&bytes).ok()?;
+        let seq = value["seq"].int();
+        if seq == self.frame_seq {
+            return None;
+        }
+        let bytes = storage::read(&self.root.join("frame.png"), 64 * 1024 * 1024).ok()?;
+        let image = Image::decode(&bytes, 1);
+        if (image.width, image.height) != (self.width as i32, self.height as i32) {
+            return None;
+        }
+        let bounds = |button: &J| {
+            let bounds = [
+                button["x"].int(),
+                button["y"].int(),
+                button["width"].int(),
+                button["height"].int(),
+            ];
+            (bounds[0] >= 0
+                && bounds[1] >= 0
+                && bounds[2] > 0
+                && bounds[3] > 0
+                && bounds[2] <= i64::from(self.width)
+                && bounds[3] <= i64::from(self.height)
+                && bounds[0] <= i64::from(self.width) - bounds[2]
+                && bounds[1] <= i64::from(self.height) - bounds[3])
+                .then_some(bounds)
+        };
+        self.submit = bounds(&value["submit"]);
+        self.reveal_button = bounds(&value["reveal"]);
+        self.frame_seq = seq;
+        Some((self.width, self.height, image.pixels))
+    }
+}
+fn contains(bounds: Option<[i64; 4]>, x: u16, y: u16) -> bool {
+    bounds.is_some_and(|[left, top, width, height]| {
+        (left..left + width).contains(&i64::from(x)) && (top..top + height).contains(&i64::from(y))
+    })
+}
+impl Drop for Screen {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn sign_in_uses_primary_monitor_with_negative_origin_and_portrait_layout() {
+        let mut monitors: [crate::rdp::abi::Monitor; 2] = crate::rdp::abi::zero();
+        monitors[0].x = -1920;
+        monitors[0].width = 1920;
+        monitors[0].height = 1080;
+        monitors[1].width = 1440;
+        monitors[1].height = 2560;
+        monitors[1].is_primary = 1;
+        monitors[1].attributes.desktopScaleFactor = 125;
+        let region = primary_region(&monitors, 3360, 2560);
+        assert_eq!(region["x"].int(), 1920);
+        assert_eq!(region["width"].int(), 1440);
+        assert_eq!(region["height"].int(), 2560);
+        assert_eq!(region["scale"].num(), 1.25);
+        monitors[1].width = i32::MAX;
+        assert_eq!(primary_region(&monitors, 3360, 2560)["width"].int(), 3360);
+    }
+    #[test]
+    fn password_keyboard_respects_shift_release_and_french_layout() {
+        let mut us = Keyboard::new("us").unwrap();
+        assert_eq!(us.key(30, true), "a");
+        assert_eq!(us.key(30, false), "");
+        us.key(42, true);
+        assert_eq!(us.key(2, true), "!");
+        us.key(2, false);
+        us.key(42, false);
+        assert_eq!(us.key(2, true), "1");
+        let mut fr = Keyboard::new(layout(0x040c).0).unwrap();
+        assert_eq!(fr.key(16, true), "a");
+    }
+    #[test]
+    fn sign_in_honors_client_numlock_and_capslock() {
+        for layout in ["us", "il"] {
+            let mut keyboard = Keyboard::new(layout).unwrap();
+            keyboard.synchronize(2);
+            let mut digits = String::new();
+            for code in [71, 82, 72, 73, 80] {
+                digits.push_str(&keyboard.key(code, true));
+                keyboard.key(code, false);
+            }
+            assert_eq!(digits, "70892");
+            keyboard.synchronize(0);
+            assert_ne!(keyboard.key(82, true), "0");
+        }
+        let mut keyboard = Keyboard::new("us").unwrap();
+        keyboard.synchronize(4);
+        assert_eq!(keyboard.key(30, true), "A");
+        keyboard.key(30, false);
+        keyboard.synchronize(0);
+        assert_eq!(keyboard.key(30, true), "a");
+    }
+
+    #[test]
+    #[ignore = "Requires FNRDP_LOGIN_APP and a private FNRDP_HOST_RUNTIME for the real offscreen Qt screen"]
+    fn real_sign_in_eye_hides_on_submit_rejection_and_escape() {
+        fn wait(screen: &mut Screen) {
+            let started = Instant::now();
+            loop {
+                if screen.frame().is_some()
+                    && screen.frame_seq == screen.seq as i64
+                    && screen.reveal_button.is_some()
+                {
+                    break;
+                }
+                assert!(
+                    started.elapsed() < Duration::from_secs(12),
+                    "Sign-in render timed out"
+                );
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+        fn read(screen: &Screen) -> J {
+            J::parse(&storage::read(&screen.root.join("state.json"), 16384).unwrap()).unwrap()
+        }
+        fn toggle(screen: &mut Screen) {
+            let [x, y, w, h] = screen.reveal_button.unwrap();
+            screen.click(0x9000, (x + w / 2) as u16, (y + h / 2) as u16);
+        }
+        let mut screen = Screen::new(
+            "test account",
+            1280,
+            720,
+            0x0409,
+            primary_region(&[], 1280, 720),
+        )
+        .unwrap();
+        wait(&mut screen);
+        screen.text("preview-test");
+        assert_eq!(read(&screen)["password"].str(), "");
+        toggle(&mut screen);
+        assert_eq!(read(&screen)["password"].str(), "preview-test");
+        wait(&mut screen);
+        toggle(&mut screen);
+        assert_eq!(read(&screen)["password"].str(), "");
+        wait(&mut screen);
+        if let Some(photo) = std::env::var_os("FNRDP_LOGIN_TEST_PHOTO") {
+            fs::copy(screen.root.join("frame.png"), photo).unwrap();
+        }
+        toggle(&mut screen);
+        screen.key(0, 0x1c);
+        let secret = screen.submission().unwrap();
+        assert_eq!(&secret.0, b"preview-test");
+        assert!(!read(&screen)["revealed"].bool());
+        assert_eq!(read(&screen)["password"].str(), "");
+        screen.rejected();
+        assert!(read(&screen)["error"].bool());
+        screen.text("another-test");
+        toggle(&mut screen);
+        screen.key(0, 1);
+        assert_eq!(read(&screen)["length"].int(), 0);
+        assert!(!read(&screen)["revealed"].bool());
+        assert_eq!(read(&screen)["password"].str(), "");
+    }
+}

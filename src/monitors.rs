@@ -325,6 +325,15 @@ pub fn layout(input: &J) -> Result<J, String> {
             return Err("The display arrangement contains overlapping monitors.".into());
         }
         let mut m = r.json().map();
+        let rate = if screen.has("refreshRate") {
+            screen["refreshRate"].num()
+        } else {
+            60.0
+        };
+        if !rate.is_finite() || !(24.0..=1000.0).contains(&rate) {
+            return Err("Invalid display refresh rate.".into());
+        }
+        m.insert("refreshRate".into(), rate.into());
         m.insert("name".into(), screen["name"].clone());
         m.insert(
             "desktopScaleFactor".into(),
@@ -417,6 +426,17 @@ pub fn coordinate(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preserves_each_clients_refresh_limit_through_repeated_layout_validation() {
+        let mut primary = screen(0, 0, 2560, 1440, true).map();
+        primary.insert("refreshRate".into(), 169.83.into());
+        let mut secondary = screen(2560, 0, 1920, 1080, false).map();
+        secondary.insert("refreshRate".into(), 60.0.into());
+        let first = layout(&J::Array(vec![J::Object(primary), J::Object(secondary)])).unwrap();
+        let second = layout(&first["monitors"]).unwrap();
+        assert_eq!(second["monitors"].arr()[0]["refreshRate"].num(), 169.83);
+        assert_eq!(second["monitors"].arr()[1]["refreshRate"].num(), 60.0);
+    }
     #[test]
     fn wayland_output_transform_overrides_ambiguous_qt_orientation() {
         assert_eq!(orientation(2, 0, true), 90);

@@ -1,0 +1,49 @@
+{
+  "version": "2026.10-3",
+  "host": "192.168.0.24",
+  "host_plasma": "6.8.0",
+  "host_cpus": 2,
+  "host_compositor_renderer": "llvmpipe",
+  "hardware_encoding": false,
+  "mac_client": "Windows App 11.3.7 (3040), macOS 26.5.2",
+  "native_client": "shy-pc, two physical outputs",
+  "native_framebuffer": {"width":4480,"height":1440},
+  "native_graphics": "AVC444v2, certificate-bound encrypted reliable UDP",
+  "stationary_pointer_test": {
+    "remote_shakecursor_deliberately_enabled": true,
+    "dual_animation_cycles": 2,
+    "animation_duration_seconds_each": 20,
+    "reference": "independent compositor screenshots via Spectacle",
+    "comparison": "FFmpeg SSIM on settled frames, excluding client connection bar",
+    "ssim_dual_primary": 0.997787,
+    "ssim_dual_secondary": 0.997308,
+    "ssim_unchanged_region_during_animation": 0.998065,
+    "ssim_single_primary": 0.997800,
+    "scope": "No stale black blocks in inspected samples; lossy comparison, not exhaustive or pixel-identical proof"
+  },
+  "panel_transitions": {
+    "two_to_one_to_two_cycles": 2,
+    "plasmashell_pid_stayed": 101514,
+    "no_new_coredumps_since_local": "2026-10-18 22:04:00",
+    "panel_height_logical_pixels": 44,
+    "actual_portrait_hardware_test": false
+  },
+  "final_effect_policy": {
+    "remote_effect_disabled": true,
+    "local_client_effect_preserved": true,
+    "disconnect_restoration_verified": true
+  },
+  "audio_labels": {
+    "playback": "Remote Desktop",
+    "microphone": "Remote Desktop Microphone",
+    "quoted_properties_live_test": true,
+    "installed_host_live_playback_label_verified": true
+  },
+  "remaining": [
+    "Native full host-worker replacement can return to the TLS password gate",
+    "Hardware encoding and zero-copy capture remain unfinished",
+    "Guest still exposes two CPUs; four-CPU comparison pending",
+    "Physical LAN router reboot and bus/WAN testing not repeated",
+    "General fullscreen application geometry recovery needs further coverage"
+  ]
+}

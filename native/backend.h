@@ -8,6 +8,7 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
+struct RustImageRef;
 
 class Backend final : public QObject {
     Q_OBJECT
@@ -46,7 +47,9 @@ class Backend final : public QObject {
     bool reconnectRequired() const { return m_reconnectRequired; }
     bool fileClipboardAvailable() const { return m_fileClipboardAvailable; }
     bool dropFiles(QList<QUrl> files, int x, int y);
-    QImage frame() const { return m_frame; }
+    QImage frame(QRect region={}, quint64 *revision=nullptr, void **lease=nullptr) const;
+    RustImageRef nativeFrame(QRect region,quint64 revision) const;
+    QCursor remoteCursor() const { return m_cursor; }
     Q_INVOKABLE void setSharedFolder(QUrl folder);
     Q_INVOKABLE void setOption(QString key, QVariant value);
     Q_INVOKABLE bool validate(bool requireUsername = true);
@@ -73,8 +76,8 @@ class Backend final : public QObject {
     Q_INVOKABLE void setMultiMonitorActive(bool active);
     Q_INVOKABLE void setMonitorScreens(QVariantList screens);
     Q_INVOKABLE void pasteText(QString text);
-    void key(quint32 code, bool down, bool repeat = false);
-    void mouse(quint16 flags, int x, int y);
+    Q_INVOKABLE void key(quint32 code, bool down, bool repeat = false);
+    Q_INVOKABLE void mouse(quint32 flags, int x, int y);
   signals:
     void configChanged();
     void preferencesChanged();
@@ -113,7 +116,8 @@ class Backend final : public QObject {
     QVariantMap m_certificate;
     Session *m_session = nullptr;
     QThread *m_preflight = nullptr;
-    QImage m_frame;
+    void *m_frame=nullptr;
+    QCursor m_cursor;
     int m_remoteWidth = 0, m_remoteHeight = 0;
     QVariantMap m_networkQuality{
         {"level", 0}, {"latencyMs", -1}, {"bandwidthKbps", -1}, {"measuredByRdp", false}};

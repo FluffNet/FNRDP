@@ -1,0 +1,21 @@
+
+running 1 test
+Encrypted UDP hooks ready (client)
+[17:16:03:501] [1086226:00109313] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] Certificate not checked, /cert:ignore in use.
+[17:16:03:501] [1086226:00109313] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] This prevents MITM attacks from being detected!
+[17:16:03:501] [1086226:00109313] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] Avoid using this unless in a secure LAN (=no internet) environment
+RDP server offered reliable UDP
+UDP availability attempt 1/3
+Encrypted RDP UDP tunnel verified against the TCP certificate
+READY: start GraphicsMotion.qml on shy's remote desktop
+MOTION mode=AVC444 decoded_fps=55.26 inter_frame_p95_ms=24.48
+NATIVE_PRESENTED_FPS=56.92 SECONDARY_MOTION_FPS=27.20
+MEASURE mode=AVC444 decoded_fps=55.26 inter_frame_p95_ms=24.48 key_to_decoded_pixel_ms=[112.561221, 106.703765, 93.005872, 99.96588100000001, 100.529852, 101.143884]
+UDP_GRAPHICS_ACTIVE=true
+IDLE mode=AVC444 key_to_decoded_pixel_ms=[54.895092999999996, 49.115908, 48.212669999999996, 69.389742]
+SECONDARY_MONITOR_INPUT=true
+RDP UDP tunnel ended: sent 17296 channel bytes, received 52382134, 0 retransmitted datagrams
+test host::graphics_tests::live_graphics_motion_and_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 198 filtered out; finished in 22.43s
+

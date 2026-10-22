@@ -132,6 +132,8 @@ Item {
         if (launch.smoke) {
             rdp.setOption("computer", launch.host);
             rdp.setOption("username", launch.user);
+            if (has("--share-folder"))
+                rdp.setOption("shareFolder", arg("--share-folder"));
             if (!has("--keep-open"))
                 after((has("--exercise-files") || has("--exercise-files-large")) ? 190000 : 120000, function () {
                     done(4);
@@ -669,15 +671,31 @@ Item {
             const about = find("aboutButton"), position = about.mapToGlobal(about.width / 2, about.height / 2);
             const surface = find("remoteSurface"), viewport = surface.viewport;
             return { clipboard: qtBridge.clipboard, state: rdp.state,
+                connectionProgressVisible: window.connectionProgressVisible,
+                waitingDialog: {
+                    visible: find("connectionProgressDialog").visible,
+                    opened: find("connectionProgressDialog").opened,
+                    popupType: find("connectionProgressDialog").popupType,
+                    width: find("connectionProgressDialog").width,
+                    height: find("connectionProgressDialog").height
+                },
+                surfaceSize: { width: surface.width, height: surface.height, autoResize: surface.autoResize, managerFullscreen: displays.fullscreen },
                 capabilities: rdp.sessionCapabilities, width: window.width, height: window.height,
+                remoteResolutions: displays.remoteResolutions,
+                resolutionLabels: Array.from({length: find("quickResolutionSummary").count},
+                    (_, i) => find("quickResolutionSummary").itemAt(i).text),
                 authentication: window.authenticationMethod,
                 viewport: { x: viewport.x, y: viewport.y, width: viewport.width, height: viewport.height },
                 pixelRatio: displayPlatform.pixelRatio(window), hostScreens: displayPlatform.screens,
                 projections: displays.views.map(function (view) {
                     const crop = view.item.viewport;
-                    return { screen: view.name, x: crop.x, y: crop.y, width: crop.width, height: crop.height };
+                    return { screen: view.name, x: crop.x, y: crop.y, width: crop.width, height: crop.height,
+                        visibility: view.window.visibility, visible: view.window.visible, active: view.window.active,
+                        barVisible: view.item.barVisible, barPaintVisible: view.item.barPaintVisible,
+                        waitingTintVisible: view.window === window ? find("connectionProgressDialog").visible : view.window.waitingTintVisible };
                 }),
                 shortcuts: displays.shortcutStatus,
+                mouseCapture: displays.mouseCapture, graphics: window.graphicsStatus,
                 windowActive: window.active, remoteFocused: find("remoteSurface").activeFocus,
                 remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
                 fullscreen: window.visibility === Window.FullScreen,
@@ -706,7 +724,16 @@ Item {
                     case "option": rdp.setOption(command.key, command.value); break;
                     case "restore": window.showNormal(); after(300, function () { window.width = command.width; window.height = command.height; }); break;
                     case "resolution": result = rdp.setRemoteResolution(command.width, command.height); break;
+                    case "resize-current": rdp.resizeDesktop(window.width, window.height, displayPlatform.pixelRatio(window)); break;
+                    case "monitor-layout": rdp.setMonitorScreens(command.monitors); break;
                     case "fullscreen": displays.startFullscreen(); break;
+                    case "native-window-state": {
+                        const view = displays.views.find(v => v.name === command.screen);
+                        require(view !== undefined, "Requested client monitor is missing");
+                        if (command.minimized) view.window.showMinimized();
+                        else { view.window.showFullScreen(); view.window.requestActivate(); }
+                        break;
+                    }
                     case "disconnect": rdp.disconnectFromHost(); break;
                     case "confirmation": rdp.setDisconnectConfirmation(command.enabled); break;
                     case "maximize": window.showMaximized(); break;
@@ -721,9 +748,85 @@ Item {
                     case "mouse": qtBridge.mouse(window, command.kind, Qt.point(command.x, command.y), command.buttons || 0); break;
                     case "reconnect": window.reconnectWithSettings(); break;
                     case "key": key(command.qt, command.scan, command.modifiers || 0); break;
+                    case "raw-key": rdp.key(command.scan,command.down,false); break;
+                    case "relative-move": rdp.mouse(0x20800,command.x,command.y); break;
+                    case "remote-mouse": rdp.mouse(command.flags,command.x,command.y); break;
+                    case "remote-drag": {
+                        const started = Date.now();
+                        const duration = Math.max(1000, Math.min(60000, Number(command.duration || 15000)));
+                        let x = Number(command.x), y = Number(command.y);
+                        rdp.mouse(0x0800, x, y);
+                        rdp.mouse(0x9000, x, y);
+                        function move() {
+                            const elapsed = Date.now() - started;
+                            if (rdp.state !== "connected" || elapsed >= duration) {
+                                rdp.mouse(0x1000, x, y);
+                                return;
+                            }
+                            const phase = elapsed * 2 * Math.PI / 3000;
+                            x = Math.round(Number(command.x) + Number(command.dx || 300) * Math.sin(phase));
+                            y = Math.round(Number(command.y) + Number(command.dy || 100) * Math.sin(phase * 2));
+                            rdp.mouse(0x0800, x, y);
+                            after(8, move);
+                        }
+                        move();
+                        break;
+                    }
                     case "type": rdp.pasteText(command.text); break;
+                    case "command": check.command(command.text); break;
                     case "drop": result = qtBridge.drop(find("remoteSurface"), command.path); break;
                     case "capture": capture(command.name ? find(command.name) : window, command.path); break;
+                    case "save-framebuffer": io({op:"write",path:command.path,text:qtBridge.framebuffer(rdp)}); break;
+                    case "capture-monitors": {
+                        io({ op: "mkdir", path: command.path });
+                        result = displays.views.map(function(view) {
+                            const path = command.path + "/" + view.name.replace(/[^A-Za-z0-9_-]/g, "_") + ".png";
+                            capture(view.window, path);
+                            return { screen: view.name, path: path, width: view.window.width, height: view.window.height };
+                        });
+                        break;
+                    }
+                    case "monitor-mouse": {
+                        const view = displays.views.find(v => v.name === command.screen);
+                        require(view !== undefined, "Requested client monitor is missing");
+                        if (command.kind === 1) view.window.requestActivate();
+                        qtBridge.mouse(view.window, command.kind, Qt.point(command.x, command.y), command.buttons || 0);
+                        break;
+                    }
+                    case "monitor-size": {
+                        const view = displays.views.find(v => v.name === command.screen);
+                        require(view !== undefined, "Requested client monitor is missing");
+                        const geometry = displayPlatform.screenGeometry(view.name);
+                        // A locked compositor can defer the fullscreen configure.
+                        // Explicit buffer sizing keeps synthetic probes meaningful.
+                        view.window.width = geometry.width;
+                        view.window.height = geometry.height;
+                        break;
+                    }
+                    case "cursor-state": result = displays.views.map(v => ({screen: v.name, cursor: v.item.remoteSurface.cursorInfo()})); break;
+                    case "rebuild-monitor-views": {
+                        const before = displays.views.map(v => ({screen: v.name, cursor: v.item.remoteSurface.cursorInfo()}));
+                        displays.projectionKey = "";
+                        displays.rebuild();
+                        result = {before: before, after: displays.views.map(v => ({screen: v.name, cursor: v.item.remoteSurface.cursorInfo()}))};
+                        break;
+                    }
+                    case "monitor-control": {
+                        const view = displays.views.find(v => v.name === command.screen);
+                        require(view !== undefined, "Requested client monitor is missing");
+                        const item = qtBridge.find(view.window, command.name);
+                        require(item && item.visible && item.enabled, "Monitor control unavailable");
+                        const point = item.mapToItem(null, item.width / 2, item.height / 2);
+                        result = { x: point.x, y: point.y, sameWindow: item.Window.window === view.window };
+                        if (command.kind !== undefined) {
+                            if (command.kind === 1) view.window.requestActivate();
+                            qtBridge.mouse(view.window, command.kind, point, command.buttons || 0);
+                        }
+                        result.pressed = item.pressed;
+                        result.down = item.down;
+                        result.hovered = item.hovered;
+                        break;
+                    }
                     case "geometry": {
                         const dialog = find(command.name);
                         const candidate = dialog.contentItem.Window.window;
@@ -748,6 +851,7 @@ Item {
                     case "pixels": checkNativePixels(); result = true; break;
                     case "snapshot": break;
                     case "shortcuts": result = qtBridge.io({ op: "shortcut-forwarding", enabled: command.enabled }); break;
+                    case "mouse-capture": if (command.release) displays.releaseMouse(); else displays.captureMouse(); break;
                     case "quit": io({ op: "write", path: folder + "/response.json", text: JSON.stringify({ seq: command.seq, result: null, snapshot: snapshot() }) }); done(0); return;
                     default: throw new Error("Unknown test-agent action");
                     }
@@ -909,12 +1013,20 @@ Item {
                 require(plan.monitors.length === 1 ? view.item.viewport.width === 0 && view.item.viewport.height === 0
                     : view.item.viewport.x === m.x - plan.bounds.x && view.item.viewport.y === m.y - plan.bounds.y && view.item.viewport.width === m.width && view.item.viewport.height === m.height, "Wrong framebuffer crop");
                 require(view.item.barVisible === (i === 0), "Primary bar placement wrong");
+                require(displays.remoteResolutions[i].width === m.width && displays.remoteResolutions[i].height === m.height,
+                    "Quick settings used combined or logical dimensions for a monitor");
                 if (i > 0)
                     require((view.window.flags & Qt.Tool) === Qt.Tool && view.window.transientParent === window, "Ungrouped satellite");
                 capture(view.window, folder + "/" + m.name + ".png");
             }
             const source = displays.views[0].item, target = displays.views[1], g = displayPlatform.screenGeometry(target.name), saved = rdp.connectionBarState;
             require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Cross-output drag refused");
+            require(source.barVisible && !source.barPaintVisible && target.item.barPaintVisible,
+                "Cross-output drag painted the old bar before release");
+            const home = displayPlatform.screenGeometry(displays.views[0].name);
+            require(displays.moveBar(source, Qt.point(home.x + 1, home.y + home.height / 2), 0.5, 0, false), "Return drag refused");
+            require(source.barPaintVisible && !target.item.barPaintVisible, "Return drag retained the other bar");
+            require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Second crossing refused");
             displays.finishBarMove();
             after(200, function () {
                 const dock = qtBridge.find(target.window, "connectionBarDock");
@@ -932,6 +1044,7 @@ Item {
                         window.showNormal();
                         after(500, function () {
                             require(!displays.fullscreen && displays.monitorCount === 0 && source.viewport.width === 0, "Restore retained stale monitor/crop");
+                            require(source.width === window.width && source.height === window.height, "Restored remote view retained fullscreen dimensions");
                             done(0);
                         });
                     });

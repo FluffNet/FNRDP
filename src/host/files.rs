@@ -1,0 +1,469 @@
+//! Bounded-memory, 64-bit clipboard file streams in private disk-backed storage.
+use std::{
+    collections::{BTreeSet, VecDeque},
+    fs::{self, File},
+    io::{Read, Seek, SeekFrom, Write},
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    path::{Path, PathBuf},
+};
+const MAX_FILES: usize = 1000;
+pub const BLOCK: usize = 1024 * 1024;
+const MAX_REQUEST: u32 = 16 * 1024 * 1024;
+pub struct Cache(PathBuf);
+impl Cache {
+    pub fn new() -> Result<Self, String> {
+        let root = std::env::var("FNRDP_HOST_STATE").map_err(|_| "Missing private host state")?;
+        Self::at(Path::new(&root))
+    }
+    fn at(root: &Path) -> Result<Self, String> {
+        // A service killed during a transfer cannot run Drop. Only reclaim
+        // well-formed cache directories whose process no longer exists.
+        if let Ok(entries) = fs::read_dir(root) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let Some((pid, nonce)) = name
+                    .to_str()
+                    .and_then(|s| s.strip_prefix("clipboard-session-"))
+                    .and_then(|s| s.split_once('-'))
+                else {
+                    continue;
+                };
+                let Ok(pid) = pid.parse::<u32>() else {
+                    continue;
+                };
+                if nonce.len() == 16
+                    && nonce.bytes().all(|b| b.is_ascii_hexdigit())
+                    && entry.file_type().is_ok_and(|t| t.is_dir())
+                    && !Path::new("/proc").join(pid.to_string()).exists()
+                {
+                    let _ = fs::remove_dir_all(entry.path());
+                }
+            }
+        }
+        let path = root.join(format!(
+            "clipboard-session-{}-{}",
+            std::process::id(),
+            crate::crypto::hex(&crate::crypto::random::<8>()?)
+        ));
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&path)
+            .map_err(|e| e.to_string())?;
+        Ok(Self(path))
+    }
+    pub fn begin(&self, descriptors: &[u8]) -> Result<Incoming, String> {
+        Incoming::begin_at(descriptors, &self.0)
+    }
+}
+impl Drop for Cache {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+fn reserve_cache(root: &Path, requested: u64) -> Result<(), String> {
+    use crate::rdp::abi::HostStatVfs;
+    unsafe extern "C" {
+        fn statvfs(path: *const std::ffi::c_char, out: *mut HostStatVfs) -> i32;
+    }
+    let path =
+        std::ffi::CString::new(root.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())?;
+    let mut stat: HostStatVfs = unsafe { std::mem::zeroed() };
+    if unsafe { statvfs(path.as_ptr(), &mut stat) } != 0 {
+        return Err(std::io::Error::last_os_error().to_string());
+    }
+    let available = stat.f_bavail.saturating_mul(stat.f_frsize);
+    if requested > available.saturating_sub(64 * 1024 * 1024) {
+        return Err("Not enough free disk space for the copied files".into());
+    }
+    Ok(())
+}
+struct Local {
+    name: String,
+    file: Option<File>,
+    size: u64,
+}
+#[derive(Default)]
+pub struct Outgoing {
+    files: Vec<Local>,
+}
+impl Outgoing {
+    pub fn pin(&self) -> Result<Self, String> {
+        let mut files = Vec::with_capacity(self.files.len());
+        for f in &self.files {
+            files.push(Local {
+                name: f.name.clone(),
+                file: f
+                    .file
+                    .as_ref()
+                    .map(File::try_clone)
+                    .transpose()
+                    .map_err(|e| e.to_string())?,
+                size: f.size,
+            });
+        }
+        Ok(Self { files })
+    }
+    pub fn prepare(&mut self, uris: &[u8]) -> Result<(), String> {
+        self.files.clear();
+        let text = std::str::from_utf8(uris).map_err(|_| "Invalid file URLs")?;
+        let mut pending = VecDeque::new();
+        for line in text
+            .lines()
+            .filter(|s| !s.trim().is_empty() && !s.starts_with('#'))
+        {
+            let path = decode_uri(line.trim())?;
+            let name = path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .ok_or("Invalid file name")?
+                .to_owned();
+            pending.push_back((path, name));
+        }
+        let mut names = BTreeSet::new();
+        while let Some((path, name)) = pending.pop_front() {
+            if self.files.len() >= MAX_FILES
+                || !crate::files::valid_relative(&name)
+                || !names.insert(name.to_lowercase())
+            {
+                return Err("Unsupported file list".into());
+            }
+            let metadata = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
+            if metadata.file_type().is_symlink() {
+                return Err("Symbolic links cannot be copied through the host clipboard".into());
+            }
+            if metadata.is_dir() {
+                self.files.push(Local {
+                    name: name.clone(),
+                    file: None,
+                    size: 0,
+                });
+                for item in fs::read_dir(path).map_err(|e| e.to_string())? {
+                    let item = item.map_err(|e| e.to_string())?;
+                    let child = item
+                        .file_name()
+                        .into_string()
+                        .map_err(|_| "Invalid file name")?;
+                    if child.contains('\\') {
+                        return Err("Invalid file name".into());
+                    }
+                    pending.push_back((item.path(), format!("{name}\\{child}")));
+                    if pending.len() + self.files.len() > MAX_FILES {
+                        return Err("Too many copied files".into());
+                    }
+                }
+            } else if metadata.is_file() {
+                let file = fs::OpenOptions::new()
+                    .read(true)
+                    .custom_flags(0x20000)
+                    .open(&path)
+                    .map_err(|e| e.to_string())?;
+                let metadata = file.metadata().map_err(|e| e.to_string())?;
+                if !metadata.is_file() {
+                    return Err("Unsupported file".into());
+                }
+                self.files.push(Local {
+                    name,
+                    file: Some(file),
+                    size: metadata.len(),
+                });
+            } else {
+                return Err("Only regular files and folders can be copied".into());
+            }
+        }
+        Ok(())
+    }
+    pub fn available(&self) -> bool {
+        !self.files.is_empty()
+    }
+    pub fn descriptors(&self) -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(4 + self.files.len() * 592);
+        bytes.extend_from_slice(&(self.files.len() as u32).to_le_bytes());
+        for f in &self.files {
+            let mut d = [0u8; 592];
+            d[0..4].copy_from_slice(&0x44u32.to_le_bytes());
+            d[36..40]
+                .copy_from_slice(&(if f.file.is_none() { 0x10u32 } else { 0x80 }).to_le_bytes());
+            d[64..68].copy_from_slice(&((f.size >> 32) as u32).to_le_bytes());
+            d[68..72].copy_from_slice(&(f.size as u32).to_le_bytes());
+            for (i, c) in f.name.encode_utf16().enumerate() {
+                d[72 + i * 2..74 + i * 2].copy_from_slice(&c.to_le_bytes());
+            }
+            bytes.extend_from_slice(&d);
+        }
+        bytes
+    }
+    pub fn request(&mut self, index: u32, flags: u32, offset: u64, count: u32) -> Option<Vec<u8>> {
+        let f = self.files.get_mut(index as usize)?;
+        if flags == 1 {
+            return Some(f.size.to_le_bytes().to_vec());
+        }
+        if flags != 2 || count > MAX_REQUEST {
+            return None;
+        }
+        let file = f.file.as_mut()?;
+        if offset > f.size {
+            return None;
+        }
+        file.seek(SeekFrom::Start(offset)).ok()?;
+        let mut bytes = vec![0u8; u64::from(count).min(f.size - offset) as usize];
+        file.read_exact(&mut bytes).ok()?;
+        Some(bytes)
+    }
+}
+fn decode_uri(uri: &str) -> Result<PathBuf, String> {
+    let rest = uri
+        .strip_prefix("file://")
+        .ok_or("Only local file URLs are supported")?;
+    let rest = rest
+        .strip_prefix("localhost/")
+        .map(|s| format!("/{s}"))
+        .unwrap_or_else(|| rest.to_owned());
+    if !rest.starts_with('/') {
+        return Err("Remote file URLs are unsupported".into());
+    }
+    let mut out = Vec::new();
+    let b = rest.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let hex = std::str::from_utf8(b.get(i + 1..i + 3).ok_or("Invalid URL")?)
+                .map_err(|_| "Invalid URL")?;
+            out.push(u8::from_str_radix(hex, 16).map_err(|_| "Invalid URL")?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    if out.contains(&0) {
+        return Err("Invalid URL".into());
+    }
+    use std::os::unix::ffi::OsStringExt;
+    Ok(PathBuf::from(std::ffi::OsString::from_vec(out)))
+}
+struct Remote {
+    index: u32,
+    path: PathBuf,
+    size: u64,
+}
+pub struct Incoming {
+    base: PathBuf,
+    pending: VecDeque<Remote>,
+    current: Option<(Remote, File, u64)>,
+    top: Vec<String>,
+    complete: bool,
+}
+impl Incoming {
+    fn begin_at(bytes: &[u8], root: &Path) -> Result<Self, String> {
+        if bytes.len() < 4 {
+            return Err("Invalid file descriptors".into());
+        }
+        let count = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+        if count == 0 || count > MAX_FILES || bytes.len() != 4 + count * 592 {
+            return Err("Invalid file descriptor count".into());
+        }
+        let mut names = BTreeSet::new();
+        let mut descriptors = Vec::new();
+        let mut size = 0u64;
+        for (index, d) in bytes[4..].chunks_exact(592).enumerate() {
+            let units = d[72..592]
+                .chunks_exact(2)
+                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .collect::<Vec<_>>();
+            let end = units
+                .iter()
+                .position(|v| *v == 0)
+                .ok_or("Unterminated file name")?;
+            let name = String::from_utf16(&units[..end]).map_err(|_| "Invalid file name")?;
+            if !crate::files::valid_relative(&name) || !names.insert(name.to_lowercase()) {
+                return Err("Unsafe or duplicate file name".into());
+            }
+            let directory = u32::from_le_bytes(d[36..40].try_into().unwrap()) & 0x10 != 0;
+            let length = (u64::from(u32::from_le_bytes(d[64..68].try_into().unwrap())) << 32)
+                | u64::from(u32::from_le_bytes(d[68..72].try_into().unwrap()));
+            if !directory {
+                size = size.checked_add(length).ok_or("File size overflow")?;
+                if length > i64::MAX as u64 {
+                    return Err("File exceeds the platform's filesystem size range".into());
+                }
+            }
+            descriptors.push((index as u32, name, directory, length));
+        }
+        reserve_cache(root, size)?;
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_nanos();
+        let base = root.join(format!("clipboard-{stamp}"));
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&base)
+            .map_err(|e| e.to_string())?;
+        let mut incoming = Self {
+            base,
+            pending: VecDeque::new(),
+            current: None,
+            top: Vec::new(),
+            complete: false,
+        };
+        let mut top = BTreeSet::new();
+        for (index, name, directory, size) in descriptors {
+            let path = incoming.base.join(name.replace('\\', "/"));
+            let first = name.split('\\').next().unwrap();
+            if top.insert(first.to_owned()) {
+                incoming
+                    .top
+                    .push(crate::launch::file_url(&incoming.base.join(first)));
+            }
+            if let Some(parent) = path.parent() {
+                fs::DirBuilder::new()
+                    .recursive(true)
+                    .mode(0o700)
+                    .create(parent)
+                    .map_err(|e| e.to_string())?;
+            }
+            if directory {
+                fs::DirBuilder::new()
+                    .recursive(true)
+                    .mode(0o700)
+                    .create(path)
+                    .map_err(|e| e.to_string())?;
+            } else {
+                incoming.pending.push_back(Remote { index, path, size });
+            }
+        }
+        Ok(incoming)
+    }
+    pub fn next(&mut self) -> Result<Option<(u32, u64, u32)>, String> {
+        loop {
+            if self.current.is_none() {
+                let Some(remote) = self.pending.pop_front() else {
+                    self.complete = true;
+                    return Ok(None);
+                };
+                let file = fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(&remote.path)
+                    .map_err(|e| e.to_string())?;
+                self.current = Some((remote, file, 0));
+            }
+            let (remote, _, offset) = self.current.as_ref().unwrap();
+            if *offset == remote.size {
+                if let Some((_, file, _)) = self.current.take() {
+                    file.sync_all().map_err(|e| e.to_string())?;
+                }
+                continue;
+            }
+            return Ok(Some((
+                remote.index,
+                *offset,
+                (remote.size - *offset).min(BLOCK as u64) as u32,
+            )));
+        }
+    }
+    pub fn append(&mut self, bytes: &[u8]) -> Result<(), String> {
+        let (remote, file, offset) = self.current.as_mut().ok_or("Unexpected file data")?;
+        if bytes.is_empty() || bytes.len() as u64 > remote.size - *offset {
+            return Err("Invalid file contents length".into());
+        }
+        file.write_all(bytes).map_err(|e| e.to_string())?;
+        *offset += bytes.len() as u64;
+        Ok(())
+    }
+    pub fn uris(&self) -> Vec<u8> {
+        (self.top.join("\r\n") + "\r\n").into_bytes()
+    }
+}
+impl Drop for Incoming {
+    fn drop(&mut self) {
+        if !self.complete {
+            let _ = fs::remove_dir_all(&self.base);
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_remote_and_invalid_urls() {
+        assert!(decode_uri("file://attacker/x").is_err());
+        assert!(decode_uri("file:///x%00y").is_err());
+        assert!(decode_uri("file:///x%ZZ").is_err());
+        assert_eq!(
+            decode_uri("file:///tmp/a%20b").unwrap(),
+            Path::new("/tmp/a b")
+        );
+    }
+    #[test]
+    fn descriptors_reject_traversal() {
+        let mut b = vec![0; 596];
+        b[..4].copy_from_slice(&1u32.to_le_bytes());
+        for (i, c) in "..\\escape".encode_utf16().enumerate() {
+            b[76 + i * 2..78 + i * 2].copy_from_slice(&c.to_le_bytes());
+        }
+        assert!(Incoming::begin_at(&b, Path::new("/tmp")).is_err());
+    }
+    #[test]
+    fn cache_reclaims_dead_sessions_and_checks_disk_capacity() {
+        let root = std::env::temp_dir().join(format!(
+            "fnrdp-cache-test-{}",
+            crate::crypto::hex(&crate::crypto::random::<8>().unwrap())
+        ));
+        fs::create_dir(&root).unwrap();
+        let dead = root.join("clipboard-session-4294967295-0123456789abcdef");
+        fs::create_dir(&dead).unwrap();
+        fs::write(dead.join("partial"), b"abandoned").unwrap();
+        let active = root.join(format!(
+            "clipboard-session-{}-0123456789abcdef",
+            std::process::id()
+        ));
+        fs::create_dir(&active).unwrap();
+        let unrelated = root.join("keep-this");
+        fs::create_dir(&unrelated).unwrap();
+        let cache = Cache::at(&root).unwrap();
+        assert!(!dead.exists());
+        assert!(active.exists());
+        assert!(unrelated.exists());
+        assert!(reserve_cache(&cache.0, u64::MAX).is_err());
+        drop(cache);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn huge_files_stream_and_pinned_handles_survive_rename() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let source = cache.0.join("huge.bin");
+        let size = (5u64 << 30) + 17;
+        let mut f = File::create(&source).unwrap();
+        f.set_len(size).unwrap();
+        f.seek(SeekFrom::Start((1u64 << 32) - 2)).unwrap();
+        f.write_all(b"boundary").unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing
+            .prepare(crate::launch::file_url(&source).as_bytes())
+            .unwrap();
+        let mut pinned = outgoing.pin().unwrap();
+        fs::rename(&source, cache.0.join("renamed.bin")).unwrap();
+        outgoing = Outgoing::default();
+        assert!(!outgoing.available());
+        assert_eq!(pinned.request(0, 1, 0, 8).unwrap(), size.to_le_bytes());
+        assert_eq!(
+            pinned.request(0, 2, (1u64 << 32) - 2, 8).unwrap(),
+            b"boundary"
+        );
+        let mut incoming = cache.begin(&pinned.descriptors()).unwrap();
+        assert_eq!(incoming.next().unwrap(), Some((0, 0, BLOCK as u32)));
+        let (_, file, offset) = incoming.current.as_mut().unwrap();
+        *offset = (1u64 << 32) + 7;
+        file.seek(SeekFrom::Start(*offset)).unwrap();
+        incoming.append(b"last").unwrap();
+        assert_eq!(incoming.next().unwrap().unwrap().1, (1u64 << 32) + 11);
+        let partial = incoming.base.clone();
+        drop(incoming);
+        assert!(!partial.exists());
+        let folder = cache.0.clone();
+        drop(cache);
+        assert!(!folder.exists());
+    }
+}

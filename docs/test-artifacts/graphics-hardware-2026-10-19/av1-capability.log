@@ -1,0 +1,16 @@
+Input #0, lavfi, from 'testsrc2=size=4480x1440:rate=60':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: wrapped_avframe, yuv420p, 4480x1440 [SAR 1:1 DAR 28:9], 60 fps, 60 tbr, 60 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (wrapped_avframe (native) -> av1 (av1_vaapi))
+Press [q] to stop, [?] for help
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf63.1.102
+  Stream #0:0: Video: av1 (Main), nv12(tv, progressive), 4480x1440 [SAR 1:1 DAR 28:9], q=2-31, 30000 kb/s, 60 fps, 60 tbn
+    Metadata:
+      encoder         : Lavc63.1.102 av1_vaapi
+[out#0/null @ 0x55f6ca588540] video:1946KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=   30 fps=0.0 q=-0.0 Lsize=N/A time=00:00:00.50 bitrate=N/A speed=2.67x elapsed=0:00:00.18    
+bench: utime=0.479s stime=0.107s rtime=0.187s
+bench: maxrss=246584KiB

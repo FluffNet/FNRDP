@@ -1,6 +1,7 @@
 // Monitor windows, visibility and connection-bar movement belong to the QML UI.
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls
 
 Item {
     id: manager
@@ -10,9 +11,15 @@ Item {
     property var views: []
     property bool fullscreen: false
     readonly property int monitorCount: views.length
+    // Use the remote pixel crops, not local logical sizes or the combined
+    // framebuffer. They differ on mixed-DPI and portrait monitor layouts.
+    readonly property var remoteResolutions: fullscreen && views.length > 1
+        ? views.map(view => ({ name: view.name, width: view.item.viewport.width, height: view.item.viewport.height }))
+        : [{ name: "", width: rdp.remoteWidth, height: rdp.remoteHeight }]
     readonly property int hostMonitorCount: displayPlatform.hostMonitorCount
     property bool updating: false
     property bool suspended: false
+    property bool minimizePending: false
     property bool primaryOnly: false
     property bool moving: false
     property int barScreen: 0
@@ -20,6 +27,24 @@ Item {
     property string lastWarning: ""
     property string projectionKey: ""
     property var shortcutStatus: ({ available: false, active: false })
+    property var mouseCapture: ({active:false,requested:false,supported:false})
+    function releaseMouse() {
+        if (primaryView) primaryView.remoteSurface.releaseInput();
+        for (const view of views) view.item.remoteSurface.releaseInput();
+        const reply=qtBridge.io({op:"mouse-capture",release:true,focused:false});
+        mouseCapture=reply.value || {};
+    }
+    function captureMouse() { qtBridge.io({op:"mouse-capture",requested:true,focused:false}); }
+    function updateMouse() {
+        let focused=primaryView && primaryView.remoteSurface.activeFocus && primaryWindow.active;
+        for (const view of views) focused=focused || (view.window.active && view.item.remoteSurface.activeFocus);
+        const reply=qtBridge.io({op:"mouse-capture",focused:!!focused && primaryWindow.connectedView});
+        if (!reply.error) {
+            mouseCapture=reply.value;
+            if (mouseCapture.active && (mouseCapture.x || mouseCapture.y)) rdp.mouse(0x20800,mouseCapture.x,mouseCapture.y);
+        }
+    }
+    Timer { interval: manager.mouseCapture.requested ? 8 : 16; running: manager.primaryWindow.connectedView; repeat:true; onTriggered:manager.updateMouse() }
     function updateShortcuts() {
         let focused = primaryView && primaryView.remoteSurface.activeFocus && primaryWindow.active;
         for (const view of views)
@@ -39,7 +64,7 @@ Item {
     Connections {
         target: rdp
         function onConfigChanged() { manager.scheduleShortcuts(); }
-        function onStateChanged() { manager.scheduleShortcuts(); }
+        function onStateChanged() { manager.scheduleShortcuts(); if (rdp.state !== "connected") manager.releaseMouse(); }
     }
     Component.onDestruction: qtBridge.io({ op: "shortcut-forwarding", enabled: false });
     signal layoutWarning(string message)
@@ -69,10 +94,16 @@ Item {
         lastWarning = "";
         primaryOnly = false;
         suspended = false;
+        minimizePending = false;
         rdp.setMultiMonitorActive(false);
         if (primaryView) {
+            // Fullscreen projection assigns explicit dimensions. Restore the
+            // window binding so normal-window geometry drives live resizing.
+            primaryView.width = Qt.binding(function() { return manager.primaryWindow.width; });
+            primaryView.height = Qt.binding(function() { return manager.primaryWindow.height; });
             primaryView.viewport = Qt.rect(0, 0, 0, 0);
             primaryView.barVisible = true;
+            primaryView.barPaintVisible = true;
             primaryView.restoreBar(rdp.connectionBarState);
         }
         updating = false;
@@ -163,6 +194,7 @@ Item {
             view.viewport = layout.wholeDesktop || layout.monitors.length === 1 ? Qt.rect(0, 0, 0, 0)
                 : Qt.rect(m.x - layout.bounds.x, m.y - layout.bounds.y, m.width, m.height);
             view.barVisible = i === 0;
+            view.barPaintVisible = i === 0;
             next.push({
                 window: window,
                 item: view,
@@ -187,11 +219,41 @@ Item {
         visibilityTimer.restart();
     }
     function minimize() {
+        if (updating)
+            return;
+        if (!fullscreen) {
+            primaryWindow.showMinimized();
+            return;
+        }
+        if (suspended)
+            return;
+        minimizePending = true;
         suspended = true;
+        hideSecondary();
+        // Let the button release and satellite focus changes finish first.
+        Qt.callLater(function() {
+            if (manager.suspended)
+                primaryWindow.showMinimized();
+            minimizeSettle.restart();
+        });
+    }
+    function hideSecondary() {
         for (const view of views)
             if (view.window !== primaryWindow)
                 view.window.hide();
-        primaryWindow.showMinimized();
+    }
+    function restoreFullscreen() {
+        if (updating || !fullscreen || !primaryWindow.connectedView)
+            return;
+        updating = true;
+        suspended = false;
+        minimizePending = false;
+        primaryWindow.showFullScreen();
+        for (const view of views)
+            if (view.window !== primaryWindow)
+                view.window.showFullScreen();
+        updating = false;
+        visibilityTimer.restart();
     }
     function revealBar() {
         const view = views[barScreen];
@@ -223,6 +285,7 @@ Item {
         }
         for (let i = 0; i < views.length; ++i) {
             views[i].item.barVisible = i === target || views[i].item === source;
+            views[i].item.barPaintVisible = i === target;
             if (i !== target && views[i].item !== source)
                 views[i].item.finishBarDrag();
         }
@@ -241,10 +304,37 @@ Item {
         for (let i = 0; i < views.length; ++i) {
             views[i].item.finishBarDrag();
             views[i].item.barVisible = i === barScreen;
+            views[i].item.barPaintVisible = i === barScreen;
         }
         moving = false;
         views[barScreen].item.saveBar();
         return true;
+    }
+    Timer {
+        id: minimizeSettle
+        interval: 75
+        repeat: true
+        property int inactiveTicks: 0
+        onRunningChanged: if (running) inactiveTicks = 0
+        onTriggered: {
+            if (!manager.suspended || !manager.fullscreen || !manager.primaryWindow.connectedView) {
+                manager.minimizePending = false;
+                stop();
+            } else if (!manager.primaryWindow.active) {
+                // Hiding an active satellite can enqueue another activation of
+                // its parent. Wait for focus to settle before accepting restore.
+                if (++inactiveTicks >= 3) {
+                    manager.minimizePending = false;
+                    stop();
+                }
+            } else {
+                inactiveTicks = 0;
+                // A late Wayland fullscreen configure can overwrite the first
+                // request. Keep the group minimized until KWin acknowledges it.
+                manager.hideSecondary();
+                manager.primaryWindow.showMinimized();
+            }
+        }
     }
     Timer {
         id: visibilityTimer
@@ -278,25 +368,73 @@ Item {
     Connections {
         target: primaryWindow
         function onVisibilityChanged() {
-            if (primaryWindow.visibility === Window.Minimized)
+            if (manager.updating || !manager.fullscreen || !primaryWindow.connectedView)
+                return;
+            if (primaryWindow.visibility === Window.Minimized) {
+                if (!manager.suspended)
+                    manager.minimizePending = true;
                 manager.suspended = true;
+                manager.hideSecondary();
+                minimizeSettle.restart();
+            } else if (manager.suspended && !manager.minimizePending && primaryWindow.active
+                    && primaryWindow.visibility === Window.FullScreen) {
+                manager.restoreFullscreen();
+            }
             visibilityTimer.restart();
         }
         function onActiveChanged() {
             manager.scheduleShortcuts();
-            if (primaryWindow.active && manager.suspended) {
-                manager.suspended = false;
-                visibilityTimer.restart();
+            if (primaryWindow.active && manager.suspended && !manager.minimizePending
+                    && manager.fullscreen) {
+                manager.restoreFullscreen();
             }
         }
     }
     Component {
         id: satelliteComponent
         Window {
+            id: satellite
             visible: false
             flags: Qt.Tool | Qt.FramelessWindowHint
             title: manager.primaryWindow.title
-            onActiveChanged: manager.scheduleShortcuts()
+            readonly property bool waitingTintVisible: waitingPopup.visible
+            MouseArea {
+                objectName: "secondaryDialogOutsideArea"
+                parent: satellite.contentItem
+                anchors.fill: parent
+                z: 1000
+                visible: manager.primaryWindow.outsideSessionDialogVisible
+                    && !manager.primaryWindow.connectionProgressVisible
+                acceptedButtons: Qt.AllButtons
+                onPressed: manager.primaryWindow.dismissOutsideSessionDialog()
+            }
+            Popup {
+                id: waitingPopup
+                objectName: "secondaryWaitingTint"
+                parent: satellite.contentItem
+                popupType: Popup.Item
+                width: 1
+                height: 1
+                padding: 0
+                background: null
+                modal: false
+                dim: true
+                Overlay.modeless: manager.primaryWindow.connectionProgressDimmer
+                closePolicy: Popup.NoAutoClose
+                visible: manager.primaryWindow.connectionProgressVisible
+            }
+            onVisibilityChanged: {
+                if (!manager.updating && manager.fullscreen
+                        && manager.primaryWindow.connectedView
+                        && visibility === Window.Minimized)
+                    manager.minimize();
+            }
+            onActiveChanged: {
+                manager.scheduleShortcuts();
+                if (active && manager.suspended && !manager.minimizePending
+                        && visibility === Window.FullScreen)
+                    manager.restoreFullscreen();
+            }
             onClosing: function (event) {
                 event.accepted = false;
                 if (!manager.updating)

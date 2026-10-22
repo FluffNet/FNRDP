@@ -7,9 +7,13 @@ rdpClientContext|ClientContext
  context|Context
 freerdp|Instance
  context|*mut Context
+ SendChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize)->i32>
+ ReceiveChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize,u32,usize)->i32>
  PreConnect|Option<unsafe extern "C" fn(*mut Instance) -> i32>
+ LoadChannels|Option<unsafe extern "C" fn(*mut Instance) -> i32>
  PostConnect|Option<unsafe extern "C" fn(*mut Instance) -> i32>
  PostDisconnect|Option<unsafe extern "C" fn(*mut Instance) -> ()>
+ RetryDialog|Option<unsafe extern "C" fn(*mut Instance, *const c_char, usize, *mut c_void) -> isize>
  VerifyCertificateEx|Option<unsafe extern "C" fn(*mut Instance, *const c_char, u16, *const c_char, *const c_char, *const c_char, *const c_char, u32) -> u32>
  VerifyChangedCertificateEx|Option<VerifyChangedCertificate>
  AuthenticateEx|Option<unsafe extern "C" fn(*mut Instance, *mut *mut c_char, *mut *mut c_char, *mut *mut c_char, i32) -> i32>
@@ -21,6 +25,18 @@ rdpContext|Context
  input|*mut c_void
  graphics|*mut c_void
  pubSub|*mut c_void
+ channels|*mut c_void
+CHANNEL_DEF|MicrophoneChannelDef
+ name|[c_char; 8]
+ options|u32
+CHANNEL_ENTRY_POINTS_FREERDP_EX|MicrophoneEntry
+ cbSize|u32
+ pVirtualChannelInitEx|Option<MicrophoneInitialize>
+ pVirtualChannelOpenEx|Option<unsafe extern "C" fn(*mut c_void,*mut u32,*mut c_char,unsafe extern "C" fn(*mut c_void,u32,u32,*mut c_void,u32,u32,u32))->u32>
+ pVirtualChannelCloseEx|Option<unsafe extern "C" fn(*mut c_void,u32)->u32>
+ pVirtualChannelWriteEx|Option<unsafe extern "C" fn(*mut c_void,u32,*mut c_void,u32,*mut c_void)->u32>
+ pExtendedData|*mut c_void
+ context|*mut Context
 rdpUpdate|Update
  BeginPaint|Option<unsafe extern "C" fn(*mut Context) -> i32>
  EndPaint|Option<unsafe extern "C" fn(*mut Context) -> i32>
@@ -128,6 +144,12 @@ CLIPRDR_FILE_CONTENTS_REQUEST|FileRequest
  common|ClipHeader
  streamId|u32
  dwFlags|u32
+ listIndex|u32
+ nPositionLow|u32
+ nPositionHigh|u32
+ cbRequested|u32
+ haveClipDataId|i32
+ clipDataId|u32
 CLIPRDR_FILE_CONTENTS_RESPONSE|FileResponse
  common|ClipHeader
  streamId|u32
@@ -171,3 +193,24 @@ struct tcp_info|TcpInfo
  tcpi_last_ack_recv|u32
  tcpi_rtt|u32
 DBusMessageIter|DbusIter
+DEVICE|DriveDevice
+ id|u32
+ name|*mut c_char
+ data|*mut HostStream
+ IRPRequest|Option<unsafe extern "C" fn(*mut DriveDevice, *mut DriveIrp) -> u32>
+ Free|Option<unsafe extern "C" fn(*mut DriveDevice) -> u32>
+IRP|DriveIrp
+ device|*mut DriveDevice
+ FileId|u32
+ MajorFunction|u32
+ input|*mut HostStream
+ IoStatus|u32
+ output|*mut HostStream
+ Complete|Option<unsafe extern "C" fn(*mut DriveIrp) -> u32>
+ Discard|Option<unsafe extern "C" fn(*mut DriveIrp) -> u32>
+RDPDR_DRIVE|DriveConfig
+ Path|*mut c_char
+DEVICE_SERVICE_ENTRY_POINTS|DriveEntry
+ devman|*mut c_void
+ device|*mut DriveConfig
+ RegisterDevice|Option<unsafe extern "C" fn(*mut c_void, *mut DriveDevice) -> u32>

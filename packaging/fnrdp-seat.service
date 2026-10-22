@@ -1,0 +1,26 @@
+[Unit]
+Description=FNRDP shared physical-seat broker
+StopWhenUnneeded=yes
+After=systemd-logind.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/fnrdp-host --physical-seat
+RuntimeDirectory=fnrdp-seat
+RuntimeDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+DevicePolicy=closed
+DeviceAllow=char-input r
+DeviceAllow=/dev/uinput rw
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=true
+RestrictSUIDSGID=true
+LimitCORE=0

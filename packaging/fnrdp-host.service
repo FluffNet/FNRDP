@@ -1,0 +1,25 @@
+[Unit]
+Description=FNRDP Remote Desktop account discovery
+After=systemd-user-sessions.service fnrdp-router.service
+Wants=fnrdp-router.service fnrdp-name.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/fnrdp-host --accounts
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/etc/fnrdp-host
+ReadWritePaths=/etc/systemd/system
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictSUIDSGID=yes
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

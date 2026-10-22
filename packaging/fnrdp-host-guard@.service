@@ -1,0 +1,29 @@
+[Unit]
+Description=FNRDP local account and seat guard for %i
+PartOf=fnrdp-host@%i.service
+Requires=fnrdp-seat.service
+BindsTo=fnrdp-seat.service
+After=fnrdp-seat.service
+Wants=cups.socket
+After=cups.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/fnrdp-host --seat-guard %i
+ExecStopPost=/usr/bin/fnrdp-host --cleanup-printers %i
+RuntimeDirectory=fnrdp-host-auth-%i
+RuntimeDirectoryMode=0711
+UMask=0077
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=-/run/faillock
+DevicePolicy=closed
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=true
+RestrictSUIDSGID=true
+LimitCORE=0

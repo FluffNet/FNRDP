@@ -1,0 +1,14 @@
+
+running 1 test
+H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+Graphics output surface 1: 2560x1440 at 1920,0, h264_vaapi
+H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+Graphics output surface 2: 1920x1080 at 0,0, h264_vaapi
+H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+Graphics output surface 1: 1440x2560 at 1920,0, h264_vaapi
+H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+Graphics output surface 2: 1920x1080 at 0,0, h264_vaapi
+test host::graphics::tiles::tests::hardware_wide_and_portrait_monitors_preserve_colors_and_frame_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 181 filtered out; finished in 4.60s
+

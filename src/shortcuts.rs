@@ -153,7 +153,7 @@ mod native {
         if f.is_null() {
             return ptr::null_mut();
         }
-        unsafe { std::mem::transmute::<_, unsafe extern "C" fn() -> *mut c_void>(f)() }
+        unsafe { std::mem::transmute::<*mut c_void, unsafe extern "C" fn() -> *mut c_void>(f)() }
     }
     unsafe fn interface(object: *mut c_void, window: bool) -> *mut c_void {
         let f = unsafe {
@@ -168,7 +168,7 @@ mod native {
         }
         unsafe {
             let resolve = std::mem::transmute::<
-                _,
+                *mut c_void,
                 unsafe extern "C" fn(*mut c_void, *const c_char, c_int) -> *mut c_void,
             >(f);
             if window {
@@ -297,10 +297,9 @@ mod native {
                 return false;
             }
             unsafe {
-                std::mem::transmute::<_, unsafe extern "C" fn(*mut c_void, bool) -> bool>(f)(
-                    self.window,
-                    enabled,
-                )
+                std::mem::transmute::<*mut c_void, unsafe extern "C" fn(*mut c_void, bool) -> bool>(
+                    f,
+                )(self.window, enabled)
             }
         }
         unsafe fn update(&mut self, enabled: bool) {
@@ -342,7 +341,7 @@ mod native {
                     return;
                 }
                 let surface = std::mem::transmute::<
-                    _,
+                    *mut c_void,
                     unsafe extern "C" fn(*mut c_void) -> *mut c_void,
                 >(f)(native);
                 if surface.is_null() {
@@ -393,7 +392,38 @@ mod native {
             ])
         })
     }
+    pub(crate) fn pointer_binding() -> Option<(*mut c_void, *mut c_void, *mut c_void)> {
+        STATE.with(|slot| {
+            let mut s = slot.borrow_mut();
+            unsafe {
+                s.initialize();
+                if !s.wayland || s.display.is_null() || s.seat.is_null() {
+                    return None;
+                }
+                let native = interface(focus(), true);
+                let library = dlopen(c"libQt6WaylandClient.so.6".as_ptr(), 2 | 4);
+                if native.is_null() || library.is_null() {
+                    return None;
+                }
+                let f = dlsym(
+                    library,
+                    c"_ZNK15QtWaylandClient14QWaylandWindow9wlSurfaceEv".as_ptr(),
+                );
+                dlclose(library);
+                if f.is_null() {
+                    return None;
+                }
+                let surface = std::mem::transmute::<
+                    *mut c_void,
+                    unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+                >(f)(native);
+                (!surface.is_null()).then_some((s.display, s.seat, surface))
+            }
+        })
+    }
 }
+#[cfg(target_os = "linux")]
+pub(crate) use native::pointer_binding;
 pub fn call(enabled: bool) -> J {
     #[cfg(target_os = "linux")]
     {

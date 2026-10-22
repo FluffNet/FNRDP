@@ -1,0 +1,21 @@
+Final-build Acer test output observed over SSH, 2026-10-19:
+MOTION decoded_fps=55.13 inter_frame_p95_ms=20.79
+NATIVE_PRESENTED_FPS=55.66
+UDP_GRAPHICS_ACTIVE=true
+Input and idle-input assertions passed; 0 retransmitted datagrams.
+Test result: 1 passed, 0 failed.
+
+Installed /usr/bin/fnrdp UI-agent snapshot, sequence 12:
+state=connected; dimensions=1920x1080; authentication=TLS
+codec=H.264 AVC444v2 (native); decoder=VA-API + OpenGL (GPU)
+hardwareDecoding=true; hardwareEncoding=true; encoder=h264_vaapi
+gpuConversion=true; decodeMs=18.72298190949776
+encodeMs=13.645004101605597; presentationWaitMs=0.26796623906766937
+decodedFrames=1780; presentedFrames=1780
+client maximum refresh=60.04899978637695 Hz; capture/current=60 Hz
+graphicsLimited=false; waiting dialog hidden; mouse capture released.
+
+The installed client was then stopped. The Acer became unreachable before
+the saved connection-dialog PNG/final raw log could be copied. Those files
+remain on the Acer in /home/shyz/fnrdp-perf-qa and /tmp respectively.
+The decoded screenshot and earlier near-60-fps raw log were already saved.

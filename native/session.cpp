@@ -18,7 +18,7 @@ void Session::answerCertificate(int decision){fnrdp_session_certificate(m_rust,2
 void Session::input(QVariantMap value,const QByteArray &data){const auto json=QJsonDocument(QJsonObject::fromVariantMap(value)).toJson(QJsonDocument::Compact);fnrdp_session_input(m_rust,json.constData(),reinterpret_cast<const unsigned char *>(data.constData()),data.size());}
 void Session::key(quint32 scan,bool down,bool repeat){input({{"kind",0},{"code",scan},{"down",down},{"repeat",repeat}});}
 void Session::unicode(QString text){input({{"kind",1},{"text",text}});}
-void Session::mouse(quint16 flags,int x,int y){input({{"kind",2},{"code",flags},{"x",x},{"y",y}});}
+void Session::mouse(quint32 flags,int x,int y){input({{"kind",2},{"code",flags},{"x",x},{"y",y}});}
 void Session::resizeDesktop(int w,int h){input({{"kind",3},{"x",w},{"y",h}});}
 void Session::setMonitorLayout(MonitorLayout layout){setMonitorScreens(layout.json().value("monitors").toList());}
 void Session::setMonitorScreens(QVariantList screens){input({{"kind",6},{"screens",screens}});}
@@ -26,7 +26,7 @@ void Session::setClipboard(QString text,QImage image,QList<QUrl> files){if(!fnrd
 void Session::dropFiles(QList<QUrl> files,int x,int y){input({{"kind",5},{"files",urls(files)},{"x",x},{"y",y}});}
 void Session::setRuntimeOption(QString key,bool enabled){input({{"kind",7},{"text",key},{"down",enabled}});}
 void Session::shortcut(const char *name){fnrdp_session_shortcut(m_rust,name);}
-QImage Session::takeFrame(){auto pixels=fnrdp_session_pixels(m_rust);const QImage image(pixels.bytes.data,pixels.width,pixels.height,pixels.stride,QImage::Format_RGB32);auto copy=image.copy();fnrdp_bytes_free(pixels.bytes);return copy;}
+void *Session::takeFrame(){return fnrdp_session_snapshot(m_rust);}
 void Session::run(){const RustSessionUi ui{[](void *p,const char *json,const unsigned char *data,size_t size){static_cast<Session *>(p)->event(json,data,size);}};fnrdp_session_run(m_rust,this,&ui);}
 void Session::event(const char *json,const unsigned char *data,size_t length){
     const auto v=QJsonDocument::fromJson(json).object().toVariantMap();const auto name=v.value("event").toString();

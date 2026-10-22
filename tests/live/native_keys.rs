@@ -63,7 +63,7 @@ fn main() {
         for kind in [1, 2] {
             assert_eq!(ioctl(fd, 0x40045564, kind as i32), 0);
         }
-        for code in (1..=127).chain(std::iter::once(0x110)) {
+        for code in (1..=127).chain([0x110, 0x113, 0x114]) {
             assert_eq!(ioctl(fd, 0x40045565, code as i32), 0);
         }
         for axis in [0, 1] {
@@ -105,6 +105,11 @@ fn main() {
                 event(&mut file, 1, 1, 1);
                 event(&mut file, 1, 1, 0);
             }
+            Some("back" | "forward") => {
+                let code = if argument == "back" { 0x113 } else { 0x114 };
+                event(&mut file, 1, code, 1);
+                event(&mut file, 1, code, 0);
+            }
             Some(name) => {
                 let keys: &[u16] = match name {
                     "alt-f4" => &[56, 62],
@@ -129,6 +134,7 @@ fn main() {
                     "shift-tab" => &[42, 15],
                     "win-r" => &[125, 19],
                     "enter" => &[28],
+                    "numpad-enter" => &[96],
                     "win-e" => &[125, 18],
                     "win-d" => &[125, 32],
                     "win-l" => &[125, 38],

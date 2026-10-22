@@ -16,6 +16,7 @@ struct HostMonitor {
     bool primary = false;
     double pixelRatio = 1.0;
     int desktopScaleFactor = 100;
+    double refreshRate = 60.0;
 };
 // Host input uses Qt logical coordinates plus pixelRatio; the built layout
 // uses native pixels, with per-monitor Windows desktop scaling.
@@ -31,7 +32,7 @@ struct MonitorLayout {
 
     static MonitorLayout fromValue(const QVariantMap &);
     static MonitorLayout build(QList<HostMonitor> screens);
-    static MonitorLayout single(QSize size, double pixelRatio = 1.0);
+    static MonitorLayout single(QSize size, double pixelRatio = 1.0, double refreshRate = 60.0);
     static QList<HostMonitor> hostScreens();
     static QScreen *primaryScreen();
     static QPoint mapInput(QRect source, QRectF target, QPointF position, QSize framebuffer);

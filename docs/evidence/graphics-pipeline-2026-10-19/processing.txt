@@ -1,0 +1,4 @@
+/private/tmp/fnrdp-pipeline-gpu-conversion.log:PIPELINE_BENCH GPU=true displays=2560x1440+1920x1080 mean=7.970ms p50=7.904ms p95=8.263ms encoded_bytes=6927036
+/private/tmp/fnrdp-pipeline-gpu-conversion.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 0.79s
+/private/tmp/fnrdp-pipeline-cpu-conversion.log:PIPELINE_BENCH GPU=false displays=2560x1440+1920x1080 mean=36.387ms p50=36.495ms p95=37.371ms encoded_bytes=6881649
+/private/tmp/fnrdp-pipeline-cpu-conversion.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 2.85s

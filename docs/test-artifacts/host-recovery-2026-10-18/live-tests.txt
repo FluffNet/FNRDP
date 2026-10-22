@@ -1,0 +1,81 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (build/cargo/debug/deps/fnrdp_core-fcdf98c473dbcf3a)
+
+running 1 test
+[00:05:01:402] [2741833:0029d64b] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] Certificate not checked, /cert:ignore in use.
+[00:05:01:402] [2741833:0029d64b] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] This prevents MITM attacks from being detected!
+[00:05:01:402] [2741833:0029d64b] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] Avoid using this unless in a secure LAN (=no internet) environment
+PASS pause/refresh/resume 1: live pixels, no protocol error
+PASS pause/refresh/resume 2: live pixels, no protocol error
+PASS pause/refresh/resume 3: live pixels, no protocol error
+test host::tests::live_paused_output_and_refresh_resume_without_protocol_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 9.63s
+
+     Running unittests src/bin/fnrdp-host.rs (build/cargo/debug/deps/fnrdp_host-b3b841af8d83e147)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/negotiation_probe.rs (build/cargo/debug/deps/negotiation_probe-0676cecf719832e9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/packaging.rs (build/cargo/debug/deps/packaging-743cf7487c39c556)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (build/cargo/debug/deps/fnrdp_core-fcdf98c473dbcf3a)
+
+running 1 test
+[00:05:12:740] [2742052:0029d725] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[00:05:13:026] [2742052:0029d725] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[00:05:13:026] [2742052:0029d725] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[00:05:13:236] [2742052:0029d725] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[00:05:13:508] [2742052:0029d725] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[00:05:13:508] [2742052:0029d725] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[00:05:13:509] [2742052:0029d725] [ERROR][com.freerdp.core] - [nla_recv_pdu]: ERRCONNECT_LOGON_FAILURE [0x00020014]
+[00:05:13:509] [2742052:0029d725] [ERROR][com.freerdp.core.rdp] - [rdp_recv_callback_int][0x7f57bc0015f0]: CONNECTION_STATE_NLA - nla_recv_pdu() fail
+[00:05:13:509] [2742052:0029d725] [ERROR][com.freerdp.core.rdp] - [rdp_recv_callback_int][0x7f57bc0015f0]: CONNECTION_STATE_NLA status STATE_RUN_FAILED [-1]
+[00:05:13:509] [2742052:0029d725] [ERROR][com.freerdp.core.transport] - [transport_check_fds]: transport_check_fds: transport->ReceiveCallback() - STATE_RUN_FAILED [-1]
+PASS rejected wrong-password
+[00:05:21:535] [2742052:0029d725] [ERROR][com.freerdp.core.transport] - [transport_read_layer]: BIO_read retries exceeded
+[00:05:21:535] [2742052:0029d725] [ERROR][com.freerdp.core] - [transport_read_layer]: ERRCONNECT_CONNECT_TRANSPORT_FAILED [0x0002000D]
+[00:05:27:553] [2742052:0029d725] [ERROR][com.freerdp.core.transport] - [transport_read_layer]: BIO_read retries exceeded
+[00:05:27:553] [2742052:0029d725] [ERROR][com.freerdp.core] - [transport_read_layer]: ERRCONNECT_CONNECT_TRANSPORT_FAILED [0x0002000D]
+[00:05:27:553] [2742052:0029d725] [ERROR][com.freerdp.core] - [freerdp_connect]: freerdp_post_connect failed
+PASS rejected wrong-user
+[00:05:29:572] [2742052:0029d725] [ERROR][com.freerdp.core.nego] - [nego_connect]: Protocol Security Negotiation Failure: HYBRID_REQUIRED_BY_SERVER [0x00000005]
+[00:05:29:572] [2742052:0029d725] [ERROR][com.freerdp.core] - [nego_connect]: ERRCONNECT_HYBRID_REQUIRED_BY_SERVER [0x0002001E]
+PASS rejected tls-only
+[00:05:31:588] [2742052:0029d725] [ERROR][com.freerdp.core.nego] - [nego_connect]: Protocol Security Negotiation Failure: HYBRID_REQUIRED_BY_SERVER [0x00000005]
+[00:05:31:588] [2742052:0029d725] [ERROR][com.freerdp.core] - [nego_connect]: ERRCONNECT_HYBRID_REQUIRED_BY_SERVER [0x0002001E]
+PASS rejected legacy-only
+test host::tests::live_rejects_invalid_credentials_and_security_downgrades ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 22.53s
+
+     Running unittests src/bin/fnrdp-host.rs (build/cargo/debug/deps/fnrdp_host-b3b841af8d83e147)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/negotiation_probe.rs (build/cargo/debug/deps/negotiation_probe-0676cecf719832e9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/packaging.rs (build/cargo/debug/deps/packaging-743cf7487c39c556)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

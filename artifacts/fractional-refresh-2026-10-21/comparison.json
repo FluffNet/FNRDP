@@ -1,0 +1,57 @@
+{
+  "before": {
+    "state": "connected",
+    "clientScreens": [
+      {
+        "desktopScaleFactor": 100,
+        "height": 1080,
+        "name": "eDP-1",
+        "orientation": 0,
+        "physicalHeight": 173,
+        "physicalWidth": 309,
+        "primary": true,
+        "refreshRate": 60.04899978637695,
+        "scale": 1,
+        "width": 1920,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "monitors": [
+      {
+        "maxRefreshRate": 60.04899978637695,
+        "name": "Virtual-FNRDP-1792564149763131775-1",
+        "refreshRate": 60
+      }
+    ],
+    "codec": "H.264 AVC444v2"
+  },
+  "after": {
+    "state": "connected",
+    "clientScreens": [
+      {
+        "desktopScaleFactor": 100,
+        "height": 1080,
+        "name": "eDP-1",
+        "orientation": 0,
+        "physicalHeight": 173,
+        "physicalWidth": 309,
+        "primary": true,
+        "refreshRate": 60.04899978637695,
+        "scale": 1,
+        "width": 1920,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "monitors": [
+      {
+        "maxRefreshRate": 60.04899978637695,
+        "name": "Virtual-FNRDP-1792565012063-1",
+        "refreshRate": 60.049
+      }
+    ],
+    "codec": "H.264 AVC444v2",
+    "fallback": ""
+  }
+}

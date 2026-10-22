@@ -1,0 +1,13 @@
+Oct 19 14:59:32 shy-pc fnrdp-host[921464]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 14:59:33 shy-pc fnrdp-host[921464]: Native AV1 full-color decoder negotiated
+Oct 19 14:59:33 shy-pc fnrdp-host[921464]: Graphics surface ready: 4480x1440, 2 independent surfaces, av1_vaapi
+Oct 19 14:59:37 shy-pc fnrdp-host[921464]: Graphics performance: AV1 (full color), independent surfaces, 25.9 fps, 6.48 Mbit/s encoded, 18.70 ms encode/frame
+Oct 19 14:59:42 shy-pc fnrdp-host[921464]: Graphics performance: AV1 (full color), independent surfaces, 32.4 fps, 7.49 Mbit/s encoded, 19.29 ms encode/frame
+Oct 19 14:59:47 shy-pc fnrdp-host[921464]: Graphics performance: AV1 (full color), independent surfaces, 30.7 fps, 8.59 Mbit/s encoded, 21.49 ms encode/frame
+Oct 19 14:59:52 shy-pc fnrdp-host[921464]: Graphics performance: AV1 (full color), independent surfaces, 22.3 fps, 9.76 Mbit/s encoded, 28.57 ms encode/frame
+Oct 19 15:00:21 shy-pc fnrdp-host[921464]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 15:00:26 shy-pc fnrdp-host[921464]: Graphics performance: H.264 AVC444v2, independent surfaces, 27.0 fps, 17.09 Mbit/s encoded, 22.87 ms encode/frame
+Oct 19 15:00:29 shy-pc fnrdp-host[921464]: Native AV1 fallback: Client did not negotiate AV1
+Oct 19 15:00:31 shy-pc fnrdp-host[921464]: Graphics performance: H.264 AVC444v2, independent surfaces, 25.0 fps, 25.60 Mbit/s encoded, 24.50 ms encode/frame
+Oct 19 15:00:36 shy-pc fnrdp-host[921464]: Graphics performance: H.264 AVC444v2, independent surfaces, 25.1 fps, 25.69 Mbit/s encoded, 24.49 ms encode/frame
+Oct 19 15:00:41 shy-pc fnrdp-host[921464]: Graphics performance: H.264 AVC444v2, independent surfaces, 22.3 fps, 22.83 Mbit/s encoded, 24.41 ms encode/frame

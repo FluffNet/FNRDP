@@ -1,0 +1,345 @@
+Start testing: Oct 19 13:25 IDT
+----------------------------------------------------------
+1/1 Testing: rust_core_tests
+1/1 Test: rust_core_tests
+Command: "/usr/bin/cmake" "-E" "env" "CARGO_TARGET_DIR=/home/mai/FNRDP-host-dev/build/cargo" "/usr/bin/cargo" "test" "--locked" "--offline" "--manifest-path" "/home/mai/FNRDP-host-dev/Cargo.toml"
+Directory: /home/mai/FNRDP-host-dev/build
+"rust_core_tests" start time: Oct 19 13:25 IDT
+Output:
+----------------------------------------------------------
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (cargo/debug/deps/fnrdp_core-937849d32f526300)
+
+running 183 tests
+test clipboard::tests::marker_loss_does_not_echo_remote_text_or_hide_local_changes ... ok
+test clipboard::tests::obsolete_replies_and_drop_acks_are_ignored ... ok
+test clipboard::tests::publication_fallback_requires_failure_and_preserves_newer_local_copy ... ok
+test clipboard::tests::png_fallback_serialization_and_text ... ok
+test drop_protocol::tests::native_drop_coordinates_are_bounded_and_exact ... ok
+test host::auth::tests::restrict_accounts ... ok
+test host::audio::recovery::tests::recovery_never_owns_unrelated_audio_modules ... ok
+test host::audio::recovery::tests::pipewire_short_listing_retains_module_handles ... ok
+test files::tests::incoming_url_fallback_preserves_unicode_and_folders_without_traversal ... ok
+test host::clipboard::request_tests::repeated_format_announcements_cannot_swap_data_responses ... ok
+test host::cursor::tests::metadata_alpha_stride_hotspot_and_position_only_updates ... ok
+test host::cursor::tests::metadata_rejects_truncation_overflow_dimensions_and_stride ... ok
+test host::clipboard::tests::html_roundtrip ... ok
+test host::cursor::tests::selects_visible_monitor_and_hides_only_when_all_readers_agree ... ok
+test host::cursor::tests::spa_objects_have_aligned_property_values ... ok
+test host::devices::cache::tests::eof_cache_and_mutations_are_bounded ... ok
+test host::devices::printing::tests::printer_announcements_are_bounded_and_unicode ... ok
+test host::clipboard::tests::invalid_offsets_are_bounded ... ok
+test credentials::tests::rejected_wallet_password_is_never_returned_and_retry_waits ... ok
+test host::cursor::tests::encoded_pointer_roundtrips_through_system_freerdp_decoder ... ok
+test host::display::tests::live_layouts_bound_negative_positions_and_allocations ... ok
+test host::devices::wire::tests::sixty_four_bit_offsets_and_unicode_are_lossless ... ok
+test host::cursor::tests::rdp_bottom_up_masks_and_legacy_size_fallback ... ok
+test host::graphics::encoder::tests::hardware_avc444_preserves_moving_desktop_colors ... ignored, requires an accessible VA-API H.264 encoder
+test host::files::tests::descriptors_reject_traversal ... ok
+test host::files::tests::rejects_remote_and_invalid_urls ... ok
+test host::graphics::tests::avc444_subpictures_share_a_frame_and_use_their_own_payloads ... ok
+test host::graphics::tests::capabilities_select_only_advertised_supported_formats ... ok
+test host::graphics::tests::graphics_fallbacks_are_bounded_and_keep_enhanced_formats_first ... ok
+test host::devices::cache::tests::large_offset_reads_never_wrap_or_cross_cached_bounds ... ok
+test files::tests::paths_limits_and_directory_links ... ok
+test host::graphics::tests::graphics_timestamps_pack_utc_components_and_roll_over_at_midnight ... ok
+test host::files::tests::cache_reclaims_dead_sessions_and_checks_disk_capacity ... ok
+test files::tests::staging_does_not_preload_large_files_and_is_bounded ... ok
+test files::tests::fallback_preserves_deleted_files_and_old_clipboard_generations ... ok
+test host::graphics::tiles::tests::combined_width_does_not_reach_the_encoder_and_large_monitors_are_split ... ok
+test files::tests::image_file_fallback_is_private_bounded_and_cleaned_on_disconnect ... ok
+test host::graphics::tests::slow_clients_cannot_accumulate_a_video_queue ... ok
+test host::files::tests::huge_files_stream_and_pinned_handles_survive_rename ... ok
+test files::tests::incoming_alias_uses_private_temporary_fallback_and_never_deletes_source ... ok
+test host::graphics::tiles::tests::hardware_wide_and_portrait_monitors_preserve_colors_and_frame_boundaries ... ignored, requires an accessible VA-API or NVENC encoder for both full-size monitors
+test host::graphics_tests::live_graphics_motion_and_input ... ignored, requires the authorized live host, account and GraphicsMotion.qml fixture
+test host::graphics_tests::live_graphics_transport_stability ... ignored, requires an authorized live host and account; checks 75 seconds of UDP graphics
+test host::graphics::tiles::tests::mixed_portrait_outputs_are_independent_and_preserve_gaps ... ok
+test host::input::tests::pointer_coordinates_follow_fractional_and_mixed_monitor_scaling ... ok
+test host::input::tests::right_modifiers_meta_and_navigation_use_evdev_positions ... ok
+test host::input::tests::surrogate_press_and_release_can_be_interleaved ... ok
+test host::layout::tests::each_display_retains_its_client_maximum_when_a_lower_mode_is_selected ... ok
+test host::layout::tests::remembered_remote_scales_are_bounded_and_contain_no_output_ownership ... ok
+test host::layout::tests::remote_scaling_keeps_adjusted_positions_but_never_adopts_physical_outputs ... ok
+test host::devices::tests::client_paths_and_payloads_are_bounded ... ok
+test host::output::tests::a_paused_client_resumes_with_a_full_redraw_even_if_pixels_did_not_change ... ok
+test host::manager::tests::authentication_modes_do_not_silently_downgrade ... ok
+test host::manager::tests::only_local_desktop_accounts_are_discovered ... ok
+test host::login::tests::sign_in_uses_primary_monitor_with_negative_origin_and_portrait_layout ... ok
+test host::ownership::tests::bounded_pending_authentication_does_not_evict_the_desktop ... ok
+test host::names::tests::own_netbios_queries_and_malformed_packets ... ok
+test host::output::tests::refresh_while_paused_never_unpauses_the_client ... ok
+test host::ownership::tests::revoked_physical_generation_cannot_claim_or_evict ... ok
+test host::reconnect::tests::malformed_protocol_fields_are_rejected ... ok
+test host::ownership::tests::replacement_waits_for_all_previous_cleanup ... ok
+test host::reconnect::tests::grants_require_a_drop_and_are_one_use_only ... ok
+test host::reconnect::tests::standard_hmac_matches_rfc_2104_vector ... ok
+test host::panels::tests::cloning_keeps_vertical_layout_and_settings_without_reusing_applet_ids ... ok
+test host::router::tests::hint_never_authenticates_and_ambiguous_legacy_prefixes_do_not_route ... ok
+test host::reconnect::tests::rotation_revocation_expiry_and_desktop_change_reject_old_proofs ... ok
+test host::seat::tests::greeter_replacement_requires_observed_authenticated_desktop ... ok
+test host::seat::tests::login_hook_preserves_policy_migrates_and_removes_only_owned_lines ... ok
+test host::seat::tests::physical_vt_keys_are_exact ... ok
+test host::seat::tests::remote_startup_requires_the_exact_system_manager_cgroup ... ok
+test host::seat::tests::user_bus_proxy_and_remote_logins_are_not_physical_takeovers ... ok
+test host::seat::tests::input_protection_is_retained_until_the_last_hosted_account_ends ... ok
+test host::seat::tests::device_scan_skips_virtual_relays_and_sound_without_opening_evdev ... ok
+test host::tests::desktop_bounds ... ok
+test host::session::tests::login_screen_recovery_targets_only_the_active_seat_greeter ... ok
+test host::session::tests::logout_returns_only_the_departed_physical_terminal_to_the_greeter ... ok
+test host::session::tests::startup_never_reuses_an_occupied_terminal ... ok
+test host::tests::live_monitor_layouts_and_pixels ... ignored, requires the authorized live FNRDP Host and account credentials
+test host::tests::live_paused_output_and_refresh_resume_without_protocol_errors ... ignored, requires the authorized live FNRDP Host and account credentials
+test host::tests::live_rejects_invalid_credentials_and_security_downgrades ... ignored, requires the authorized live FNRDP Host and account credentials
+test host::tests::live_takeover_delivers_server_reason ... ignored, requires the authorized host and a physical-console takeover during the test
+test host::tests::live_tls_cookie_recovers_without_password_and_rejects_replay ... ignored, requires the authorized live TLS host; deliberately breaks its own test socket
+test input::tests::alt_tab_and_meta_forward_as_scancodes_and_release_on_focus_loss ... ok
+test input::tests::button_and_wheel_flags_release_without_stuck_buttons ... ok
+test input::tests::repeated_release_keeps_key_down_until_real_release ... ok
+test input::tests::side_buttons_use_extended_pdus_and_release_on_focus_loss ... ok
+test launch::tests::desktop_profile_paths_escape_reserved_and_unicode_characters ... ok
+test microphone::client::tests::device_names_preserve_unicode_quotes_and_monitor_filtering ... ok
+test microphone::tests::fragmented_packets_reject_overflow_and_recover_at_next_first ... ok
+test input::tests::release_shortcut_is_consumed_locally_and_releases_held_input ... ok
+test json::tests::system_parser_and_canonical_format ... ok
+test microphone::tests::rejects_duplicate_ids_multiple_defaults_and_bad_labels ... ok
+test monitors::tests::wayland_output_transform_overrides_ambiguous_qt_orientation ... ok
+test monitors::tests::preserves_each_clients_refresh_limit_through_repeated_layout_validation ... ok
+test monitors::tests::portrait_negative_mirror_remove_and_limits ... ok
+test rdp::drive::posix::tests::paths_cannot_escape_and_links_preserve_identity ... ok
+test preflight::tests::rejects_closed_ports_and_honors_cancellation ... ok
+test monitors::tests::fixed_shared_desktop_fits_whole_frame_on_primary ... ok
+test monitors::tests::native_pixels_preserve_fractional_and_mixed_scale_edges ... ok
+test rdp::image::tests::rejects_truncated_and_hostile_images ... ok
+test rdp::image::tests::image_roundtrip_uses_rust_and_system_png ... ok
+test preflight::tests::only_rdp_services_pass_before_credentials ... ok
+test rdp::image::tests::indexed_top_down_padding_and_dib_v5_masks ... ok
+test rdp::security::tests::accepted_certificate_is_scoped_and_rejection_blocks_retry ... ok
+test resolver::tests::accepts_real_windows_reply_and_compressed_names ... ok
+test rdp::image::tests::png_alpha_and_dib_rgb_orientation ... ok
+test resolver::tests::rejects_compression_cycles_and_out_of_bounds_names ... ok
+[libx264 @ 0x7f92140c73c0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+test resolver::tests::rejects_wrong_transactions_names_flags_and_addresses ... ok
+test resolver::tests::workstation_query_encoding_and_bounds ... ok
+[libx264 @ 0x7f92140c73c0] profile High, level 3.0, 4:2:0, 8-bit
+[libx264 @ 0x7f92140c73c0] frame I:2     Avg QP: 0.00  size:   378
+[libx264 @ 0x7f92140c73c0] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f92140c73c0] final ratefactor: -17.23
+[libx264 @ 0x7f92140c73c0] 8x8 transform intra:0.0%
+[libx264 @ 0x7f92140c73c0] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+[libx264 @ 0x7f92140c73c0] i16 v,h,dc,p: 75%  0% 25%  0%
+[libx264 @ 0x7f92140c73c0] i8c dc,h,v,p: 100%  0%  0%  0%
+[libx264 @ 0x7f92140c73c0] kb/s:181.68
+[libx264 @ 0x7f92140c73c0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f92140c73c0] profile High, level 3.0, 4:2:0, 8-bit
+test rdp::tests::administrative_session_reaches_system_freerdp_settings ... ok
+[libx264 @ 0x7f92140c73c0] frame I:2     Avg QP: 0.00  size:   378
+[libx264 @ 0x7f92140c73c0] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f92140c73c0] final ratefactor: -17.23
+[libx264 @ 0x7f92140c73c0] 8x8 transform intra:0.0%
+[libx264 @ 0x7f92140c73c0] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+[libx264 @ 0x7f92140c73c0] i16 v,h,dc,p: 75%  0% 25%  0%
+[libx264 @ 0x7f92140c73c0] i8c dc,h,v,p: 100%  0%  0%  0%
+[libx264 @ 0x7f92140c73c0] kb/s:181.68
+test session::tests::cancellation_and_answers_wake_the_session_thread ... ok
+[libx264 @ 0x7f92140c73c0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f92140c73c0] profile High, level 3.0, 4:2:0, 8-bit
+test session::tests::cancellation_wakes_certificate_and_caps_bound_layout ... ok
+test rdp::tests::client_really_advertises_h264_and_avc444_to_system_freerdp ... ok
+test rdp::tests::real_monitor_definitions_controls_hotplug_and_fractional_dpi ... ok
+test resolver::tests::ip_dns_and_concise_failure_without_helpers ... [libx264 @ 0x7f92140c73c0] okframe I:2     Avg QP: 0.00  size:   378
+
+[libx264 @ 0x7f92140c73c0] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f92140c73c0] final ratefactor: -17.23
+[libx264 @ 0x7f92140c73c0] 8x8 transform intra:0.0%
+[libx264 @ 0x7f92140c73c0] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+[libx264 @ 0x7f92140c73c0] i16 v,h,dc,p: 75%  0% 25%  0%
+[libx264 @ 0x7f92140c73c0] i8c dc,h,v,p: 100%  0%  0%  0%
+[libx264 @ 0x7f92140c73c0] kb/s:181.68
+test session::tests::certificate_policies_prompt_reject_or_accept_temporarily_and_honor_cancellation ... ok
+test session::tests::deliberate_server_endings_never_trigger_automatic_reconnect ... ok
+test session::tests::controller_reconnects_and_always_cleans_up ... ok
+test session::tests::disabled_clipboard_cancels_late_replies_and_can_enable_after_login ... ok
+[libx264 @ 0x7f92140c73c0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f92140c73c0] profile High, level 3.0, 4:2:0, 8-bit
+[libx264 @ 0x7f92140c73c0] frame I:2     Avg QP: 0.00  size:   378
+[libx264 @ 0x7f92140c73c0] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f92140c73c0] final ratefactor: -17.23
+[libx264 @ 0x7f92140c73c0] 8x8 transform intra:0.0%
+[libx264 @ 0x7f92140c73c0] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+[libx264 @ 0x7f92140c73c0] i16 v,h,dc,p: 75%  0% 25%  0%
+[libx264 @ 0x7f92140c73c0] i8c dc,h,v,p: 100%  0%  0%  0%
+[libx264 @ 0x7f92140c73c0] kb/s:181.68
+test host::login::tests::password_keyboard_respects_shift_release_and_french_layout ... ok
+test host::graphics::tests::recreated_graphics_surface_receives_a_complete_avc444_picture ... ok
+test session::tests::negotiated_clipboard_formats_and_stale_replies_share_one_policy ... ok
+test session::tests::owned_input_snapshots_coalesce_without_native_payloads ... ok
+test session::tests::initial_compatibility_retry_is_bounded_and_reports_only_final_rejection ... ok
+test session::tests::ping_boundaries_and_freshness ... ok
+test settings::tests::legacy_ini_migrates_lists_and_paths ... ok
+test settings::tests::roundtrip_preferences_accounts_and_unicode ... ok
+test session::tests::recovery_route_rejects_idle_duplicate_and_expired_sessions ... ok
+test state::tests::automatic_bar_width_migrates_only_the_previous_default ... ok
+test session::tests::delayed_hover_keeps_latest_position_but_preserves_drag_and_click_order ... ok
+test state::tests::disconnect_confirmation_is_global_and_survives_restart ... ok
+test state::tests::accounts_do_not_leak_to_new_hosts_and_only_success_saves ... ok
+test state::tests::profile_utf16_and_invalid_bytes ... ok
+test state::tests::manual_resolution_requires_a_connected_single_monitor_server ... ok
+test state::tests::removed_security_switch_is_not_restored_or_saved ... ok
+test state::tests::credentials_wait_for_successful_preflight_for_current_destination ... ok
+test state::tests::shortcut_forwarding_defaults_on_and_keeps_an_explicit_opt_out ... ok
+test state::tests::removed_program_settings_and_tab_migrate_once ... ok
+test storage::tests::active_and_crashed_locks ... ok
+test surface::tests::fractional_native_pixels_align_without_filtering ... ok
+test tests::hostnames_ips_ports ... ok
+test tests::legacy_profile_cannot_disable_automatic_security_negotiation ... ok
+test tests::multi_monitor_profile_and_display_channel ... ok
+test tests::old_profiles_and_options_cannot_launch_an_alternate_program ... ok
+test tests::preserves_domain_authentication_after_name_resolution ... ok
+test tests::profiles_round_trip_no_passwords ... ok
+test tests::profile_preserves_certificate_policy_and_administrative_session_request ... ok
+test tests::rdp_string_colons_and_password_blobs ... ok
+test tests::rejects_argument_injection_and_bad_dimensions ... ok
+test tests::saved_account_destinations_normalize_and_stay_separate ... ok
+test tests::wallet_identity_normalizes_and_separates_accounts ... ok
+test transport::probe::tests::three_failures_stop_probing_until_a_new_connection ... ok
+test transport::reliable::tests::congestion_notification_is_answered_once_then_awaits_the_response_ack ... ok
+test resolver::tests::parser_never_panics_on_packet_noise ... ok
+test transport::reliable::tests::retransmission_advances_coded_sequence_and_ack_reset_trims_history ... ok
+test state::tests::history_is_bounded_and_removal_forgets_all_known_accounts ... ok
+test transport::reliable::tests::selective_ack_never_discards_a_missing_older_source_packet ... ok
+test transport::reliable::tests::malformed_packets_and_queues_are_bounded ... ok
+test state::tests::session_changes_require_reconnect_only_for_negotiated_settings ... ok
+test transport::reliable::tests::windows_zero_length_run_acknowledges_one_datagram ... ok
+test rdp::tests::automatic_security_and_compatibility_retry_use_real_system_settings ... ok
+test transport::reliable::tests::selectively_acked_packets_cannot_advance_beyond_a_gap_in_the_receive_window ... ok
+test transport::tests::local_bootstrap_release_preserves_request_binding_and_rejects_bad_packets ... ok
+test transport::reliable::tests::windows_fec_coded_numbers_do_not_discard_valid_source_data_or_acks ... ok
+test transport::tests::migration_lists_are_bounded_and_support_multiple_dynamic_channels ... ok
+test transport::tests::reused_dynamic_channel_ids_follow_the_new_create_transport ... ok
+test transport::tests::transport_reply_cannot_modify_unrelated_channel_packets ... ok
+test state::tests::password_saving_requires_explicit_consent_and_success ... ok
+test wallet::tests::live_wallet_roundtrip_removes_its_temporary_entry ... ignored, Requires an authorized desktop with an unlocked system wallet
+test transport::reliable::tests::reordering_loss_duplicates_and_wrap_preserve_exact_bytes ... ok
+[libx264 @ 0x7f9228000d40] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[h264_nvenc @ 0x7f9220001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+test transport::tests::reconnect_rearms_hooks_and_clears_old_udp_routes_without_affecting_other_sessions ... ok
+[libx264 @ 0x7f9228000d40] profile Constrained Baseline, level 5.0, 4:2:0, 8-bit
+[libx264 @ 0x7f9220001240] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f9220001240] profile Constrained Baseline, level 1.2, 4:2:0, 8-bit
+test host::ownership::tests::timeout_does_not_admit_overlapping_desktop_resources ... ok
+test transport::tls::tests::tls_requires_the_tcp_servers_public_key_before_application_data ... ok
+[h264_nvenc @ 0x7f9234112640] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+[libx264 @ 0x7f9234112640] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f9234112640] profile Constrained Baseline, level 3.0, 4:2:0, 8-bit
+[libx264 @ 0x7f9220001240] frame I:1     Avg QP:19.00  size:   728
+[libx264 @ 0x7f9220001240] frame P:23    Avg QP:26.35  size:   116
+[libx264 @ 0x7f9220001240] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f9220001240] mb P  I16..4: 69.1%  0.0%  0.0%  P16..4: 30.9%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+[libx264 @ 0x7f9220001240] coded y,uvDC,uvAC intra: 0.5% 2.7% 1.5% inter: 0.4% 24.0% 22.0%
+[libx264 @ 0x7f9220001240] i16 v,h,dc,p: 97%  1%  2%  0%
+[libx264 @ 0x7f9220001240] i8c dc,h,v,p: 83%  7%  9%  1%
+[libx264 @ 0x7f9220001240] ref P L0:  0.0% 100.0%
+[libx264 @ 0x7f9220001240] kb/s:135.40
+test crypto::tests::system_crypto ... ok
+test credentials::tests::cancelled_derivation_cannot_create_vault ... ok
+[h264_nvenc @ 0x7f923472f1c0] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+[libx264 @ 0x7f923472f1c0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f923472f1c0] profile Constrained Baseline, level 3.0, 4:2:0, 8-bit
+test vault::tests::existing_qt_vault_is_compatible ... ok
+[h264_nvenc @ 0x7f9220001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+[libx264 @ 0x7f9220001240] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f9220001240] profile Constrained Baseline, level 1.3, 4:2:0, 8-bit
+test vault::tests::persistence_conflicts_tampering_and_permissions ... ok
+[libx264 @ 0x7f9220001240] frame I:1     Avg QP:19.00  size:   745
+[libx264 @ 0x7f9220001240] frame P:23    Avg QP:25.30  size:   131
+[libx264 @ 0x7f9220001240] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f9220001240] mb P  I16..4: 78.3%  0.0%  0.0%  P16..4: 21.7%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+[libx264 @ 0x7f9220001240] coded y,uvDC,uvAC intra: 0.4% 3.8% 2.9% inter: 0.3% 14.9% 14.3%
+[libx264 @ 0x7f9220001240] i16 v,h,dc,p: 98%  1%  2%  0%
+[libx264 @ 0x7f9220001240] i8c dc,h,v,p: 92%  1%  7%  0%
+[libx264 @ 0x7f9220001240] ref P L0:  0.0% 100.0%
+[libx264 @ 0x7f9220001240] kb/s:150.48
+[libx264 @ 0x7f9234112640] frame I:1     Avg QP:19.00  size:   936
+[libx264 @ 0x7f9234112640] frame P:5     Avg QP:18.00  size:   509
+[libx264 @ 0x7f9234112640] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f9234112640] mb P  I16..4: 92.1%  0.0%  0.0%  P16..4:  7.9%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+[libx264 @ 0x7f9234112640] coded y,uvDC,uvAC intra: 0.0% 0.2% 0.0% inter: 4.8% 100.0% 0.0%
+[libx264 @ 0x7f9234112640] i16 v,h,dc,p: 87%  6%  6%  0%
+[libx264 @ 0x7f9234112640] i8c dc,h,v,p: 98%  0%  2%  0%
+[libx264 @ 0x7f9234112640] ref P L0:  1.6% 98.4%
+[libx264 @ 0x7f9234112640] kb/s:556.64
+[libx264 @ 0x7f923472f1c0] frame I:1     Avg QP:19.00  size:   856
+[libx264 @ 0x7f923472f1c0] frame P:5     Avg QP:18.00  size:   451
+[libx264 @ 0x7f923472f1c0] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f923472f1c0] mb P  I16..4: 97.0%  0.0%  0.0%  P16..4:  3.0%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+[libx264 @ 0x7f923472f1c0] coded y,uvDC,uvAC intra: 0.0% 0.9% 0.0% inter: 43.8% 100.0% 0.0%
+[libx264 @ 0x7f923472f1c0] i16 v,h,dc,p: 85%  0% 15%  0%
+[libx264 @ 0x7f923472f1c0] i8c dc,h,v,p: 98%  0%  2%  0%
+[libx264 @ 0x7f923472f1c0] ref P L0: 68.8% 31.2%
+[libx264 @ 0x7f923472f1c0] kb/s:497.44
+test host::graphics::tiles::tests::monitor_images_decode_independently_in_one_atomic_frame ... ok
+[h264_nvenc @ 0x7f9220001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+test session::tests::appearance_choices_survive_settings_profiles_and_ignored_legacy_presets ... ok
+[libx264 @ 0x7f9220001240] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+[libx264 @ 0x7f9220001240] profile Constrained Baseline, level 5.0, 4:2:0, 8-bit
+test rdp::tests::explicit_appearance_survives_all_presets_info_regeneration_and_reconnect ... ok
+[libx264 @ 0x7f9220001240] frame I:1     Avg QP:19.00  size:  4434
+[libx264 @ 0x7f9220001240] frame P:23    Avg QP:19.00  size:  5546
+[libx264 @ 0x7f9220001240] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f9220001240] mb P  I16..4: 96.5%  0.0%  0.0%  P16..4:  3.5%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+[libx264 @ 0x7f9220001240] coded y,uvDC,uvAC intra: 0.0% 0.0% 0.0% inter: 0.0% 1.5% 1.4%
+[libx264 @ 0x7f9220001240] i16 v,h,dc,p: 100%  0%  0%  0%
+[libx264 @ 0x7f9220001240] i8c dc,h,v,p: 100%  0%  0%  0%
+[libx264 @ 0x7f9220001240] ref P L0:  0.0% 100.0%
+[libx264 @ 0x7f9220001240] kb/s:5280.00
+test host::graphics::encoder::tests::moving_colors_roundtrip_without_chroma_trails_after_odd_resize ... ok
+[libx264 @ 0x7f9228000d40] frame I:1     Avg QP:19.00  size: 33122
+[libx264 @ 0x7f9228000d40] frame P:39    Avg QP:26.62  size: 11325
+[libx264 @ 0x7f9228000d40] mb I  I16..4: 100.0%  0.0%  0.0%
+[libx264 @ 0x7f9228000d40] mb P  I16..4: 80.2%  0.0%  0.0%  P16..4: 19.8%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+[libx264 @ 0x7f9228000d40] coded y,uvDC,uvAC intra: 1.6% 4.2% 3.1% inter: 1.9% 26.5% 24.0%
+[libx264 @ 0x7f9228000d40] i16 v,h,dc,p: 98%  2%  0%  0%
+[libx264 @ 0x7f9228000d40] i8c dc,h,v,p: 86%  5%  9%  0%
+[libx264 @ 0x7f9228000d40] ref P L0:  0.3% 99.7%
+[libx264 @ 0x7f9228000d40] kb/s:11394.91
+test host::graphics::encoder::tests::real_desktop_colors_survive_a_moving_avc444_roundtrip ... ok
+test session::tests::first_image_recovery_reuses_credentials_and_security_and_is_bounded ... ok
+
+test result: ok. 173 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 4.02s
+
+     Running unittests src/bin/fnrdp-host.rs (cargo/debug/deps/fnrdp_host-5801b8f13f40fa7c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/negotiation_probe.rs (cargo/debug/deps/negotiation_probe-6386eec0a601c7f4)
+
+running 1 test
+test tests::parses_selection_rejection_and_old_server_confirmation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/packaging.rs (cargo/debug/deps/packaging-eb5cf5c148414f87)
+
+running 1 test
+test rdp_defaults_preserve_other_handlers_and_survive_upgrade_and_removal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests fnrdp_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+<end of output>
+Test time =   4.52 sec
+----------------------------------------------------------
+Test Passed.
+"rust_core_tests" end time: Oct 19 13:25 IDT
+"rust_core_tests" time elapsed: 00:00:04
+----------------------------------------------------------
+
+End testing: Oct 19 13:25 IDT

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-18",
+  "timezone": "Asia/Jerusalem",
+  "version": "2026.10-3",
+  "baseline": "cbb81a801fb4fc5e9fa24c4b68c9fff398921cb4",
+  "rootCause": "Native recovery removed UDP hooks and disabled multitransport; FreeRDP in-place reconnect skips PreConnect.",
+  "implementation": {
+    "language": "Rust",
+    "newDependencies": 0,
+    "publicPerAttemptCallback": "RetryDialog, preserving client_common_retry_dialog limits and delay",
+    "freshTunnelAndRoutesOnEveryAttempt": true,
+    "tcpCertificatePinAndNewRequestCookieBindingRetained": true,
+    "failedHandshakeRetainsTcp": true,
+    "repeatedUdpFaultGuardSecondsAfterRecovery": 60,
+    "processWideUdpSuppressionRemoved": true,
+    "tcpFallbackRetriedForUdpOnNextIndependentReconnect": true,
+    "liveTcpFallbackSpontaneouslyUpgradesWithoutReconnect": false
+  },
+  "tests": [
+    { "path": "FNRDP to Windows 10", "authentication": "Extended NLA", "fullOutageRuns": 2, "installedOutageStart": "11:55:56", "installedOutageEnd": "11:56:11", "udpAfterRecovery": true, "passwordPromptAfterOutage": false, "udpOnlyFallback": "pass; actual 45-second output UDP filter", "finalPhoto": "images/host-udp-reconnect-2026-10-18/udp-reconnect-windows-final-info.png" },
+    { "path": "FNRDP to FNRDP Host", "authentication": "TLS + standard ARC proof", "account": "fnrdptls", "fullOutageRuns": 2, "installedOutageStart": "11:56:01", "installedOutageEnd": "11:56:16", "udpGraphicsRestored": "11:56:25", "passwordPromptAfterOutage": false, "udpOnlyFallbackStart": "11:57:30", "udpOnlyFallbackEnd": "11:58:15", "udpDatagramsBlockedInInstalledRun": 364, "codecOnTcpFallback": "AVC444v2", "subsequentTcpReset": "11:59:12", "udpGraphicsRestoredAgain": "11:59:17", "finalPhoto": "images/host-udp-reconnect-2026-10-18/udp-reconnect-native-final-info.png" },
+    { "path": "Windows 10 mstsc to FNRDP Host", "authentication": "TLS + standard ARC proof", "account": "sy", "outageStart": "11:56:46", "outageEnd": "11:57:01", "proofAccepted": "11:57:04", "udpGraphicsRestored": "11:57:05", "passwordEnteredAfterOutage": false, "freshPasswordBeforeTestAfterServiceInstallation": true }
+  ],
+  "inputAndDesktop": { "existingFixtureProcessesSurvived": true, "syntheticKeyboardAndPointer": "pass", "finalSyClicks": 11, "finalFnrdptlsClicks": 8, "physicalInputFeelTested": false },
+  "checks": { "unitPassed": 138, "integrationPassed": 2, "environmentDependentIgnored": 8, "allTargetsStrictClippy": "pass", "releaseMakeFakeroot": "pass", "packagedCTest": "pass", "realFreeRdpHookLifecycleRegression": "pass" },
+  "installed": { "machines": ["192.168.0.93", "192.168.0.24"], "clientSha256": "a7097b29661f0e9173599ec1113fbdff682faa3eaf8ea5750397285793dade07", "hostSha256": "899f03dba6140247b0f6e86feb443da021679954542f3e5bb7f7aeef2539cd1c", "stagedBinariesMatchInstalled": true },
+  "limits": ["Existing reliable MS-RDPEUDP version 2 with TLS; RDPEUDP2, FEC reconstruction and lossy DTLS remain unfinished", "No new WAN, physical-device or GPU benchmarks", "Windows 11 is not tested", "A TCP fallback remains TCP until another reconnect"],
+  "cleanup": { "temporaryNetworkFiltersRemoved": true, "sessionsLeftConnected": true, "ktorrentLeftRunning": true }
+}

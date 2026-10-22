@@ -12,13 +12,13 @@ public:
     ~Session() override;
     void stop(); void answerCertificate(int decision);
     void key(quint32 scan,bool down,bool repeat=false); void unicode(QString text);
-    void mouse(quint16 flags,int x,int y); void resizeDesktop(int width,int height);
+    void mouse(quint32 flags,int x,int y); void resizeDesktop(int width,int height);
     void setMonitorLayout(MonitorLayout layout);
     void setMonitorScreens(QVariantList screens);
     void setClipboard(QString text,QImage image={},QList<QUrl> files={});
     void dropFiles(QList<QUrl> files,int x,int y); void setRuntimeOption(QString key,bool enabled);
     void shortcut(const char *name);
-    QImage takeFrame();
+    void *takeFrame();
 signals:
     void status(QString state,QString message); void credentialsRejected(); void frameAvailable();
     void cursorImageAvailable(QImage image,QPoint hotspot); void cursorShapeAvailable(int shape);

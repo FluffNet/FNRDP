@@ -1,0 +1,746 @@
+//! Clipboard channel callbacks enqueue owned data. Wayland runs only on the peer thread.
+use super::desktop::clipboard::{Clipboard, Content};
+use super::*;
+use std::{collections::VecDeque, sync::Mutex};
+const LIMIT: usize = 64 * 1024 * 1024;
+enum Event {
+    Acknowledged(bool),
+    Formats(Vec<(u32, String)>),
+    Request(u32),
+    Data(Vec<u8>, bool),
+    FileRequest(FileRequest),
+    FileData(u32, Vec<u8>, bool),
+    Lock(u32),
+    Unlock(u32),
+}
+#[derive(Default)]
+struct Events {
+    queue: VecDeque<Event>,
+}
+#[derive(Default)]
+struct RequestGate {
+    generation: u64,
+    outstanding: Option<(u32, String, u64)>,
+}
+impl RequestGate {
+    fn changed(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+    }
+    fn waiting(&self) -> bool {
+        self.outstanding.is_some()
+    }
+    fn issue(&mut self, value: (u32, String)) -> bool {
+        if self.waiting() {
+            return false;
+        }
+        self.outstanding = Some((value.0, value.1, self.generation));
+        true
+    }
+    fn complete(&mut self) -> Option<(u32, String)> {
+        let (id, name, generation) = self.outstanding.take()?;
+        (generation == self.generation).then_some((id, name))
+    }
+}
+unsafe extern "C" {
+    fn cliprdr_server_context_new(vcm: *mut c_void) -> *mut HostClip;
+    fn cliprdr_server_context_free(clip: *mut HostClip);
+}
+unsafe fn push(clip: *mut HostClip, event: Event) {
+    unsafe {
+        let q = &*(*clip).custom.cast::<Mutex<Events>>();
+        if let Ok(mut q) = q.lock() {
+            if q.queue.len() < 16 {
+                q.queue.push_back(event);
+            }
+        }
+    }
+}
+unsafe extern "C" fn formats(clip: *mut HostClip, list: *const ClipFormats) -> u32 {
+    unsafe {
+        if list.is_null()
+            || (*list).numFormats > 256
+            || ((*list).numFormats > 0 && (*list).formats.is_null())
+        {
+            return 13;
+        }
+        let mut values = Vec::new();
+        for i in 0..(*list).numFormats as usize {
+            let f = &*(*list).formats.add(i);
+            let name = if f.formatName.is_null() {
+                String::new()
+            } else {
+                std::ffi::CStr::from_ptr(f.formatName)
+                    .to_string_lossy()
+                    .into_owned()
+            };
+            if name.len() < 256 {
+                values.push((f.formatId, name));
+            }
+        }
+        eprintln!(
+            "Clipboard formats: text={}, image={}, html={}, rtf={}, files={}; file streaming={}, huge files={}, locking={}",
+            values.iter().any(|(id, _)| *id == 13),
+            values.iter().any(|(id, n)| *id == 8 || n == "PNG"),
+            values.iter().any(|(_, n)| n == "HTML Format"),
+            values.iter().any(|(_, n)| n == "Rich Text Format"),
+            values.iter().any(|(_, n)| n == "FileGroupDescriptorW"),
+            (*clip).streamFileClipEnabled,
+            (*clip).hasHugeFileSupport,
+            (*clip).canLockClipData
+        );
+        let mut ack: ClipAck = zero();
+        ack.common.msgType = CB_FORMAT_LIST_RESPONSE as u16;
+        ack.common.msgFlags = CB_RESPONSE_OK as u16;
+        if let Some(send) = (*clip).ServerFormatListResponse {
+            send(clip, &ack);
+        }
+        push(clip, Event::Formats(values));
+        0
+    }
+}
+unsafe extern "C" fn request(clip: *mut HostClip, r: *const ClipRequest) -> u32 {
+    unsafe {
+        if !r.is_null() {
+            eprintln!("Clipboard data request: format {}", (*r).requestedFormatId);
+            push(clip, Event::Request((*r).requestedFormatId));
+        }
+        0
+    }
+}
+unsafe extern "C" fn acknowledged(clip: *mut HostClip, ack: *const ClipAck) -> u32 {
+    unsafe {
+        if !ack.is_null() {
+            push(
+                clip,
+                Event::Acknowledged((*ack).common.msgFlags & CB_RESPONSE_OK as u16 != 0),
+            );
+        }
+    }
+    0
+}
+unsafe extern "C" fn response(clip: *mut HostClip, r: *const ClipResponse) -> u32 {
+    unsafe {
+        if r.is_null() {
+            return 13;
+        }
+        let n = (*r).common.dataLen as usize;
+        let ok = (*r).common.msgFlags & CB_RESPONSE_OK as u16 != 0
+            && n <= LIMIT
+            && (n == 0 || !(*r).requestedFormatData.is_null());
+        let bytes = if ok && n > 0 {
+            std::slice::from_raw_parts((*r).requestedFormatData, n).to_vec()
+        } else {
+            Vec::new()
+        };
+        push(clip, Event::Data(bytes, ok));
+        0
+    }
+}
+unsafe extern "C" fn file_request(clip: *mut HostClip, r: *const FileRequest) -> u32 {
+    unsafe {
+        if !r.is_null() {
+            if std::env::var_os("FNRDP_TRACE").is_some() {
+                eprintln!(
+                    "Clipboard file request: index={}, flags={}, count={}",
+                    (*r).listIndex,
+                    (*r).dwFlags,
+                    (*r).cbRequested
+                );
+            }
+            push(clip, Event::FileRequest(*r));
+        }
+        0
+    }
+}
+unsafe extern "C" fn file_response(clip: *mut HostClip, r: *const FileResponse) -> u32 {
+    unsafe {
+        if r.is_null() {
+            return 13;
+        }
+        let n = (*r).cbRequested as usize;
+        let ok = (*r).common.msgFlags & CB_RESPONSE_OK as u16 != 0
+            && n <= 1024 * 1024
+            && (n == 0 || !(*r).requestedData.is_null());
+        let bytes = if ok && n > 0 {
+            std::slice::from_raw_parts((*r).requestedData, n).to_vec()
+        } else {
+            Vec::new()
+        };
+        push(clip, Event::FileData((*r).streamId, bytes, ok));
+        0
+    }
+}
+unsafe extern "C" fn lock(clip: *mut HostClip, r: *const HostClipLock) -> u32 {
+    if !r.is_null() {
+        unsafe {
+            push(clip, Event::Lock((*r).clipDataId));
+        }
+    }
+    0
+}
+unsafe extern "C" fn unlock(clip: *mut HostClip, r: *const HostClipUnlock) -> u32 {
+    if !r.is_null() {
+        unsafe {
+            push(clip, Event::Unlock((*r).clipDataId));
+        }
+    }
+    0
+}
+pub struct Channel {
+    clip: *mut HostClip,
+    _events: Box<Mutex<Events>>,
+    wayland: Clipboard,
+    local: Content,
+    remote: Content,
+    pending: VecDeque<(u32, String)>,
+    requests: RequestGate,
+    last_poll: Instant,
+    list_pending: bool,
+    dirty: bool,
+    attempts: u8,
+    retry_at: Instant,
+    outgoing: files::Outgoing,
+    pinned: std::collections::BTreeMap<u32, files::Outgoing>,
+    cache: files::Cache,
+    incoming: Option<files::Incoming>,
+    file_requested: Option<(u32, u32, Instant)>,
+    stream: u32,
+    remote_lock: Option<u32>,
+    cap_pending: bool,
+    cap_sent: bool,
+    drop_point: Option<(i32, i32)>,
+    ready_drop: Option<((i32, i32), Vec<u8>)>,
+}
+impl Channel {
+    pub unsafe fn new(vcm: *mut c_void, context: *mut Context) -> Result<Self, String> {
+        unsafe {
+            let cache = files::Cache::new()?;
+            let wayland = Clipboard::new()?;
+            let clip = cliprdr_server_context_new(vcm);
+            if clip.is_null() {
+                return Err("Cannot initialize clipboard channel".into());
+            }
+            let mut events = Box::new(Mutex::new(Events::default()));
+            (*clip).custom = (&mut *events as *mut Mutex<Events>).cast();
+            (*clip).rdpcontext = context;
+            (*clip).useLongFormatNames = 1;
+            (*clip).streamFileClipEnabled = 1;
+            (*clip).fileClipNoFilePaths = 1;
+            (*clip).canLockClipData = 1;
+            (*clip).hasHugeFileSupport = 1;
+            (*clip).ClientLockClipboardData = Some(lock);
+            (*clip).ClientUnlockClipboardData = Some(unlock);
+            (*clip).ClientFormatList = Some(formats);
+            (*clip).ClientFormatListResponse = Some(acknowledged);
+            (*clip).ClientFormatDataRequest = Some(request);
+            (*clip).ClientFormatDataResponse = Some(response);
+            (*clip).ClientFileContentsRequest = Some(file_request);
+            (*clip).ClientFileContentsResponse = Some(file_response);
+            if (*clip).Start.unwrap()(clip) != 0 {
+                cliprdr_server_context_free(clip);
+                return Err("Cannot start clipboard channel".into());
+            }
+            Ok(Self {
+                clip,
+                _events: events,
+                wayland,
+                local: Content::new(),
+                remote: Content::new(),
+                pending: VecDeque::new(),
+                requests: Default::default(),
+                last_poll: Instant::now(),
+                list_pending: false,
+                dirty: false,
+                attempts: 0,
+                retry_at: Instant::now(),
+                outgoing: Default::default(),
+                pinned: Default::default(),
+                cache,
+                incoming: None,
+                file_requested: None,
+                stream: 0,
+                remote_lock: None,
+                cap_pending: false,
+                cap_sent: false,
+                drop_point: None,
+                ready_drop: None,
+            })
+        }
+    }
+    pub fn poll(&mut self) {
+        unsafe {
+            let events = if let Ok(mut q) = self._events.lock() {
+                q.queue.drain(..).collect::<Vec<_>>()
+            } else {
+                Vec::new()
+            };
+            for event in events {
+                match event {
+                    Event::Acknowledged(ok) => {
+                        self.list_pending = false;
+                        if ok {
+                            self.attempts = 0;
+                        } else if self.attempts < 3 {
+                            self.dirty = true;
+                            self.retry_at = Instant::now() + Duration::from_millis(500);
+                        } else {
+                            eprintln!(
+                                "The client rejected clipboard ownership after three attempts"
+                            );
+                        }
+                    }
+                    Event::Formats(formats) => {
+                        self.cap_pending |= !self.cap_sent
+                            && formats
+                                .iter()
+                                .any(|(_, name)| name == crate::drop_protocol::CAPABILITY);
+                        self.drop_point = None;
+                        self.ready_drop = None;
+                        self.dirty = false;
+                        self.attempts = 0;
+                        self.pending = formats
+                            .into_iter()
+                            .filter(|(id, name)| {
+                                matches!(*id, 13 | 8)
+                                    || matches!(
+                                        name.as_str(),
+                                        "PNG"
+                                            | "HTML Format"
+                                            | "Rich Text Format"
+                                            | "FileGroupDescriptorW"
+                                            | crate::drop_protocol::REQUEST
+                                    )
+                            })
+                            .collect();
+                        if let Some(index) = self
+                            .pending
+                            .iter()
+                            .position(|(_, name)| name == crate::drop_protocol::REQUEST)
+                        {
+                            let request = self.pending.remove(index).unwrap();
+                            self.pending.push_front(request);
+                        }
+                        // Prefer lossless PNG over DIB if both are offered.
+                        if self.pending.iter().any(|(_, name)| name == "PNG") {
+                            self.pending.retain(|(id, _)| *id != 8);
+                        }
+                        self.remote.clear();
+                        self.requests.changed();
+                        self.unlock_remote();
+                        self.incoming = None;
+                        self.file_requested = None;
+                        if self.pending.is_empty() {
+                            self.wayland.set(Content::new());
+                            self.local.clear();
+                        }
+                    }
+                    Event::Request(id) => {
+                        let bytes = self.data(id);
+                        let mut response: ClipResponse = zero();
+                        response.common.msgType = CB_FORMAT_DATA_RESPONSE as u16;
+                        response.common.msgFlags = if bytes.is_some() {
+                            CB_RESPONSE_OK
+                        } else {
+                            CB_RESPONSE_FAIL
+                        } as u16;
+                        let bytes = bytes.unwrap_or_default();
+                        response.common.dataLen = bytes.len() as u32;
+                        response.requestedFormatData = bytes.as_ptr();
+                        if let Some(send) = (*self.clip).ServerFormatDataResponse {
+                            send(self.clip, &response);
+                        }
+                    }
+                    Event::Data(bytes, ok) => {
+                        if let Some((id, name)) = self.requests.complete() {
+                            if ok {
+                                match (id, name.as_str()) {
+                                    (13, _) => {
+                                        let units = bytes
+                                            .chunks_exact(2)
+                                            .map(|v| u16::from_le_bytes([v[0], v[1]]))
+                                            .take_while(|v| *v != 0)
+                                            .collect::<Vec<_>>();
+                                        let text =
+                                            String::from_utf16_lossy(&units).replace("\r\n", "\n");
+                                        self.remote.insert(
+                                            "text/plain;charset=utf-8".into(),
+                                            text.into_bytes(),
+                                        );
+                                    }
+                                    (_, "PNG") => {
+                                        if crate::rdp::Image::decode(&bytes, 1).width > 0 {
+                                            self.remote.insert("image/png".into(), bytes);
+                                        }
+                                    }
+                                    (8, _) => {
+                                        let png = crate::rdp::Image::decode(&bytes, 2).encode(1);
+                                        if !png.is_empty() {
+                                            self.remote.insert("image/png".into(), png);
+                                        }
+                                    }
+                                    (_, "HTML Format") => {
+                                        self.remote.insert("text/html".into(), decode_html(&bytes));
+                                    }
+                                    (_, "Rich Text Format") => {
+                                        self.remote.insert("text/rtf".into(), bytes);
+                                    }
+                                    (_, crate::drop_protocol::REQUEST) => {
+                                        self.drop_point = crate::drop_protocol::decode(&bytes);
+                                    }
+                                    (_, "FileGroupDescriptorW") => match self.cache.begin(&bytes) {
+                                        Ok(incoming) => {
+                                            self.incoming = Some(incoming);
+                                        }
+                                        Err(e) => {
+                                            eprintln!("File clipboard: {e}");
+                                            self.unlock_remote();
+                                        }
+                                    },
+                                    _ => {}
+                                }
+                            } else {
+                                self.unlock_remote();
+                            }
+                        }
+                        if self.pending.is_empty()
+                            && self.incoming.is_none()
+                            && !self.remote.is_empty()
+                        {
+                            self.wayland.set(self.remote.clone());
+                            self.local = self.remote.clone();
+                        }
+                    }
+                    Event::FileRequest(r) => {
+                        let offset = u64::from(r.nPositionLow) | (u64::from(r.nPositionHigh) << 32);
+                        let source = if r.haveClipDataId != 0 {
+                            self.pinned.get_mut(&r.clipDataId)
+                        } else {
+                            Some(&mut self.outgoing)
+                        };
+                        let bytes = source.and_then(|source| {
+                            source.request(r.listIndex, r.dwFlags, offset, r.cbRequested)
+                        });
+                        let mut response: FileResponse = zero();
+                        response.common.msgType = CB_FILECONTENTS_RESPONSE as u16;
+                        response.common.msgFlags = if bytes.is_some() {
+                            CB_RESPONSE_OK
+                        } else {
+                            CB_RESPONSE_FAIL
+                        } as u16;
+                        let bytes = bytes.unwrap_or_default();
+                        response.streamId = r.streamId;
+                        response.cbRequested = bytes.len() as u32;
+                        response.common.dataLen = response.cbRequested + 4;
+                        response.requestedData = bytes.as_ptr();
+                        if let Some(send) = (*self.clip).ServerFileContentsResponse {
+                            send(self.clip, &response);
+                        }
+                    }
+                    Event::FileData(id, bytes, ok) => {
+                        if self
+                            .file_requested
+                            .is_some_and(|(stream, _, _)| stream == id)
+                        {
+                            let (_, expected, _) = self.file_requested.take().unwrap();
+                            if !ok
+                                || bytes.len() > expected as usize
+                                || self
+                                    .incoming
+                                    .as_mut()
+                                    .is_none_or(|incoming| incoming.append(&bytes).is_err())
+                            {
+                                self.incoming = None;
+                                self.unlock_remote();
+                                eprintln!("File clipboard download failed");
+                            }
+                        }
+                    }
+                    Event::Lock(id) => {
+                        if !self.pinned.contains_key(&id) && self.pinned.len() < 8 {
+                            if let Ok(files) = self.outgoing.pin() {
+                                self.pinned.insert(id, files);
+                            }
+                        }
+                    }
+                    Event::Unlock(id) => {
+                        self.pinned.remove(&id);
+                    }
+                }
+            }
+            if !self.requests.waiting() {
+                if let Some(next) = self.pending.pop_front() {
+                    // Lock before requesting descriptors: FreeRDP associates the
+                    // descriptor snapshot with the currently selected lock ID.
+                    if next.1 == "FileGroupDescriptorW" && (*self.clip).canLockClipData != 0 {
+                        self.stream = self.stream.wrapping_add(1);
+                        let mut lock: HostClipLock = zero();
+                        lock.common.msgType = 10;
+                        lock.common.dataLen = 4;
+                        lock.clipDataId = self.stream;
+                        if (*self.clip)
+                            .ServerLockClipboardData
+                            .is_some_and(|send| send(self.clip, &lock) == 0)
+                        {
+                            self.remote_lock = Some(self.stream);
+                        }
+                    }
+                    let mut r: ClipRequest = zero();
+                    r.common.msgType = CB_FORMAT_DATA_REQUEST as u16;
+                    r.requestedFormatId = next.0;
+                    self.requests.issue(next);
+                    if let Some(send) = (*self.clip).ServerFormatDataRequest {
+                        send(self.clip, &r);
+                    }
+                }
+            }
+            if self
+                .file_requested
+                .is_some_and(|(_, _, at)| at.elapsed() > Duration::from_secs(60))
+            {
+                self.file_requested = None;
+                self.incoming = None;
+                eprintln!("File clipboard download timed out");
+                self.unlock_remote();
+            }
+            if self.file_requested.is_none() {
+                if let Some(incoming) = self.incoming.as_mut() {
+                    match incoming.next() {
+                        Ok(Some((index, offset, count))) => {
+                            self.stream = self.stream.wrapping_add(1);
+                            let mut r: FileRequest = zero();
+                            r.common.msgType = CB_FILECONTENTS_REQUEST as u16;
+                            r.streamId = self.stream;
+                            r.listIndex = index;
+                            r.dwFlags = 2;
+                            r.nPositionLow = offset as u32;
+                            r.nPositionHigh = (offset >> 32) as u32;
+                            r.cbRequested = count;
+                            if let Some(id) = self.remote_lock {
+                                r.haveClipDataId = 1;
+                                r.clipDataId = id;
+                            }
+                            self.file_requested = Some((self.stream, count, Instant::now()));
+                            if let Some(send) = (*self.clip).ServerFileContentsRequest {
+                                send(self.clip, &r);
+                            }
+                        }
+                        Ok(None) => {
+                            let uris = incoming.uris();
+                            if let Some(point) = self.drop_point.take() {
+                                self.ready_drop = Some((point, uris.clone()));
+                            }
+                            self.remote.insert("text/uri-list".into(), uris);
+                            self.wayland.set(self.remote.clone());
+                            self.local = self.remote.clone();
+                            self.incoming = None;
+                            self.unlock_remote();
+                        }
+                        Err(e) => {
+                            eprintln!("File clipboard: {e}");
+                            self.incoming = None;
+                            self.unlock_remote();
+                        }
+                    }
+                }
+            }
+            if self.last_poll.elapsed() >= Duration::from_millis(250) {
+                self.last_poll = Instant::now();
+                if let Some(content) = self.wayland.poll() {
+                    // A new owner must refresh the client even when it copied
+                    // identical bytes. Its previous delayed source can be gone
+                    // after reconnecting. Our own Wayland sources are skipped.
+                    if !content.is_empty() || !self.local.is_empty() {
+                        self.local = content;
+                        self.outgoing = Default::default();
+                        if let Some(uris) = self.local.get("text/uri-list") {
+                            if let Err(e) = self.outgoing.prepare(uris) {
+                                eprintln!("File clipboard: {e}");
+                                self.outgoing = Default::default();
+                            }
+                        }
+                        self.dirty = true;
+                        self.attempts = 0;
+                        self.retry_at = Instant::now();
+                    }
+                }
+            }
+            if self.cap_pending && !self.list_pending {
+                let name = CString::new(crate::drop_protocol::CAPABILITY).unwrap();
+                let mut format: ClipFormat = zero();
+                format.formatId = crate::drop_protocol::CAPABILITY_ID;
+                format.formatName = name.as_ptr().cast_mut();
+                let mut list: ClipFormats = zero();
+                list.common.msgType = CB_FORMAT_LIST as u16;
+                list.numFormats = 1;
+                list.formats = &mut format;
+                if (*self.clip)
+                    .ServerFormatList
+                    .is_some_and(|send| send(self.clip, &list) == 0)
+                {
+                    self.list_pending = true;
+                    self.cap_pending = false;
+                    self.cap_sent = true;
+                }
+            } else if self.dirty && !self.list_pending && Instant::now() >= self.retry_at {
+                self.advertise();
+            }
+        }
+    }
+    pub fn take_native_drop(&mut self) -> Option<((i32, i32), Vec<u8>)> {
+        self.ready_drop.take()
+    }
+    unsafe fn unlock_remote(&mut self) {
+        unsafe {
+            if let Some(id) = self.remote_lock.take() {
+                let mut r: HostClipUnlock = zero();
+                r.common.msgType = 11;
+                r.common.dataLen = 4;
+                r.clipDataId = id;
+                if let Some(send) = (*self.clip).ServerUnlockClipboardData {
+                    send(self.clip, &r);
+                }
+            }
+        }
+    }
+    unsafe fn advertise(&mut self) {
+        unsafe {
+            let mut names = Vec::new();
+            let mut formats = Vec::new();
+            for (id, name, present) in [
+                (13, "", self.text().is_some()),
+                (0xc001, "HTML Format", self.local.contains_key("text/html")),
+                (0xc002, "Rich Text Format", self.rtf().is_some()),
+                (0xc003, "PNG", self.local.contains_key("image/png")),
+                (8, "", self.local.contains_key("image/png")),
+                (0xc004, "FileGroupDescriptorW", self.outgoing.available()),
+                (0xc005, "FileContents", self.outgoing.available()),
+            ] {
+                if present {
+                    let mut f: ClipFormat = zero();
+                    f.formatId = id;
+                    if !name.is_empty() {
+                        names.push(CString::new(name).unwrap());
+                        f.formatName = names.last().unwrap().as_ptr().cast_mut();
+                    }
+                    formats.push(f);
+                }
+            }
+            let mut list: ClipFormats = zero();
+            eprintln!("Host clipboard advertisement: {} format(s)", formats.len());
+            list.common.msgType = CB_FORMAT_LIST as u16;
+            list.numFormats = formats.len() as u32;
+            list.formats = formats.as_mut_ptr();
+            if let Some(send) = (*self.clip).ServerFormatList {
+                self.attempts = self.attempts.saturating_add(1);
+                self.list_pending = send(self.clip, &list) == 0;
+                self.dirty = !self.list_pending;
+                self.retry_at = Instant::now() + Duration::from_millis(500);
+                if self.attempts >= 3 && !self.list_pending {
+                    self.dirty = false;
+                }
+            }
+        }
+    }
+    fn text(&self) -> Option<&Vec<u8>> {
+        ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+            .iter()
+            .find_map(|m| self.local.get(*m))
+    }
+    fn rtf(&self) -> Option<&Vec<u8>> {
+        ["text/rtf", "application/rtf"]
+            .iter()
+            .find_map(|m| self.local.get(*m))
+    }
+    fn data(&self, id: u32) -> Option<Vec<u8>> {
+        match id {
+            13 => Some(
+                String::from_utf8_lossy(self.text()?)
+                    .replace("\r\n", "\n")
+                    .replace('\n', "\r\n")
+                    .encode_utf16()
+                    .chain([0])
+                    .flat_map(u16::to_le_bytes)
+                    .collect(),
+            ),
+            0xc001 => Some(encode_html(self.local.get("text/html")?)),
+            0xc002 => {
+                let mut bytes = self.rtf()?.clone();
+                if bytes.last() != Some(&0) {
+                    bytes.push(0);
+                }
+                Some(bytes)
+            }
+            0xc003 => self.local.get("image/png").cloned(),
+            8 => Some(crate::rdp::Image::decode(self.local.get("image/png")?, 1).encode(2)),
+            0xc004 => Some(self.outgoing.descriptors()),
+            _ => None,
+        }
+    }
+}
+impl Drop for Channel {
+    fn drop(&mut self) {
+        unsafe {
+            if let Some(stop) = (*self.clip).Stop {
+                stop(self.clip);
+            }
+            cliprdr_server_context_free(self.clip);
+        }
+    }
+}
+fn encode_html(bytes: &[u8]) -> Vec<u8> {
+    let header = |start: usize, end: usize| {
+        format!(
+            "Version:0.9\r\nStartHTML:{start:010}\r\nEndHTML:{end:010}\r\nStartFragment:{start:010}\r\nEndFragment:{end:010}\r\n"
+        )
+    };
+    let start = header(0, 0).len();
+    let mut out = header(start, start + bytes.len()).into_bytes();
+    out.extend_from_slice(bytes);
+    out
+}
+fn decode_html(bytes: &[u8]) -> Vec<u8> {
+    let header = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]);
+    let offset = |key: &str| {
+        header.lines().find_map(|line| {
+            line.strip_prefix(key)
+                .and_then(|v| v.trim().parse::<usize>().ok())
+        })
+    };
+    if let (Some(start), Some(end)) = (offset("StartFragment:"), offset("EndFragment:")) {
+        if start <= end && end <= bytes.len() {
+            return bytes[start..end].to_vec();
+        }
+    }
+    bytes.strip_suffix(&[0]).unwrap_or(bytes).to_vec()
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn html_roundtrip() {
+        let html = "<b>שלום 🐾</b>".as_bytes();
+        assert_eq!(decode_html(&encode_html(html)), html);
+    }
+    #[test]
+    fn invalid_offsets_are_bounded() {
+        let html = b"StartFragment:99999999\r\nEndFragment:100000000\r\n";
+        assert_eq!(decode_html(html), html);
+    }
+}
+#[cfg(test)]
+mod request_tests {
+    use super::RequestGate;
+    #[test]
+    fn repeated_format_announcements_cannot_swap_data_responses() {
+        let mut gate = RequestGate::default();
+        gate.changed();
+        assert!(gate.issue((13, String::new())));
+        gate.changed();
+        assert!(!gate.issue((0xc002, "Rich Text Format".into())));
+        assert!(gate.waiting());
+        assert!(gate.complete().is_none());
+        assert!(gate.issue((0xc002, "Rich Text Format".into())));
+        assert_eq!(gate.complete(), Some((0xc002, "Rich Text Format".into())));
+        assert!(!gate.waiting());
+    }
+}

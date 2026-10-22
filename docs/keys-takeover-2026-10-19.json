@@ -1,0 +1,48 @@
+{
+  "version": "2026.10-3",
+  "certificate": [
+    {
+      "key": "Enter",
+      "focus": "Fingerprint",
+      "result": "Connected; replaced authenticated same-account connection"
+    },
+    {
+      "key": "Numpad Enter",
+      "focus": "Remember checkbox",
+      "result": "Connected"
+    },
+    {
+      "key": "Escape",
+      "focus": "Cancel button",
+      "result": "Cancelled; prompt closed"
+    },
+    {
+      "key": "Enter",
+      "focus": "Cancel button",
+      "result": "Connected"
+    }
+  ],
+  "takeover": {
+    "NLA": "passed; previous client received ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION",
+    "TLS_PAM": "passed",
+    "invalidNLA": "rejected; owner retained",
+    "invalidTLS": "isolated sign-in only, file channels false; owner retained",
+    "differentUser": "retained connection",
+    "scope": "Replacement requires authentication; exclusive desktop lease released after full cleanup"
+  },
+  "firefox": [
+    "A",
+    "B",
+    "C",
+    "Back -> B",
+    "Forward -> C"
+  ],
+  "tests": {
+    "unit": 166,
+    "integration": 2,
+    "ignoredLive": 8,
+    "clippy": "passed",
+    "releaseBuild": "passed"
+  },
+  "remaining": "Fresh Windows/macOS side-button tests not repeated; previous full-worker-replacement reconnect grant limitation unchanged"
+}

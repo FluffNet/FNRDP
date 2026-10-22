@@ -1,0 +1,10 @@
+/private/tmp/fnrdp-pipeline-motion420.log:MOTION mode=AVC420 decoded_fps=56.26 inter_frame_p95_ms=20.43
+/private/tmp/fnrdp-pipeline-motion420.log:MEASURE mode=AVC420 decoded_fps=56.26 inter_frame_p95_ms=20.43 key_to_decoded_pixel_ms=[40.644496000000004, 52.155328, 54.088535, 52.344682, 53.235056, 35.449329]
+/private/tmp/fnrdp-pipeline-motion420.log:UDP_GRAPHICS_ACTIVE=true
+/private/tmp/fnrdp-pipeline-motion420.log:IDLE mode=AVC420 key_to_decoded_pixel_ms=[29.500619, 18.108186, 20.127076000000002, 33.442346]
+/private/tmp/fnrdp-pipeline-motion420.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 184 filtered out; finished in 21.01s
+/private/tmp/fnrdp-pipeline-motion.log:MOTION mode=AVC444 decoded_fps=55.93 inter_frame_p95_ms=20.17
+/private/tmp/fnrdp-pipeline-motion.log:MEASURE mode=AVC444 decoded_fps=55.93 inter_frame_p95_ms=20.17 key_to_decoded_pixel_ms=[67.854159, 54.356863, 68.72774299999999, 71.825095, 72.912692, 75.180027]
+/private/tmp/fnrdp-pipeline-motion.log:UDP_GRAPHICS_ACTIVE=true
+/private/tmp/fnrdp-pipeline-motion.log:IDLE mode=AVC444 key_to_decoded_pixel_ms=[41.083664, 31.555812000000003, 34.762303, 32.116151]
+/private/tmp/fnrdp-pipeline-motion.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 184 filtered out; finished in 21.78s

@@ -1,0 +1,502 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-19",
+  "implementation": {
+    "logic": "Rust",
+    "interface": "QML",
+    "gpu": "Embedded OpenGL shaders using EGL/GBM and writable VA-API DMA-BUF encoder surfaces",
+    "cargo_dependencies_added": 0,
+    "system_dependencies": [
+      "libglvnd",
+      "mesa",
+      "libva"
+    ],
+    "parallel_outputs": "One persistent encoder owner per output; capacity-one request and result queues; all pictures collected before an atomic RDPGFX frame",
+    "copies_removed": [
+      "Whole desktop clone and second whole-desktop damage scan",
+      "Unchanged output row copies",
+      "CPU YUV conversion, NV12 interleave and two YUV uploads on supported VA-API devices"
+    ],
+    "capture": "Still copies PipeWire BGRx buffers into CPU memory; not end-to-end zero-copy"
+  },
+  "tests": {
+    "unit_passed": 174,
+    "integration_passed": 2,
+    "opt_in_excluded": 12,
+    "hardware_opt_in_passed": 4,
+    "live_motion_input_passed": [
+      "AVC444",
+      "AVC420"
+    ],
+    "clippy": "passed",
+    "release_fakeroot": "passed",
+    "ctest": "passed",
+    "gpu_planes": "AVC420 and AVC444v2 at 128x128, 150x130 and 1350x900 match system FreeRDP conversion within one byte; checks coded padding",
+    "wide_portrait": "GPU encode + FreeRDP decode, independent histories and atomic frame boundaries pass",
+    "network_recovery": "12-second scoped TCP reset/UDP block recovered to hardware AVC444v2 with UDP; temporary table/timer removed",
+    "idle": "shy-pc host used zero extra CPU ticks during a five-second sample after disconnect; two threads, no encoder workers"
+  },
+  "benchmarks": {
+    "parallel_cpu_conversion_ms": 36.387,
+    "parallel_gpu_conversion_ms": 7.97,
+    "parallel_gpu_p95_ms": 8.263,
+    "wide_live_before": {
+      "fps": 14.9,
+      "processing_ms": 49.3
+    },
+    "wide_live_after": {
+      "fps": "25-26",
+      "processing_ms": "23-24"
+    },
+    "single_1280x800_60hz": {
+      "avc444": {
+        "decoded_fps": 55.93,
+        "interframe_p95_ms": 20.17,
+        "busy_input_ms": [
+          67.854,
+          54.357,
+          68.728,
+          71.825,
+          72.913,
+          75.18
+        ],
+        "idle_input_ms": [
+          41.084,
+          31.556,
+          34.762,
+          32.116
+        ]
+      },
+      "avc420": {
+        "decoded_fps": 56.26,
+        "interframe_p95_ms": 20.43,
+        "busy_input_ms": [
+          40.644,
+          52.155,
+          54.089,
+          52.345,
+          53.235,
+          35.449
+        ],
+        "idle_input_ms": [
+          29.501,
+          18.108,
+          20.127,
+          33.442
+        ]
+      }
+    },
+    "scope": "Software client decoding on dev VM; synthetic moving fixtures. Physical mouse feel and 170 delivered fps are not established."
+  },
+  "warning": {
+    "policy": "Above 40 ms EMA after at least 12 processing samples; independent of requested refresh ceiling and encoder type",
+    "wording": "Graphics processing may reduce responsiveness",
+    "verified_green_ms": 23.3
+  },
+  "live": [
+    {
+      "test": "native two-output GPU conversion",
+      "state": "connected",
+      "remote_size": [
+        4480,
+        1440
+      ],
+      "monitor_count": 1,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 112
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 24.138451556204366,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "gpuConversion": true,
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.831,
+            "name": "Virtual-FNRDP-1792407345450709671-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.973,
+            "name": "Virtual-FNRDP-1792407345450709671-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    },
+    {
+      "test": "portrait monitor layout",
+      "state": "connected",
+      "remote_size": [
+        3360,
+        2560
+      ],
+      "monitor_count": 1,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 112
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 13.158829323412487,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "gpuConversion": true,
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.831,
+            "name": "Virtual-FNRDP-1792407727243451666-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.973,
+            "name": "Virtual-FNRDP-1792407727243451666-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 2560,
+            "id": 1,
+            "width": 1440,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    },
+    {
+      "test": "UDP/TCP interruption recovery",
+      "state": "connected",
+      "remote_size": [
+        1024,
+        768
+      ],
+      "monitor_count": 0,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 64
+      },
+      "graphics": {
+        "captureRate": 60,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 6.127784036726797,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "gpuConversion": true,
+        "graphicsLimited": false,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 60,
+            "name": "Virtual-FNRDP-1792407789643-1",
+            "refreshRate": 60
+          }
+        ],
+        "refreshRate": 60,
+        "reported": true,
+        "surfaces": null
+      }
+    },
+    {
+      "test": "final GPU wide status",
+      "state": "connected",
+      "remote_size": [
+        4480,
+        1440
+      ],
+      "monitor_count": 1,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 112
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 24.43822099267875,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "gpuConversion": true,
+        "graphicsLimited": true,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.831,
+            "name": "Virtual-FNRDP-1792407964648448298-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.973,
+            "name": "Virtual-FNRDP-1792407964648448298-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    },
+    {
+      "test": "shy-pc native client to dev VM",
+      "state": "connected",
+      "remote_size": [
+        4480,
+        1440
+      ],
+      "monitor_count": 2,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 64
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 33.071839089254375,
+        "encoder": "libx264",
+        "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+        "gpuConversion": false,
+        "graphicsLimited": true,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.83099365234375,
+            "name": "Virtual-FNRDP-1792408245109-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.9729995727539,
+            "name": "Virtual-FNRDP-1792408245109-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "libx264",
+            "gpuConversion": false,
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "libx264",
+            "gpuConversion": false,
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    },
+    {
+      "test": "hardware session stays green below high-refresh target",
+      "state": "connected",
+      "remote_size": [
+        4480,
+        1440
+      ],
+      "monitor_count": 1,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 112
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 23.070830641112675,
+        "encoder": "h264_vaapi",
+        "fallbackReason": "",
+        "gpuConversion": true,
+        "graphicsLimited": false,
+        "hardwareEncoding": true,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.831,
+            "name": "Virtual-FNRDP-1792408409165774067-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.973,
+            "name": "Virtual-FNRDP-1792408409165774067-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "h264_vaapi",
+            "gpuConversion": true,
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    },
+    {
+      "test": "final shy-pc client to test VM",
+      "state": "connected",
+      "remote_size": [
+        4480,
+        1440
+      ],
+      "monitor_count": 2,
+      "waiting": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 64
+      },
+      "graphics": {
+        "captureRate": 169.831,
+        "codec": "H.264 AVC444v2",
+        "encodeMs": 32.212792923341645,
+        "encoder": "libx264",
+        "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+        "gpuConversion": false,
+        "graphicsLimited": false,
+        "hardwareEncoding": false,
+        "monitors": [
+          {
+            "maxRefreshRate": 169.83099365234375,
+            "name": "Virtual-FNRDP-1792408510728-1",
+            "refreshRate": 169.831
+          },
+          {
+            "maxRefreshRate": 74.9729995727539,
+            "name": "Virtual-FNRDP-1792408510728-2",
+            "refreshRate": 74.973
+          }
+        ],
+        "refreshRate": 169.831,
+        "reported": true,
+        "surfaces": [
+          {
+            "encoder": "libx264",
+            "gpuConversion": false,
+            "height": 1440,
+            "id": 1,
+            "width": 2560,
+            "x": 1920,
+            "y": 0
+          },
+          {
+            "encoder": "libx264",
+            "gpuConversion": false,
+            "height": 1080,
+            "id": 2,
+            "width": 1920,
+            "x": 0,
+            "y": 0
+          }
+        ]
+      }
+    }
+  ],
+  "remaining": [
+    "GPU encode throughput and client decode/presentation still limit full-size dual-monitor sessions",
+    "VA-API path tested on RX 7800 XT; fresh Intel/NVIDIA hardware and Windows/macOS interoperability matrices not run",
+    "NVIDIA NVENC remains compatible with CPU color conversion",
+    "AVC444v1 retains CPU conversion; Mac compatibility encoder retained",
+    "End-to-end zero-copy PipeWire capture not implemented",
+    "AV1 only hardware capability-probed; native negotiation and real AV1 RDP session not implemented"
+  ]
+}

@@ -337,3 +337,7 @@ Record the exact KRDP/FreeRDP/Qt versions, backend mode, negotiated protocol, ch
 - **Does not reliably work:** first-image startup and graceful service shutdown. Direct Plasma scale changes require Restart Session; direct virtual input reaches the wrong output. Software QML updates freeze on the virtual output in the server-side rendering control. The FNRDP fullscreen fitting gap was fixed and retested in 2026.10-22.
 - **Unsupported/unavailable:** independent RDP monitors, image/file clipboard and streaming/drop, audio playback, AVC444/v2 and legacy security on KRDP. System-user/PAM extended NLA still fails and needs the working TLS route.
 - **Unverified:** shared-folder/drive redirection (see the explicit retest plan above), final 6.8, other Windows releases, finished Flatpak, physical input feel, headless/login-screen and concurrent clients, device/gateway workflows and other virtual application/rendering paths. Keep these distinct from confirmed failures.
+
+## FNRDP Host replacement testing - 2026-10-17
+
+The separate [FNRDP Host report](fnrdp-host.md) now records Windows 10 and FNRDP client tests against the new host on running Plasma/KWin 6.7.5 and 6.8.0. It includes native file drops, rich clipboard formats, live resizing, one fullscreen client view per output, monitor-removal window recovery and photos. A fully logged-out connection still cannot start a desktop, and independent user sessions remain unfinished. These are FNRDP Host results; they do not change the KRDP-specific baseline above.

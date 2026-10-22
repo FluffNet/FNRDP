@@ -1,0 +1,32 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-18",
+  "branch": "fnrdp-host-prototype",
+  "build_machine": "mai@192.168.0.93",
+  "manifest": "2026-10-18-runtime.sha256",
+  "manifest_sha256": "27891cb14a3a36df24722cf99d31cf1f66ae525e3a42aa588706f4fd83a11b80",
+  "supported_host_baseline": "Plasma 6.8+",
+  "verified_package_files_per_machine": 22,
+  "machines": [
+    { "account": "mai", "address": "192.168.0.93", "role": "development VM", "installed_files_match": true },
+    { "account": "sy", "address": "192.168.0.24", "role": "test VM", "installed_files_match": true },
+    { "account": "shy", "address": "192.168.0.129", "role": "physical shy-pc", "installed_files_match": true }
+  ],
+  "validation": {
+    "unit_tests_passed": 151,
+    "integration_tests_passed": 2,
+    "opt_in_live_tests_excluded": 8,
+    "release_fakeroot": "passed",
+    "packaged_ctest": "passed",
+    "strict_all_target_clippy": "passed",
+    "physical_idle_input": "Shy-pc used as a two-monitor client; its separate idle host broker has zero input-device descriptors and zero relays",
+    "mac_plasma_6_8": "Full host/router service restart and guest reboot recovered automatically; AVC444v2 and pointer input verified again after final installation",
+    "mac_remaining_failure": "Physical network-router reboot and WAN disruption were not repeated. Fullscreen test fixture retained old output geometry and was relaunched; general application geometry needs more coverage",
+    "native_remaining_failure": "After a full host-worker replacement, automatic reconnect reached the TLS password gate; final native connection freshly authenticated",
+    "dual_physical_displays": "4480x1440 across two actual client outputs, AVC444v2 with encrypted reliable UDP; two two-to-one-to-two transitions without a new Plasma crash",
+    "cursor_policy": "Remote shakecursor suspended while authenticated, restored after disconnect; local client effect preserved",
+    "audio_device_labels": "Remote Desktop and Remote Desktop Microphone verified with PipeWire; live Mac session created Remote Desktop playback device",
+    "settings_discovery": "Remote Desktop KCM discovered on all three machines; parent category corrected to network",
+    "remaining_live_test_failure": "Earlier TLS recovery probe failed intentional-disconnect cookie revocation; see fnrdp-host.md."
+  }
+}

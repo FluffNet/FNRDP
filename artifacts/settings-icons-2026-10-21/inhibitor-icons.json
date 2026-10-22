@@ -1,0 +1,22 @@
+{
+  "acerZT": [
+    {
+      "application": "com.flufflinux.FNRDP",
+      "name": "FNRDP",
+      "icon": "krdc",
+      "iconAvailable": true,
+      "active": true,
+      "reason": "Connected to a remote desktop"
+    }
+  ],
+  "hardware": [
+    {
+      "application": "com.flufflinux.FNRDP.Host",
+      "name": "FNRDP Host",
+      "icon": "preferences-system-network-remote",
+      "iconAvailable": true,
+      "active": true,
+      "reason": "An authenticated remote desktop is active"
+    }
+  ]
+}

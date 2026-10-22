@@ -4,9 +4,10 @@
 //! copied before publishing. No library pointer crosses into the QML bridge.
 pub(crate) mod abi;
 mod clipboard;
+pub(crate) mod drive;
 mod files;
 mod image;
-mod monitors;
+pub(crate) mod monitors;
 mod pointer;
 pub(crate) mod security;
 #[cfg(test)]
@@ -35,6 +36,10 @@ struct Runtime<'a> {
     ui: &'a Ui,
     owner: *mut c_void,
     context: *mut Context,
+    transport: Option<crate::transport::Session>,
+    udp_active: bool,
+    paint_pending: std::sync::atomic::AtomicBool,
+    paint_ready: Option<std::sync::Arc<crate::native_graphics::client::Ready>>,
     clip: *mut Clip,
     display: *mut Display,
     files: Option<files::Files>,
@@ -44,6 +49,8 @@ struct Runtime<'a> {
     local_image: Image,
     local_files: J,
     image_file_fallback: bool,
+    native_drop: bool,
+    native_drop_request: Option<(i32, i32)>,
     remote_text: Option<String>,
     remote_image: Image,
     remote_files: Vec<String>,
@@ -54,6 +61,8 @@ struct Runtime<'a> {
     desktop_ready: bool,
     startup_clipboard: Option<(J, Vec<u8>)>,
     desktop_size: (i32, i32),
+    load_channels: Option<unsafe extern "C" fn(*mut Instance) -> i32>,
+    audio_mask: u8,
 }
 unsafe fn text(p: *const c_char) -> String {
     if p.is_null() {
@@ -130,7 +139,11 @@ impl Runtime<'_> {
             if (*this).context.is_null() {
                 return -1;
             }
+            drive::install();
             (*(*this).context.cast::<OwnedContext>()).runtime = this.cast();
+            let instance = (*(*this).context).instance;
+            (*this).load_channels = (*instance).LoadChannels;
+            (*instance).LoadChannels = Some(load_channels);
             *(*this).session.context.lock().unwrap() = (*this).context;
             let arguments = text(args)
                 .split('\n')
@@ -140,6 +153,13 @@ impl Runtime<'_> {
                 .iter()
                 .map(|s| s.as_ptr().cast_mut())
                 .collect::<Vec<_>>();
+            (*this).audio_mask = arguments.iter().fold(0, |mask, a| {
+                mask | match a.as_bytes() {
+                    b"/microphone" => 1,
+                    b"/sound" => 2,
+                    _ => 0,
+                }
+            });
             let settings = (*(*this).context).settings;
             let parsed = freerdp_client_settings_parse_command_line(
                 settings,
@@ -148,8 +168,10 @@ impl Runtime<'_> {
                 0,
             );
             let mut valid = parsed == 0;
+            valid &= crate::native_graphics::client::register(settings);
             valid &= freerdp_settings_set_bool(settings, FreeRDP_RdpSecurity, 1) != 0;
             let initial = (*this).session.initial.lock().unwrap().clone();
+            crate::interaction::layout(&initial);
             if !initial["monitors"].arr().is_empty() {
                 valid &= monitors::configure(settings, &initial);
             }
@@ -164,11 +186,18 @@ impl Runtime<'_> {
                     freerdp_settings_set_string(settings, FreeRDP_GatewayPassword, password) != 0;
             }
             valid &= freerdp_settings_set_uint32(settings, FreeRDP_TcpConnectTimeout, 10000) != 0;
+            valid &= freerdp_settings_set_uint32(
+                settings,
+                FreeRDP_LargePointerFlag,
+                LARGE_POINTER_FLAG_96x96 | LARGE_POINTER_FLAG_384x384,
+            ) != 0;
             for (key, value) in [
                 (FreeRDP_SoftwareGdi, 1),
                 (FreeRDP_UnicodeInput, 1),
                 (FreeRDP_CertificateCallbackPreferPEM, 1),
                 (FreeRDP_HasHorizontalWheel, 1),
+                (FreeRDP_HasExtendedMouseEvent, 1),
+                (FreeRDP_HasRelativeMouseEvent, 1),
                 (FreeRDP_AsyncUpdate, 0),
                 (FreeRDP_AsyncChannels, 0),
                 (FreeRDP_GatewayUseSameCredentials, 1),
@@ -193,6 +222,7 @@ impl Runtime<'_> {
     unsafe fn cleanup(this: *mut Self) {
         unsafe {
             (*this).desktop_ready = false;
+            crate::interaction::relative_supported(false);
             (*this).startup_clipboard = None;
             Runtime::event(this, "fileClipboard", [("available", false.into())]);
             Runtime::event(this, "clipboard", [("available", false.into())]);
@@ -205,6 +235,7 @@ impl Runtime<'_> {
             if !(*this).context.is_null() {
                 freerdp_disconnect((*(*this).context).instance);
             }
+            (*this).transport = None;
             let mut context = (*this).session.context.lock().unwrap();
             *context = ptr::null_mut();
             if !(*this).context.is_null() {
@@ -216,7 +247,10 @@ impl Runtime<'_> {
             (*this).file_upload = None;
             (*this).file_download = None;
             (*this).text_echo.clear();
+            (*this).native_drop = false;
+            (*this).native_drop_request = None;
             crate::clipboard::clear_publication();
+            crate::memory::release_unused();
         }
     }
     unsafe fn step(this: *mut Self) -> i32 {
@@ -224,17 +258,93 @@ impl Runtime<'_> {
             if (*this).context.is_null() || freerdp_shall_disconnect_context((*this).context) != 0 {
                 return 0;
             }
-            Runtime::inputs(this);
             let mut handles = [ptr::null_mut(); 64];
-            let count = freerdp_get_event_handles((*this).context, handles.as_mut_ptr(), 64);
-            Runtime::sample_network(this, &handles[..count.min(64) as usize]);
+            let count = freerdp_get_event_handles((*this).context, handles.as_mut_ptr(), 61);
+            let ready = crate::native_graphics::client::ready((*this).context);
+            let mut total = count + u32::from(ready.is_some());
+            if let Some(ready) = &ready {
+                if count < 64 {
+                    handles[count as usize] = ready.handle();
+                }
+            }
+            if let Some(paint) = &(*this).paint_ready {
+                if total < 64 {
+                    handles[total as usize] = paint.handle();
+                    total += 1;
+                }
+            }
+            let udp_ready=(*this).transport.as_ref().and_then(|t|t.ready());
+            if let Some(ready)=&udp_ready {
+                if total<64 {handles[total as usize]=ready.handle();total+=1;}
+            }
             if count == 0
-                || count > 64
-                || WaitForMultipleObjects(count, handles.as_ptr(), 0, 10) == u32::MAX
+                || count > 61
+                || WaitForMultipleObjects(total, handles.as_ptr(), 0, 10) == u32::MAX
             {
                 return -1;
             }
-            if freerdp_check_event_handles((*this).context) != 0 {
+            let checked_at = crate::cadence::trace_enabled().then(std::time::Instant::now);
+            let checked = freerdp_check_event_handles((*this).context);
+            if let Some(at) = checked_at {
+                let ms = at.elapsed().as_secs_f64() * 1000.0;
+                if ms > 20.0 { crate::cadence::trace("tcp_dispatch_wait", 0, ms, 0.0); }
+            }
+            if checked != 0 {
+                let polled_at = crate::cadence::trace_enabled().then(std::time::Instant::now);
+                let transport_failed = (*this).transport.as_ref().is_some_and(|t| !t.poll(true));
+                if let Some(at) = polled_at {
+                    let ms = at.elapsed().as_secs_f64() * 1000.0;
+                    if ms > 20.0 { crate::cadence::trace("udp_dispatch_wait", 0, ms, 0.0); }
+                }
+                if transport_failed {
+                    freerdp_set_last_error_ex(
+                        (*this).context,
+                        FREERDP_ERROR_CONNECT_TRANSPORT_FAILED,
+                        c"fnrdp_udp".as_ptr(),
+                        c"src/transport".as_ptr(),
+                        0,
+                    );
+                    return 2;
+                }
+                let udp = (*this).transport.as_ref().is_some_and(|t| t.active());
+                if (*this).udp_active != udp {
+                    (*this).udp_active = udp;
+                    Runtime::event(this, "transport", [("udp", udp.into())]);
+                }
+                // Consume a server's final ErrorInfo before late input or RTT
+                // writes can turn an intentional disconnect into a broken pipe.
+                Runtime::inputs(this);
+                // One TCP read can decode hundreds of legacy tiles. Copy the
+                // complete desktop once, after decoding, rather than once per
+                // tile. The public update lock also protects GFX worker paints.
+                rdp_update_lock((*(*this).context).update);
+                if let Some(ready) = &(*this).paint_ready {
+                    ready.reset();
+                }
+                if (*this)
+                    .paint_pending
+                    .swap(false, std::sync::atomic::Ordering::AcqRel)
+                    && !crate::native_graphics::client::active((*this).context)
+                {
+                    Runtime::publish(this);
+                }
+                rdp_update_unlock((*(*this).context).update);
+                if let Some(frame) = crate::native_graphics::client::take_frame((*this).context) {
+                    let id = frame.id;
+                    *(*this).session.pixels.lock().unwrap() = crate::session::Frame {
+                        width: frame.width as i32,
+                        height: frame.height as i32,
+                        stride: frame.width as i32 * 4,
+                        pixels: Vec::new(),
+                        images: frame.images,
+                    };
+                    if (*this).session.frame(true) {
+                        Runtime::event(this, "frame", []);
+                    }
+                    crate::native_graphics::client::acknowledge((*this).context, id);
+                }
+                Runtime::sample_network(this, &handles[..count as usize]);
+
                 1
             } else {
                 2
@@ -274,12 +384,28 @@ impl Runtime<'_> {
                         }
                     }
                     2 => {
-                        freerdp_input_send_mouse_event(
-                            input,
-                            value["code"].int() as u16,
-                            x as u16,
-                            y as u16,
-                        );
+                        let flags = value["code"].int() as u32;
+                        if flags & crate::input::RELATIVE_MOUSE != 0 {
+                            if freerdp_settings_get_bool(
+                                (*(*this).context).settings,
+                                FreeRDP_HasRelativeMouseEvent,
+                            ) != 0
+                            {
+                                freerdp_input_send_rel_mouse_event(
+                                    input,
+                                    flags as u16,
+                                    x.clamp(-32767, 32767) as i16,
+                                    y.clamp(-32767, 32767) as i16,
+                                );
+                            }
+                            continue;
+                        }
+                        let send = if flags & crate::input::EXTENDED_MOUSE != 0 {
+                            freerdp_input_send_extended_mouse_event
+                        } else {
+                            freerdp_input_send_mouse_event
+                        };
+                        send(input, flags as u16, x as u16, y as u16);
                     }
                     3 => {
                         Runtime::policy(
@@ -330,6 +456,8 @@ impl Runtime<'_> {
                             },
                         );
                         (*this).local_text = value["text"].str().into();
+                        (*this).native_drop_request =
+                            (kind == 5 && (*this).native_drop).then_some((x, y));
                         (*this).local_image = Image::new(
                             value["width"].int() as i32,
                             value["height"].int() as i32,
@@ -385,6 +513,7 @@ impl Runtime<'_> {
             }
             if !(*this).display.is_null() && pending.has("monitors") {
                 let layout = monitors::build(&pending["monitors"]);
+                crate::interaction::layout(&layout);
                 let defs = monitors::definitions(&layout);
                 let mut controls = monitors::controls(&defs);
                 if defs.is_empty()
@@ -433,7 +562,17 @@ impl Runtime<'_> {
                     ]));
                 }
             }
-            let value = Runtime::policy(this, "network-sample", [("tcp", J::Array(samples))]);
+            let mut value = Runtime::policy(this, "network-sample", [("tcp", J::Array(samples))]);
+            if let J::Object(fields) = &mut value {
+                fields.insert(
+                    "transport".into(),
+                    if (*this).udp_active {
+                        "TCP + UDP (TLS)".into()
+                    } else {
+                        "TCP".into()
+                    },
+                );
+            }
             Runtime::event(this, "network", [("value", value)]);
         }
     }
@@ -454,6 +593,7 @@ impl Runtime<'_> {
                 height: gdi.height,
                 stride: gdi.stride as i32,
                 pixels: std::slice::from_raw_parts(gdi.primary_buffer, size.unwrap()).to_vec(),
+                images: Vec::new(),
             };
             if (*this).session.frame(true) {
                 Runtime::event(this, "frame", []);
@@ -468,6 +608,10 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         ui,
         owner,
         context: ptr::null_mut(),
+        transport: None,
+        udp_active: false,
+        paint_pending: std::sync::atomic::AtomicBool::new(false),
+        paint_ready: crate::native_graphics::client::Ready::new(),
         clip: ptr::null_mut(),
         display: ptr::null_mut(),
         files: None,
@@ -477,6 +621,8 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         local_image: Image::default(),
         local_files: J::Null,
         image_file_fallback: false,
+        native_drop: false,
+        native_drop_request: None,
         remote_text: None,
         remote_image: Image::default(),
         remote_files: vec![],
@@ -487,6 +633,8 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         desktop_ready: false,
         startup_clipboard: None,
         desktop_size: (0, 0),
+        load_channels: None,
+        audio_mask: 0,
     }));
     let callbacks = Callbacks {
         initialize: |p, a, pw, h, perf, cache| unsafe {
@@ -510,6 +658,11 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         step: |p| unsafe { Runtime::step(p.cast::<Runtime>()) },
         reconnect: |p| unsafe {
             let r = p.cast::<Runtime>();
+            // PreConnect is skipped during in-place recovery. RetryDialog
+            // rearms the public I/O hooks for each individual connection attempt.
+            (*r).transport = None;
+            (*r).udp_active = false;
+            Runtime::event(r, "transport", [("udp", false.into())]);
             !(*r).context.is_null()
                 && client_auto_reconnect_ex((*(*r).context).instance, Some(reconnect_check)) != 0
         },
@@ -530,7 +683,12 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
             let code = if (*r).context.is_null() {
                 0
             } else {
-                freerdp_get_last_error((*r).context)
+                let reason = freerdp_error_info((*(*r).context).instance);
+                if reason != 0 {
+                    0x10000 | reason
+                } else {
+                    freerdp_get_last_error((*r).context)
+                }
             };
             let protocol = if (*r).context.is_null() {
                 0
@@ -596,6 +754,26 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
 unsafe extern "C" fn reconnect_check(instance: *mut Instance) -> i32 {
     unsafe { (!(*runtime((*instance).context)).session.stopped()) as i32 }
 }
+unsafe extern "C" fn retry_connection(
+    instance: *mut Instance,
+    what: *const c_char,
+    current: usize,
+    userarg: *mut c_void,
+) -> isize {
+    unsafe {
+        let delay = client_common_retry_dialog(instance, what, current, userarg);
+        if delay >= 0 && !what.is_null() && CStr::from_ptr(what).to_bytes() == b"connection" {
+            let ctx = (*instance).context;
+            let r = runtime(ctx);
+            if (*r).session.stopped() {
+                return -1;
+            }
+            (*r).transport = None;
+            (*r).transport = crate::transport::Session::client(ctx);
+        }
+        delay
+    }
+}
 pub unsafe fn performance_settings(settings: *mut c_void, requested: u32, cache: bool) -> bool {
     unsafe {
         let fields = [
@@ -623,6 +801,7 @@ unsafe extern "C" fn client_new(instance: *mut Instance, _: *mut Context) -> i32
         (*instance).PreConnect = Some(pre_connect);
         (*instance).PostConnect = Some(post_connect);
         (*instance).PostDisconnect = Some(post_disconnect);
+        (*instance).RetryDialog = Some(retry_connection);
         (*instance).VerifyCertificateEx = Some(certificate);
         (*instance).VerifyChangedCertificateEx = Some(changed_certificate);
         (*instance).AuthenticateEx = Some(authenticate);
@@ -633,9 +812,19 @@ unsafe extern "C" fn pre_connect(instance: *mut Instance) -> i32 {
     unsafe {
         let ctx = (*instance).context;
         let r = runtime(ctx);
+        freerdp_settings_set_bool((*ctx).settings, FreeRDP_NSCodec, 1);
+        freerdp_settings_set_bool((*ctx).settings, FreeRDP_SurfaceCommandsEnabled, 1);
         if !performance_settings((*ctx).settings, (*r).performance, (*r).bitmap_cache) {
             return 0;
         }
+        (*r).transport = None;
+        (*r).paint_pending
+            .store(false, std::sync::atomic::Ordering::Release);
+        if let Some(ready) = &(*r).paint_ready {
+            ready.reset();
+        }
+        (*r).udp_active = false;
+        (*r).transport = crate::transport::Session::client(ctx);
         let autodetect = autodetect_get(ctx);
         if !autodetect.is_null() {
             (*autodetect).NetworkCharacteristicsResult = Some(network_characteristics);
@@ -652,12 +841,26 @@ unsafe extern "C" fn pre_connect(instance: *mut Instance) -> i32 {
             ) >= 0) as i32
     }
 }
+unsafe extern "C" fn load_channels(instance: *mut Instance) -> i32 {
+    unsafe {
+        let ctx = (*instance).context;
+        let r = runtime(ctx);
+        if (*r).load_channels.is_some_and(|load| load(instance) == 0) {
+            return 0;
+        }
+        (crate::microphone::client::register(ctx, (*r).audio_mask)
+            && crate::microphone::client::register(ctx, 128)) as i32
+    }
+}
 unsafe extern "C" fn post_connect(instance: *mut Instance) -> i32 {
     unsafe {
         if gdi_init(instance, PIXEL_FORMAT_BGRX32) == 0 {
             return 0;
         }
         let ctx = (*instance).context;
+        crate::interaction::relative_supported(
+            freerdp_settings_get_bool((*ctx).settings, FreeRDP_HasRelativeMouseEvent) != 0,
+        );
         (*(*ctx).update).BeginPaint = Some(begin_paint);
         (*(*ctx).update).EndPaint = Some(end_paint);
         (*(*ctx).update).DesktopResize = Some(desktop_resize);
@@ -686,6 +889,7 @@ unsafe extern "C" fn post_disconnect(instance: *mut Instance) {
             clipboard::disconnected as unsafe extern "C" fn(*mut c_void, *const ChannelEvent),
         );
         let r = runtime(ctx);
+        (*r).transport = None;
         (*r).clip = ptr::null_mut();
         (*r).display = ptr::null_mut();
         Runtime::policy(r, "disconnect", []);
@@ -718,7 +922,11 @@ unsafe extern "C" fn end_paint(ctx: *mut Context) -> i32 {
             .unwrap();
         if invalid.null == 0 {
             let r = runtime(ctx);
-            Runtime::publish(r);
+            (*r).paint_pending
+                .store(true, std::sync::atomic::Ordering::Release);
+            if let Some(ready) = &(*r).paint_ready {
+                ready.signal();
+            }
             (*r).session.received_image();
         }
         1

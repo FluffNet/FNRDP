@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-18",
+  "timezone": "Asia/Jerusalem",
+  "version": "2026.10-3",
+  "baseline": "02b0b2ecd2298a82e40f2ac554e0c26fb295702b",
+  "protocol": "MS-RDPBCGR 5.5 ARC over TLS, HMAC-MD5 with 32 zero bytes",
+  "protocolReference": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-rdpbcgr/e729948a-3f4e-4568-9aef-d355e30b5389",
+  "rootCause": "The TLS host announced an ARC cookie but never verified the returning client's proof. mstsc omitted its password and reached the isolated sign-in screen.",
+  "grant": {
+    "stored": "root account broker memory only; no password or password hash",
+    "graceSecondsAfterHostDetectsDisconnect": 120,
+    "maximumAgeSeconds": 3600,
+    "refreshAfterSecondsWhileConnected": 3480,
+    "singleSuccessfulUse": true,
+    "constantTimeComparison": true,
+    "requiresOriginalLogindAndKwinDesktop": true,
+    "rechecksPamAccountPolicy": true,
+    "accountDatabaseTracking": "metadata only, conservatively invalidates all grants after any local account database change",
+    "cachedPasswordCannotBypassRejectedRecovery": true,
+    "revokedBy": ["clean RDP client disconnect", "physical takeover", "logout", "account or policy change", "disabled hosting", "host or broker restart"]
+  },
+  "guiTests": [
+    { "client": "Windows 10 mstsc", "account": "sy", "outage": "TCP reset and TCP/UDP packet blackhole", "blockedSeconds": 15, "repeatedRuns": 2, "finalStartLocal": "11:25:05", "finalUnblockedLocal": "11:25:20", "proofAcceptedLocal": "11:25:23", "desktopCaptureLocal": "11:25:23", "passwordEnteredAfterOutage": false, "sameApplicationSurvived": true, "pointerCountAfterFinalTest": 8 },
+    { "client": "FNRDP", "account": "fnrdptls", "outage": "TCP reset and TCP/UDP packet blackhole", "blockedSeconds": 15, "repeatedRuns": 2, "finalStartLocal": "11:26:09", "finalUnblockedLocal": "11:26:24", "proofAcceptedLocal": "11:26:30", "desktopCaptureLocal": "11:26:32", "passwordPrompt": false, "sameApplicationSurvived": true, "pointerCountAfterFinalTest": 3 }
+  ],
+  "liveSecurityChecks": {
+    "newTlsContextWithEmptyPasswordAndStandardCookie": "pass; authenticated desktop pixels and fresh rotated cookie",
+    "consumedCookieReplay": "rejected",
+    "cookieAfterExplicitRdpDisconnect": "rejected",
+    "revokedCookiePlusCorrectCachedPassword": "rejected; interactive sign-in required",
+    "accountLockedWhileDisconnected": "rejected; disposable account unlocked after test",
+    "matchingPostAuthenticationPhysicalLoginCallbackWhileDisconnected": "rejected; callback boundary tested, not a fresh physical GUI login",
+    "explicitInteractivePasswordAfterRevocation": "pass in Windows mstsc"
+  },
+  "automatedChecks": { "rustUnitPassed": 137, "integrationPassed": 2, "environmentTestsIgnored": 8, "strictAllTargetClippy": "pass", "releaseMakeFakeroot": "pass", "packagedCTest": "pass" },
+  "installed": {
+    "machines": ["192.168.0.93", "192.168.0.24"],
+    "hostSha256": "4fe245a02bdd278737fceababe3710c53ad827a83bdf7455c6705069f6a83fbb",
+    "clientSha256": "9ffc38767b2e9935b6c1c98a74eff3c0a944a8960cda3b82079818509cf2a56a",
+    "stagedBinariesMatchInstalled": true
+  },
+  "implementation": { "applicationLanguages": ["Rust"], "cargoDependenciesAdded": 0, "passwordChangePamHooksAdded": false, "windowsCompanionAdded": false },
+  "cleanup": { "allTemporaryNetworkTablesRemoved": true, "syPasswordUnchanged": true, "testAccountUnlockedAgain": true, "ktorrentLeftRunning": true },
+  "limits": ["Windows 11 pending ISO download and VM setup", "Outages beyond the recovery window and revoked grants require fresh sign-in", "Bare TCP close without a user-disconnect PDU is indistinguishable from link failure", "Any local account database change conservatively revokes all users' pending recovery grants", "No new broad device, physical-input or WAN performance suite"],
+  "photos": "images/host-tls-reconnect-2026-10-18/"
+}
