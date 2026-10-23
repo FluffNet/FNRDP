@@ -222,6 +222,29 @@ fn recompress(packet: &[u8]) -> Option<Vec<u8>> {
     if packet.len() < 128 || packet.len() > MAX {
         return None;
     }
+    // Entropy-coded H.264 pixels cannot usefully be LZ-compressed again.
+    // Avoid spending a frame's CPU budget searching those bytes for matches.
+    let raw = match packet[0] {
+        0xe0 if packet.get(1) == Some(&4) => packet.get(2..),
+        0xe1 if packet.get(11) == Some(&4) => packet.get(12..),
+        _ => None,
+    };
+    if raw.is_some_and(|data| {
+        use crate::rdp::abi::{
+            RDPGFX_CODECID_AVC420, RDPGFX_CODECID_AVC444, RDPGFX_CODECID_AVC444v2,
+        };
+        field(data, 0, 2) == Some(1)
+            && field(data, 10, 2).is_some_and(|codec| {
+                [
+                    RDPGFX_CODECID_AVC420,
+                    RDPGFX_CODECID_AVC444,
+                    RDPGFX_CODECID_AVC444v2,
+                ]
+                .contains(&(codec as u32))
+            })
+    }) {
+        return None;
+    }
     let mut output = Vec::with_capacity(packet.len());
     match *packet.first()? {
         0xe0 => {
@@ -265,6 +288,34 @@ fn recompress(packet: &[u8]) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
     use std::{ffi::c_void, ptr};
+    #[test]
+    fn encoded_h264_video_bypasses_bulk_but_raw_surface_data_still_compresses() {
+        use crate::rdp::abi::{
+            RDPGFX_CODECID_AVC420, RDPGFX_CODECID_AVC444, RDPGFX_CODECID_AVC444v2,
+        };
+        for codec in [
+            RDPGFX_CODECID_AVC420,
+            RDPGFX_CODECID_AVC444,
+            RDPGFX_CODECID_AVC444v2,
+            0,
+        ] {
+            let mut data = vec![1, 0, 0, 0];
+            data.extend_from_slice(&512u32.to_le_bytes());
+            data.extend_from_slice(&1u16.to_le_bytes());
+            data.extend_from_slice(&(codec as u16).to_le_bytes());
+            data.resize(512, 0);
+            let mut single = vec![0xe0, 4];
+            single.extend_from_slice(&data);
+            let mut multi = vec![0xe1, 1, 0];
+            multi.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            multi.extend_from_slice(&((data.len() + 1) as u32).to_le_bytes());
+            multi.push(4);
+            multi.extend_from_slice(&data);
+            for packet in [single, multi] {
+                assert_eq!(recompress(&packet).is_none(), codec != 0);
+            }
+        }
+    }
     unsafe extern "C" {
         fn zgfx_context_new(encoder: i32) -> *mut c_void;
         fn zgfx_context_free(context: *mut c_void);
