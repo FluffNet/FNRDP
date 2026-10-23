@@ -41,6 +41,7 @@ struct Runtime<'a> {
     transport: Option<crate::transport::Session>,
     udp_active: bool,
     ping: crate::ping::Probe,
+    traffic: crate::traffic::Meter,
     paint_pending: std::sync::atomic::AtomicBool,
     paint_ready: Option<std::sync::Arc<crate::native_graphics::client::Ready>>,
     clip: *mut Clip,
@@ -554,6 +555,8 @@ impl Runtime<'_> {
             }
             let mut samples = Vec::new();
             let mut peer = None;
+            let (mut sent, mut received) = (0u64, 0u64);
+            let mut counted = std::collections::BTreeSet::new();
             for handle in handles {
                 let fd = GetEventFileDescriptor(*handle);
                 let mut info: TcpInfo = zero();
@@ -561,10 +564,16 @@ impl Runtime<'_> {
                 if fd >= 0
                     && getsockopt(fd, 6, 11, (&mut info as *mut TcpInfo).cast(), &mut size) == 0
                 {
+                    if info.tcpi_state == 1 && counted.insert(fd)
+                        && size as usize >= std::mem::offset_of!(TcpInfo, tcpi_bytes_sent) + 8
+                    {
+                        sent = sent.saturating_add(info.tcpi_bytes_sent);
+                        received = received.saturating_add(info.tcpi_bytes_received);
+                    }
                     if info.tcpi_state == 1 && peer.is_none() {
                         let socket = std::mem::ManuallyDrop::new(
                             <std::net::TcpStream as std::os::fd::FromRawFd>::from_raw_fd(fd));
-                        peer = socket.peer_addr().ok().map(|address| address.ip());
+                        peer = socket.peer_addr().ok();
                     }
                     samples.push(J::obj([
                         ("established", (info.tcpi_state == 1).into()),
@@ -574,6 +583,11 @@ impl Runtime<'_> {
                 }
             }
             let tcp = J::Array(samples);
+            if let Some((udp_sent, udp_received)) = (*this).transport.as_ref().and_then(|t| t.traffic()) {
+                sent = sent.saturating_add(udp_sent);
+                received = received.saturating_add(udp_received);
+            }
+            (*this).traffic.sample(std::time::Instant::now(), sent, received);
             let mut value = Runtime::policy(this, "network-sample", [("tcp", tcp.clone())]);
             if !value["measuredByRdp"].bool()
                 && let Some(latency) = peer.and_then(|peer| (*this).ping.sample(peer))
@@ -620,6 +634,7 @@ impl Runtime<'_> {
 }
 pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
     let _recovery_binding = session.bind_recovery();
+    crate::traffic::reset();
     let runtime = Box::into_raw(Box::new(Runtime {
         session,
         ui,
@@ -629,6 +644,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         transport: None,
         udp_active: false,
         ping: crate::ping::Probe::default(),
+        traffic: crate::traffic::Meter::default(),
         paint_pending: std::sync::atomic::AtomicBool::new(false),
         paint_ready: crate::native_graphics::client::Ready::new(),
         clip: ptr::null_mut(),
@@ -767,6 +783,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         },
     };
     session.run(runtime.cast(), &callbacks);
+    crate::traffic::reset();
     unsafe {
         drop(Box::from_raw(runtime));
     }

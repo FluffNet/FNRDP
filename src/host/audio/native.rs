@@ -95,10 +95,12 @@ struct Endpoint {
     input: Option<File>,
     capture: Option<Child>,
     buffer: Vec<u8>,
+    output_silence: silence::Silence,
     active: bool,
 }
 impl Endpoint {
     fn start_capture(&mut self) -> Result<(), String> {
+        self.output_silence = silence::Silence::default();
         let mut child = Command::new("/usr/bin/parec")
             .args([
                 "--raw",
@@ -134,6 +136,7 @@ impl Endpoint {
             input: None,
             capture: None,
             buffer: vec![],
+            output_silence: silence::Silence::default(),
             active: false,
         };
         let properties = super::endpoint_properties(e.device.output, &e.device.label);
@@ -147,6 +150,11 @@ impl Endpoint {
                 "channels=2",
                 "format=s16le",
             ])?;
+            // Keep the speaker monitor ready before the first sound. Waiting
+            // for periodic app queries loses its opening samples and blocks
+            // the PCM worker. Exact-silence suppression keeps idle capture
+            // off the network without restarting the client's playback clock.
+            e.start_capture()?;
         } else {
             let runtime =
                 std::env::var_os("FNRDP_HOST_RUNTIME").ok_or("Missing private audio runtime")?;
@@ -367,58 +375,28 @@ fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool) -> Result<(), Str
                 _ => {}
             }
         }
-        if active.load(Ordering::Acquire) && at.elapsed() >= Duration::from_millis(500) {
+        if active.load(Ordering::Acquire)
+            && at.elapsed() >= Duration::from_millis(500)
+            && devices.endpoints.values().any(|e| !e.device.output)
+        {
             at = Instant::now();
-            for output in [false, true] {
-                let rows = pulse(&[
-                    "--format=json",
-                    "list",
-                    if output {
-                        "sink-inputs"
-                    } else {
-                        "source-outputs"
-                    },
-                ])
-                .ok()
-                .and_then(|s| J::parse(s.as_bytes()).ok());
-                let endpoints = pulse(&[
-                    "--format=json",
-                    "list",
-                    if output { "sinks" } else { "sources" },
-                ])
-                .ok()
-                .and_then(|s| J::parse(s.as_bytes()).ok());
-                if let (Some(rows), Some(endpoints)) = (rows, endpoints) {
-                    for e in devices
-                        .endpoints
-                        .values_mut()
-                        .filter(|e| e.device.output == output)
-                    {
-                        let used = endpoints
-                            .arr()
-                            .iter()
-                            .find(|s| s["name"].str() == e.name)
-                            .is_some_and(|s| {
-                                rows.arr().iter().any(|r| {
-                                    r[if output { "sink" } else { "source" }].int()
-                                        == s["index"].int()
-                                        && !r["corked"].bool()
-                                })
-                            });
-                        if used != e.active {
-                            if output {
-                                if used {
-                                    e.start_capture()?;
-                                } else if let Some(mut c) = e.capture.take() {
-                                    let _ = c.kill();
-                                    let _ = c.wait();
-                                }
-                            }
-                            send(channel, wire::ACTIVE, e.device.id, &[used as u8])?;
-                            e.active = used;
-                            if !used {
-                                e.buffer.clear();
-                            }
+            // Microphone capture still requires an application recording it.
+            // Speaker playback never needs app enumeration to deliver PCM.
+            let rows = pulse(&["--format=json", "list", "source-outputs"])
+                .ok().and_then(|s| J::parse(s.as_bytes()).ok());
+            let sources = pulse(&["--format=json", "list", "sources"])
+                .ok().and_then(|s| J::parse(s.as_bytes()).ok());
+            if let (Some(rows), Some(sources)) = (rows, sources) {
+                for e in devices.endpoints.values_mut().filter(|e| !e.device.output) {
+                    let used = sources.arr().iter().find(|s| s["name"].str() == e.name)
+                        .is_some_and(|s| rows.arr().iter().any(|r| {
+                            r["source"].int() == s["index"].int() && !r["corked"].bool()
+                        }));
+                    if used != e.active {
+                        send(channel, wire::ACTIVE, e.device.id, &[used as u8])?;
+                        e.active = used;
+                        if !used {
+                            e.buffer.clear();
                         }
                     }
                 }
@@ -436,11 +414,16 @@ fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool) -> Result<(), Str
                     match capture.stdout.as_mut().unwrap().read(&mut bytes) {
                         Ok(n) if n > 0 => {
                             e.buffer.extend_from_slice(&bytes[..n]);
-                            let n = e.buffer.len() / 4 * 4;
+                            let consumed = e.buffer.len() / 4 * 4;
+                            let n = e.output_silence.prefix(&e.buffer[..consumed]);
                             if n > 0 {
                                 send(channel, wire::PCM, e.device.id, &e.buffer[..n])?;
-                                e.buffer.drain(..n);
                             }
+                            // Keep the device/player alive and its latency
+                            // policy intact. Discard only transmitted samples
+                            // and suppressed exact silence, never queue idle
+                            // audio to be played when sound resumes.
+                            e.buffer.drain(..consumed);
                         }
                         _ => break,
                     }

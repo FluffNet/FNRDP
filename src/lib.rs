@@ -34,6 +34,7 @@ mod state;
 mod storage;
 mod surface;
 mod transport;
+mod traffic;
 mod vault;
 pub mod wallet;
 pub use resolver::resolve;

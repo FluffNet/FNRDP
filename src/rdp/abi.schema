@@ -198,6 +198,8 @@ struct tcp_info|TcpInfo
  tcpi_state|u8
  tcpi_last_ack_recv|u32
  tcpi_rtt|u32
+ tcpi_bytes_sent|u64
+ tcpi_bytes_received|u64
 DBusMessageIter|DbusIter
 DEVICE|DriveDevice
  id|u32

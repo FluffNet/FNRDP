@@ -1,31 +1,32 @@
-//! Bounded, unprivileged echo measurements for peers without RDP autodetect.
+//! Bounded, unprivileged network measurements for peers without RDP autodetect.
 use std::{
-    net::IpAddr,
+    net::{IpAddr, SocketAddr, TcpStream},
     sync::mpsc::{Receiver, SyncSender, sync_channel},
     time::{Duration, Instant},
 };
 
-type Reply = (IpAddr, Instant, Option<i32>);
+type Reply = (SocketAddr, Instant, Option<i32>);
 
 #[derive(Default)]
 pub struct Probe {
-    sender: Option<SyncSender<IpAddr>>,
+    sender: Option<SyncSender<SocketAddr>>,
     receiver: Option<Receiver<Reply>>,
     latest: Option<Reply>,
     pending: bool,
     started: bool,
+    requested: Option<(SocketAddr, Instant)>,
 }
 impl Probe {
-    pub fn sample(&mut self, peer: IpAddr) -> Option<i32> {
+    pub fn sample(&mut self, peer: SocketAddr) -> Option<i32> {
         if !self.started {
             self.started = true;
-            let (sender, requests) = sync_channel(1);
+            let (sender, requests) = sync_channel::<SocketAddr>(1);
             let (results, receiver) = sync_channel(1);
             if std::thread::Builder::new()
                 .name("fnrdp-ping".into())
                 .spawn(move || {
                     while let Ok(peer) = requests.recv() {
-                        let value = echo(peer);
+                        let value = echo(peer.ip()).or_else(|| handshake(peer));
                         if results.send((peer, Instant::now(), value)).is_err() {
                             break;
                         }
@@ -43,22 +44,43 @@ impl Probe {
                 self.latest = Some(reply);
             }
         }
-        // Sampling is scheduled by the connection's existing two-second timer.
-        // No traffic is generated while idle or after its request channel closes.
+        // The existing two-second connection timer drains results. Rate-limit
+        // probes independently, including when a server blocks echo requests.
         if !self.pending
+            && self.requested.is_none_or(|(address, time)| {
+                address != peer || time.elapsed() >= Duration::from_secs(5)
+            })
             && self
                 .sender
                 .as_ref()
                 .is_some_and(|s| s.try_send(peer).is_ok())
         {
             self.pending = true;
+            self.requested = Some((peer, Instant::now()));
         }
         self.latest
             .filter(|(address, time, _)| {
-                *address == peer && time.elapsed() < Duration::from_secs(6)
+                *address == peer && time.elapsed() < Duration::from_secs(12)
             })
             .and_then(|(_, _, value)| value)
     }
+}
+
+fn handshake(peer: SocketAddr) -> Option<i32> {
+    // An idle RDP socket's smoothed RTT includes the server's delayed ACKs.
+    // SYN/SYN-ACK measures a fresh round trip without that application delay,
+    // even when a Windows firewall blocks ICMP. Send no RDP data or login and
+    // close immediately; never create a second authenticated desktop session.
+    let started = Instant::now();
+    let socket = TcpStream::connect_timeout(&peer, Duration::from_secs(1)).ok()?;
+    let elapsed = started.elapsed();
+    drop(socket);
+    Some(
+        elapsed
+            .as_micros()
+            .div_ceil(1000)
+            .clamp(1, i32::MAX as u128) as i32,
+    )
 }
 
 fn checksum(bytes: &[u8]) -> u16 {
@@ -170,18 +192,57 @@ mod tests {
     }
     #[test]
     fn results_expire_and_never_cross_peers() {
-        let peer = "192.0.2.1".parse().unwrap();
+        let peer = "192.0.2.1:3389".parse().unwrap();
         let mut probe = Probe {
             started: true,
             latest: Some((peer, Instant::now(), Some(1))),
             ..Probe::default()
         };
         assert_eq!(probe.sample(peer), Some(1));
-        assert_eq!(probe.sample("192.0.2.2".parse().unwrap()), None);
-        probe.latest = Some((peer, Instant::now() - Duration::from_secs(7), Some(1)));
+        assert_eq!(probe.sample("192.0.2.2:3389".parse().unwrap()), None);
+        assert_eq!(probe.sample("192.0.2.1:3390".parse().unwrap()), None);
+        probe.latest = Some((peer, Instant::now() - Duration::from_secs(13), Some(1)));
         assert_eq!(probe.sample(peer), None);
         probe.latest = Some((peer, Instant::now(), None));
         assert_eq!(probe.sample(peer), None);
+    }
+    #[test]
+    fn fallback_handshake_sends_no_application_data_and_does_not_wait_for_it() {
+        use std::{io::Read, net::TcpListener};
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        // The listener need not accept or implement RDP for the network
+        // handshake to complete. No worker or UI waits for an RDP response.
+        assert!(handshake(address).is_some_and(|ms| ms >= 1));
+        let (mut accepted, _) = listener.accept().unwrap();
+        accepted
+            .set_read_timeout(Some(Duration::from_secs(1)))
+            .unwrap();
+        assert_eq!(accepted.read(&mut [0; 1]).unwrap(), 0);
+        drop(listener);
+        assert_eq!(handshake(address), None);
+    }
+    #[test]
+    fn frequent_ui_samples_do_not_create_frequent_probe_connections() {
+        let peer = "192.0.2.1:3389".parse().unwrap();
+        let (sender, requests) = sync_channel(1);
+        let (results, receiver) = sync_channel(1);
+        let mut probe = Probe {
+            started: true,
+            sender: Some(sender),
+            receiver: Some(receiver),
+            ..Probe::default()
+        };
+        assert_eq!(probe.sample(peer), None);
+        assert_eq!(requests.try_recv().unwrap(), peer);
+        results.send((peer, Instant::now(), Some(1))).unwrap();
+        for _ in 0..1000 {
+            assert_eq!(probe.sample(peer), Some(1));
+            assert!(requests.try_recv().is_err());
+        }
+        probe.requested = Some((peer, Instant::now() - Duration::from_secs(6)));
+        assert_eq!(probe.sample(peer), Some(1));
+        assert_eq!(requests.try_recv().unwrap(), peer);
     }
     #[test]
     #[ignore = "requires permission for the system's unprivileged ping sockets"]

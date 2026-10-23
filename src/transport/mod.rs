@@ -122,6 +122,11 @@ pub struct Session {
     context: usize,
 }
 impl Session {
+    pub fn traffic(&self) -> Option<(u64, u64)> {
+        let state = find(self.context as *mut Context)?;
+        let hook = state.lock().ok()?;
+        hook.tunnel.as_ref().map(|t| t.traffic())
+    }
     pub unsafe fn server(peer: *mut HostPeer, credentials: &str) -> Option<Self> {
         if !enabled() {
             return None;

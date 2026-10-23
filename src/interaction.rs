@@ -154,24 +154,41 @@ pub struct Host {
     ready: bool,
     pointer:Option<crate::host::pointer_observer::Reader>,
     pointer_sent:Option<crate::pointer_mode::Mode>,
+    status_sent: Status,
+}
+#[derive(Default)]
+struct Status {
+    last: Vec<u8>,
+}
+impl Status {
+    fn update(&mut self, status: &J, mut write: impl FnMut(&[u8]) -> bool) {
+        let encoded = status.encode();
+        if encoded.as_bytes() == self.last {
+            return;
+        }
+        let packet = crate::microphone::packet(34, 0, encoded.as_bytes());
+        if packet.len() <= crate::microphone::MAX_PACKET && write(&packet) {
+            self.last = encoded.into_bytes();
+        }
+    }
 }
 impl Host {
-    pub fn status(&self, status: &J) {
+    pub fn status(&mut self, status: &J) {
         if !self.ready {
             return;
         }
-        let bytes = crate::microphone::packet(34, 0, status.encode().as_bytes());
-        let mut written = 0;
-        if bytes.len() <= crate::microphone::MAX_PACKET {
+        let channel = self.channel;
+        self.status_sent.update(status, |bytes| {
+            let mut written = 0;
             unsafe {
                 WTSVirtualChannelWrite(
-                    self.channel,
+                    channel,
                     bytes.as_ptr(),
                     bytes.len() as u32,
                     &mut written,
-                );
+                ) != 0 && written as usize == bytes.len()
             }
-        }
+        });
     }
     pub unsafe fn new(vcm: *mut c_void) -> Option<Self> {
         let channel = unsafe { WTSVirtualChannelOpen(vcm, u32::MAX, c"fnrdpct".as_ptr()) };
@@ -180,6 +197,7 @@ impl Host {
             ready: false,
             pointer:crate::host::desktop::wayland_socket().ok().map(|socket|crate::host::pointer_observer::Reader::new(&socket)),
             pointer_sent:None,
+            status_sent: Status::default(),
         })
     }
     pub fn poll(&mut self) -> Option<J> {
@@ -239,5 +257,40 @@ impl Drop for Host {
         unsafe {
             WTSVirtualChannelClose(self.channel);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unchanged_status_is_retained_but_motion_and_idle_transitions_are_sent() {
+        let mut status = Status::default();
+        let idle = J::obj([("fps", 0.into()), ("frames", 123.into())]);
+        let moving = J::obj([("fps", 60.into()), ("frames", 456.into())]);
+        let mut packets = Vec::new();
+        for next in [&idle, &idle, &idle, &moving, &moving, &idle, &idle] {
+            status.update(next, |bytes| { packets.push(bytes.to_vec()); true });
+        }
+        assert_eq!(packets.len(), 3);
+        for (bytes, expected) in packets.iter().zip([&idle, &moving, &idle]) {
+            let (kind, id, body) = crate::microphone::parse(bytes).unwrap();
+            assert_eq!((kind, id), (34, 0));
+            assert_eq!(J::parse(body).unwrap(), *expected);
+        }
+    }
+
+    #[test]
+    fn failed_writes_are_retried_and_a_new_connection_gets_its_initial_status() {
+        let value = J::obj([("reported", true.into())]);
+        let mut status = Status::default();
+        let mut sent = 0;
+        status.update(&value, |_| false);
+        status.update(&value, |_| { sent += 1; true });
+        status.update(&value, |_| { sent += 1; true });
+        assert_eq!(sent, 1);
+        Status::default().update(&value, |_| { sent += 1; true });
+        assert_eq!(sent, 2);
     }
 }

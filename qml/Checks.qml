@@ -711,6 +711,8 @@ Item {
                 fullscreen: window.visibility === Window.FullScreen,
                 monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
                 config: rdp.config, ping: rdp.networkQuality.latencyMs,
+                traffic: qtBridge.io({ op: "traffic-info" }).value,
+                trafficLabels: [find("downloadRateLabel").text, find("uploadRateLabel").text],
                 launcher: { expanded: window.optionsExpanded, tab: find("settingsTabs").currentIndex,
                     connectedView: window.connectedView, saved: window.launcherBeforeSession,
                     visibility: window.visibility, persisted: rdp.windowState,

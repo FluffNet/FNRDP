@@ -1553,7 +1553,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                             }
                         }
                     }
-                    if let (Some(control), Some(graphics)) = (&state.interaction, &state.graphics) {
+                    if let (Some(control), Some(graphics)) = (&mut state.interaction, &state.graphics) {
                         let mut status = graphics.status(state.refresh_rate).map();
                         status.insert("captureOutputs".into(),J::Array(state.captures.iter().map(|(c,x,y)| {
                             let (fps,total)=c.cadence();

@@ -2309,9 +2309,11 @@ Kirigami.ApplicationWindow {
         id: infoDialog
         objectName: "connectionInformationDialog"
         property string transportText: "TCP"
+        property var traffic: null
         function updateTransport() {
             const value = qtBridge.io({ op: "transport-info" }).value
             if (typeof value === "string") transportText = value
+            traffic = qtBridge.io({ op: "traffic-info" }).value
         }
         Timer { interval: 1000; running: infoDialog.opened; repeat: true; onTriggered: infoDialog.updateTransport() }
         parent: infoWindow.contentAnchor
@@ -2354,6 +2356,8 @@ Kirigami.ApplicationWindow {
                 Label { text: qsTr("Ping:") }
                 Label { text: root.connectionPingText; color: root.connectionPingColor }
             }
+            Label { objectName: "downloadRateLabel"; text: infoDialog.traffic ? qsTr("Download: %1 KB/s").arg(Number(infoDialog.traffic.downloadKBps).toFixed(2)) : qsTr("Download: Measuring…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { objectName: "uploadRateLabel"; text: infoDialog.traffic ? qsTr("Upload: %1 KB/s").arg(Number(infoDialog.traffic.uploadKBps).toFixed(2)) : qsTr("Upload: Measuring…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("User: %1").arg(rdp.config.username); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { objectName: "authenticationMethodLabel"; text: qsTr("Authentication: %1").arg(root.authenticationMethod); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: sessionDisplays.monitorCount <= 1; text: qsTr("Desktop: %1 × %2").arg(rdp.remoteWidth).arg(rdp.remoteHeight); Layout.fillWidth: true; wrapMode: Text.Wrap }
