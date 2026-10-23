@@ -1,10 +1,10 @@
 # FNRDP Host test report - 2026-10-18
 
-Current development version is **2026.10-5 (draft)**. Branch: **revision/2026.10-5**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
+Current development version is **2026.10-6 (draft)**. Branch: **revision/2026.10-6**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
 
 ## Plasma desktop handoff fixes - 2026-10-22
 
-The 2026.10-5 draft fixes desktop icons disappearing when a second RDP monitor replaces existing Plasma views, and secondary taskbars losing their pinned launcher lists. The panel adapter preserves typed launcher/tray lists instead of importing comma-separated strings into a live StringList setting. Icons are re-registered after the bounded output/panel transition, with manual positioning suspended only during that refresh so Plasma does not reset their saved coordinates.
+The 2026.10-5 release fixed desktop icons disappearing when a second RDP monitor replaces existing Plasma views, and secondary taskbars losing their pinned launcher lists. The panel adapter preserves typed launcher/tray lists instead of importing comma-separated strings into a live StringList setting. Icons are re-registered after the bounded output/panel transition, with manual positioning suspended only during that refresh so Plasma does not reset their saved coordinates.
 
 Native and RDP icon positions have separate per-account recovery snapshots. Physical return restores native resolution maps and sort preferences, while new files remain in the same desktop directory. Reconnecting restores RDP positions and Plasma's retained secondary-screen association. Native icon recovery runs as a bounded user helper and checks physical ownership before writing; it does not hold up PLM authentication. A stale saved activity is repaired before creating the remote desktop, without switching an existing valid activity.
 
