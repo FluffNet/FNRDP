@@ -17,6 +17,7 @@ use std::{
 };
 mod native;
 pub(super) mod local;
+pub(crate) mod physical;
 mod recovery;
 mod silence;
 pub use recovery::recover;
@@ -377,9 +378,11 @@ pub struct Channel {
 impl Channel {
     pub unsafe fn new(vcm: *mut c_void, context: *mut Context) -> Result<Self, String> {
         recover()?;
+        let playback = freerdp_settings_get_bool((*context).settings, FreeRDP_AudioPlayback) != 0
+            && freerdp_settings_get_bool((*context).settings, FreeRDP_RemoteConsoleAudio) == 0;
         let (tx, rx) = mpsc::sync_channel(16);
         let mut c = Self {
-            native: native::Native::new(vcm),
+            native: native::Native::new(vcm, playback),
             native_selected: false,
             sound: rdpsnd_server_context_new(vcm),
             microphone: audin_server_context_new(vcm),
@@ -426,7 +429,7 @@ impl Channel {
         }
         // A client can disable playback. Failure to open that optional channel
         // must not stop desktop, clipboard, or microphone negotiation.
-        c.sound_open = (*c.sound)
+        c.sound_open = playback && (*c.sound)
             .Initialize
             .is_some_and(|init| init(c.sound, 0) == 0);
         if !c.sound_open {

@@ -35,7 +35,7 @@ pub struct Native {
     start: Instant,
 }
 impl Native {
-    pub unsafe fn new(vcm: *mut c_void) -> Option<Self> {
+    pub unsafe fn new(vcm: *mut c_void, playback: bool) -> Option<Self> {
         let channel = WTSVirtualChannelOpen(vcm, u32::MAX, c"fnrdpau".as_ptr()) as usize;
         eprintln!("Native audio endpoint channel offered: {}", channel != 0);
         if channel == 0 {
@@ -46,7 +46,7 @@ impl Native {
         let a = active.clone();
         let s = stop.clone();
         let worker = thread::spawn(move || {
-            if let Err(e) = run(channel, &a, &s) {
+            if let Err(e) = run(channel, &a, &s, playback) {
                 eprintln!("Native audio unavailable: {e}");
             }
             a.store(false, Ordering::Release);
@@ -336,7 +336,7 @@ impl Drop for Inventory {
         }
     }
 }
-fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool) -> Result<(), String> {
+fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool, playback: bool) -> Result<(), String> {
     let mut devices = Inventory::new();
     send(channel, wire::HELLO, 0, &[])?;
     let mut at = Instant::now() - Duration::from_secs(2);
@@ -361,7 +361,9 @@ fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool) -> Result<(), Str
             };
             match kind {
                 wire::INVENTORY => {
-                    devices.update(wire::inventory(body)?)?;
+                    let mut inventory = wire::inventory(body)?;
+                    inventory.retain(|device| !device.output || playback);
+                    devices.update(inventory)?;
                     send(channel, wire::READY, 0, &[])?;
                     active.store(true, Ordering::Release);
                 }

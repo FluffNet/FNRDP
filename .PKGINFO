@@ -46,6 +46,7 @@ depend = kio
 depend = pam
 depend = polkit
 depend = libpulse
+depend = acl
 depend = cups
 depend = ghostscript
 depend = libxkbcommon

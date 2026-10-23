@@ -131,6 +131,7 @@ struct PeerState {
     native_drop: Option<native_drop::Relay>,
     display: Option<display::Channel>,
     audio: Option<audio::Channel>,
+    physical_audio: Option<audio::physical::Outputs>,
     interaction: Option<crate::interaction::Host>,
     refresh_preferences: Option<J>,
     refresh_applied: bool,
@@ -675,6 +676,12 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 eprintln!("Console protection: {e}");
                 return 0;
             }
+            if freerdp_settings_get_bool(settings, FreeRDP_RemoteConsoleAudio) != 0 {
+                match login.physical_playback().and_then(|()| audio::physical::Outputs::new()) {
+                    Ok(outputs) => s.physical_audio = Some(outputs),
+                    Err(error) => eprintln!("Host playback unavailable: {error}"),
+                }
+            }
         }
         s.last_image = Instant::now();
         if let Some(layout) = &s.layout {
@@ -1200,6 +1207,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             native_drop: None,
             display: None,
             audio: None,
+            physical_audio: None,
             interaction: None,
             refresh_preferences: None,
             refresh_applied: false,
@@ -1509,6 +1517,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 if let Some(audio) = &mut state.audio {
                     audio.poll(WTSVirtualChannelManagerGetDrdynvcState(state.vcm) == 2);
                 }
+                if let Some(outputs) = &mut state.physical_audio { outputs.poll(); }
                 if let Some(control) = &mut state.interaction {
                     if let Some(layout) = control.poll() {
                         state.refresh_preferences = Some(layout);
@@ -1616,6 +1625,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
+        state.physical_audio.take();
         if let Some(login) = &mut state.login {
             let recover = state.authenticated
                 && state.logon_announced
@@ -1704,6 +1714,9 @@ pub fn run() -> Result<(), String> {
     }
     if args.first().is_some_and(|a| a == "--cleanup-printers") {
         return devices::printing::cleanup(args.get(1).ok_or("Missing printer account")?);
+    }
+    if args.first().is_some_and(|a| a == "--cleanup-physical-audio") {
+        return audio::physical::cleanup(args.get(1).ok_or("Missing audio account")?);
     }
     if args.first().is_some_and(|a| a == "--physical-wallet-login") {
         return wallet_login::physical(args.get(1).ok_or("Missing physical account")?);
