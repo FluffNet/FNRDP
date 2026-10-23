@@ -6,6 +6,7 @@ mod probe;
 mod reliable;
 mod tls;
 mod tunnel;
+mod bulk;
 mod socket;
 use crate::rdp::abi::*;
 use std::{
@@ -90,6 +91,7 @@ pub(crate) fn native_feedback(context: *mut Context, feedback: &[u8]) -> bool {
     unsafe { send(owner, channel, bytes.as_ptr(), bytes.len()) != 0 }
 }
 struct Hook {
+    bulk: bulk::Flow,
     owner: usize,
     server: bool,
     original: TransportIo,
@@ -128,7 +130,7 @@ impl Session {
         hook.tunnel.as_ref().map(|t| t.traffic())
     }
     pub unsafe fn server(peer: *mut HostPeer, credentials: &str) -> Option<Self> {
-        if !enabled() {
+        if !enabled() && std::env::var("FNRDP_HOST_GRAPHICS_BULK").as_deref() == Ok("0") {
             return None;
         }
         unsafe {
@@ -205,6 +207,7 @@ impl Session {
         unsafe {
             let original = *freerdp_get_io_callbacks(context).as_ref()?;
             let state = Hook {
+                bulk: bulk::Flow::default(),
                 owner: owner as usize,
                 server,
                 original,
@@ -252,17 +255,19 @@ impl Session {
                 (*instance).SendChannelData = Some(send_client);
                 (*instance).ReceiveChannelData = Some(receive_client);
             }
-            freerdp_settings_set_bool((*context).settings, FreeRDP_SupportMultitransport, 1);
+            let udp = enabled();
+            freerdp_settings_set_bool((*context).settings, FreeRDP_SupportMultitransport, i32::from(udp));
             // UDP FECR + Soft-Sync. UDP_PREFERRED (0x100) additionally promises
             // static-channel tunneling, which the system FreeRDP channel
             // manager does not implement. Advertising it makes Windows move
             // cliprdr/rdpsnd/rdpdr into missing DVC listeners and abort UDP.
             // Keep those channels on TCP while migrating graphics over UDP.
-            freerdp_settings_set_uint32((*context).settings, FreeRDP_MultitransportFlags, 0x201);
-            eprintln!(
-                "Encrypted UDP hooks ready ({})",
-                if server { "host" } else { "client" }
-            );
+            freerdp_settings_set_uint32((*context).settings, FreeRDP_MultitransportFlags, if udp {0x201} else {0});
+            if udp {
+                eprintln!("Encrypted UDP hooks ready ({})", if server { "host" } else { "client" });
+            } else {
+                eprintln!("Standard graphics compression hooks ready (TCP)");
+            }
             Some(Self {
                 context: context as usize,
             })
@@ -777,6 +782,7 @@ unsafe fn send_channel(
                         .get(at..)
                         .is_some_and(|name| name == b"Microsoft::Windows::RDS::Graphics\0")
                 {
+                    h.bulk = bulk::Flow::default();
                     h.graphics = Some(id);
                     h.channel = Some(channel);
                 }
@@ -788,6 +794,20 @@ unsafe fn send_channel(
                     if h.migrated {
                         h.sync_sent = false;
                     }
+                }
+                if h.server && h.graphics == Some(id) && h.channel == Some(channel)
+                    && matches!(cmd, 2 | 3)
+                    && std::env::var("FNRDP_HOST_GRAPHICS_BULK").as_deref() != Ok("0")
+                {
+                    let packets = h.bulk.push(bytes, id);
+                    let udp = h.migrated && h.migrated_channels.contains(&id);
+                    if udp {
+                        let sent = packets.iter().all(|p|h.tunnel.as_ref().is_some_and(|t|t.send(p)));
+                        if !sent {h.failed=true;}
+                        return i32::from(sent);
+                    }
+                    let send=h.send;drop(h);
+                    return i32::from(packets.iter().all(|p|send(owner,channel,p.as_ptr(),p.len())!=0));
                 }
                 if h.channel == Some(channel)
                     && h.migrated_channels.contains(&id)

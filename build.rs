@@ -68,6 +68,7 @@ fn main() {
         "SPA_PARAM_META_type",
         "SPA_PARAM_META_size",
         "PW_STREAM_FLAG_AUTOCONNECT",
+        "RDP_NETCHAR_RESULT_TYPE_BASE_RTT_AVG_RTT",
         "PW_STREAM_FLAG_DONT_RECONNECT",
         "PW_DIRECTION_INPUT",
         "FreeRDP_LargePointerFlag",

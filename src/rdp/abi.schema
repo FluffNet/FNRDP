@@ -75,9 +75,20 @@ rdpPointer|Pointer
  andMaskData|*mut u8
 rdpAutoDetect|AutoDetect
  context|*mut Context
+ custom|*mut c_void
+ RTTMeasureRequest|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ RTTMeasureResponse|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ BandwidthMeasureStart|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ BandwidthMeasurePayload|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16) -> i32>
+ BandwidthMeasureStop|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16) -> i32>
+ BandwidthMeasureResults|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16, u32, u32) -> i32>
+ NetworkCharacteristicsSync|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u32, u32) -> i32>
+ OnConnectTimeAutoDetectBegin|Option<unsafe extern "C" fn(*mut AutoDetect) -> i32>
+ OnConnectTimeAutoDetectProgress|Option<unsafe extern "C" fn(*mut AutoDetect) -> i32>
  NetworkCharacteristicsResult|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, *const NetworkResult) -> i32>
 rdpNetworkCharacteristicsResult|NetworkResult
  type|u32
+ baseRTT|u32
  averageRTT|u32
  bandwidth|u32
 ChannelConnectedEventArgs|ChannelEvent

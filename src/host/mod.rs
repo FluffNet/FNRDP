@@ -28,6 +28,7 @@ mod ownership;
 mod panels;
 mod plasma;
 pub(crate) mod pointer_observer;
+mod quality;
 mod reconnect;
 mod recovery;
 mod router;
@@ -118,6 +119,7 @@ struct Config {
     virtual_outputs: bool,
 }
 struct PeerState {
+    quality: Box<quality::Quality>,
     graphics_stages: GraphicsStages,
     ownership: Option<ownership::Lease<'static>>,
     replaced: Arc<AtomicBool>,
@@ -1194,6 +1196,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             return Err("Cannot allocate peer context".into());
         }
         let mut state = Box::new(PeerState {
+            quality: Box::default(),
             graphics_stages: GraphicsStages::default(),
             ownership: None,
             replaced: Arc::new(AtomicBool::new(false)),
@@ -1287,7 +1290,8 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             freerdp_settings_set_bool(settings, FreeRDP_SupportDynamicChannels, 1);
             freerdp_settings_set_bool(settings, FreeRDP_SupportMultitransport, 0);
             freerdp_settings_set_uint32(settings, FreeRDP_MultitransportFlags, 0);
-            freerdp_settings_set_bool(settings, FreeRDP_NetworkAutoDetect, 0);
+            freerdp_settings_set_bool(settings, FreeRDP_NetworkAutoDetect, 1);
+            state.quality.attach((*peer).context);
             freerdp_settings_set_uint32(settings, FreeRDP_MultifragMaxRequestSize, 0x100000);
             let credential =
                 |name: &str| CString::new(format!("{}/{name}", state.config.credentials)).unwrap();
@@ -1496,6 +1500,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 let drain_graphics = transport.as_ref().is_some_and(|t| t.migration_pending())
                     && state.graphics.as_ref().is_some_and(|g| g.has_frames());
                 let negotiation_time=negotiated.elapsed();let sent=Instant::now();
+                if (*peer).activated != 0 { state.quality.poll((*peer).context); }
                 if (*peer).activated != 0 && !drain_graphics && !send_frame(peer) {
                     break;
                 }

@@ -416,6 +416,8 @@ impl Encoder {
                     return None;
                 }
             }
+            if backend == "libx264" && std::env::var("FNRDP_HOST_SOFTWARE_H264_CABAC").as_deref() != Ok("0")
+                && av_opt_set(encoder.context.cast(), c"coder".as_ptr(), c"ac".as_ptr(), 1) < 0 { return None; }
             if software_nv12 && (av_opt_set(encoder.context.cast(),c"crf".as_ptr(),c"-1".as_ptr(),1)<0 || av_opt_set(encoder.context.cast(),c"qp".as_ptr(),c"22".as_ptr(),1)<0) {return None;}
             if backend=="h264_vaapi" && std::env::var("FNRDP_HOST_SINGLE_REFERENCE").as_deref()==Ok("1") && av_opt_set(encoder.context.cast(),c"refs".as_ptr(),c"1".as_ptr(),1)<0 {return None;}
             if backend=="h264_vaapi" && (mode.bounded || std::env::var("FNRDP_HOST_H264_HIGH").as_deref()==Ok("1")) && av_opt_set(encoder.context.cast(),c"profile".as_ptr(),c"high".as_ptr(),1)<0 {return None;}
@@ -1461,6 +1463,23 @@ mod tests {
             }
             assert!(gpu.retained_frames()>4,"The test must exercise reused, initialized GPU surfaces");
         }
+    }
+    #[test]
+    #[ignore = "owned desktop compression and codec timing measurement"]
+    fn software_desktop_compression_probe() {
+        let a = std::fs::read(std::env::var("FNRDP_DESKTOP_PROBE_BEFORE").unwrap()).unwrap();
+        let b = std::fs::read(std::env::var("FNRDP_DESKTOP_PROBE_AFTER").unwrap()).unwrap();
+        let (w,h) = (1024,768);
+        assert_eq!(a.len(), (w*h*4) as usize); assert_eq!(b.len(),a.len());
+        let mut encoder = Encoder::with_backend(w,h,"libx264",60.0).unwrap();
+        let region = HostRectangle { left:0, top:0, right:w as u16, bottom:h as u16 };
+        let mut bytes = 0;
+        let start = Instant::now();
+        for frame in 0..120 {
+            let encoded = encoder.encode(if frame%2==0 { &a } else { &b }, Mode::Avc444v2, &region).unwrap();
+            bytes += encoded.iter().map(Vec::len).sum::<usize>();
+        }
+        println!("Desktop codec probe: {bytes} bytes, {:.2} ms/frame", start.elapsed().as_secs_f64()*1000.0/120.0);
     }
     #[test]
     fn real_desktop_colors_survive_a_moving_avc444_roundtrip() {
