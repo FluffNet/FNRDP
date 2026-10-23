@@ -4,7 +4,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering},
         mpsc::{self, Receiver, SyncSender},
     },
     thread,
@@ -17,6 +17,12 @@ pub struct Tunnel {
     stop: Arc<AtomicBool>,
     worker: Option<thread::JoinHandle<()>>,
     registration: Option<PathBuf>,
+    traffic: Arc<Traffic>,
+}
+#[derive(Default)]
+struct Traffic {
+    sent: AtomicU64,
+    received: AtomicU64,
 }
 const INBOUND_BYTES: usize = 8 * 1024 * 1024;
 // FreeRDP commonly writes 1600-byte DVC fragments. An eight-message batch
@@ -188,6 +194,8 @@ impl Tunnel {
         let status_worker = status.clone();
         let stop = Arc::new(AtomicBool::new(false));
         let stop_worker = stop.clone();
+        let traffic = Arc::new(Traffic::default());
+        let traffic_worker = traffic.clone();
         let worker = thread::spawn(move || {
             let pending = Instant::now();
             loop {
@@ -197,8 +205,8 @@ impl Tunnel {
                     hash,
                     &rx,
                     &tx,
-                    &status_worker,
-                    &stop_worker,
+                    (&status_worker, &stop_worker),
+                    &traffic_worker,
                 );
                 if !server
                     || status_worker.load(Ordering::Acquire) == 1
@@ -225,7 +233,11 @@ impl Tunnel {
             stop,
             worker: Some(worker),
             registration,
+            traffic,
         })
+    }
+    pub fn traffic(&self) -> (u64, u64) {
+        (self.traffic.sent.load(Ordering::Relaxed), self.traffic.received.load(Ordering::Relaxed))
     }
     pub fn bound(&self) -> bool {
         self.status.load(Ordering::Acquire) == 1
@@ -264,9 +276,10 @@ fn run(
     hash: [u8; 32],
     rx: &Receiver<Vec<u8>>,
     tx: &InboundSender,
-    status: &AtomicU8,
-    stop: &AtomicBool,
+    signals: (&AtomicU8, &AtomicBool),
+    traffic: &Traffic,
 ) -> Option<()> {
+    let (status, stop) = signals;
     let server = config.certificate.is_some();
     let cert = config
         .certificate
@@ -318,6 +331,7 @@ fn run(
                     if destination != Some(address) {
                         continue;
                     }
+                    traffic.received.fetch_add(size as u64, Ordering::Relaxed);
                     if let Some((chunks, replies)) = reliable.receive(&packet[..size], now) {
                         last_received = Instant::now();
                         for chunk in chunks {
@@ -326,7 +340,8 @@ fn run(
                             }
                         }
                         for reply in replies {
-                            socket.send_to(&reply, address).ok()?;
+                            let n = socket.send_to(&reply, address).ok()?;
+                            traffic.sent.fetch_add(n as u64, Ordering::Relaxed);
                         }
                     }
                 }
@@ -429,7 +444,8 @@ fn run(
                 eprintln!("UDP retransmission limit reached");
                 None
             })? {
-                socket.send_to(&bytes, destination).ok()?;
+                let n = socket.send_to(&bytes, destination).ok()?;
+                traffic.sent.fetch_add(n as u64, Ordering::Relaxed);
             }
         }
         if crate::cadence::trace_enabled() && now.saturating_sub(last_trace) >= 100 {

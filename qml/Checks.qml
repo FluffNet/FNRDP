@@ -68,19 +68,25 @@ Item {
             }
         });
     }
-    function capture(target, path) {
-        if (target.popupType === Popup.Item && target.contentItem) {
+    function capture(target, path, completed) {
+        if (target.popupType !== undefined && target.contentItem) {
             require(target.contentItem.parent.grabToImage(function (result) {
-                check.guard(function () { require(result.saveToFile(path), "Screenshot failed: " + path); });
+                check.guard(function () {
+                    require(result.saveToFile(path), "Screenshot failed: " + path);
+                    if (completed) completed();
+                });
             }), "Popup capture failed: " + path);
             return;
         }
         require(qtBridge.capture(target, path), "Screenshot failed: " + path);
+        if (completed) completed();
     }
-    function click(name) {
-        const item = find(name);
+    function click(name, parent, animate) {
+        const item = parent ? qtBridge.find(parent.contentItem || parent, name) : find(name);
+        require(item !== null, "Missing UI object: " + name);
         require(item.visible && item.enabled, "Control unavailable: " + name);
-        qtBridge.click(item);
+        if (animate) item.animateClick();
+        else qtBridge.click(item);
     }
     function io(request) {
         const result = qtBridge.io(request);
@@ -499,15 +505,18 @@ Item {
         require(entries.length === 8, "History must have eight entries");
         const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
         rdp.setOption("computer", entries[0]);
-        box.popup.open();
-        after(400, function () {
-            capture(window, arg("--check-history"));
-            const remove = qtBridge.find(box.popup, "removeRecentConnectionButton");
-            require(remove && remove.computer === entries[0], "History remove button missing");
-            qtBridge.click(remove);
+        after(600, function () {
+            box.popup.open();
             after(400, function () {
-                require(rdp.recentComputers.length === 7 && rdp.recentComputers.indexOf(entries[0]) < 0 && rdp.config.username === "", "History removal retained details");
-                done(0);
+                capture(box.popup, arg("--check-history"), function () {
+                    const remove = qtBridge.find(box.popup.contentItem, "removeRecentConnectionButton");
+                    require(remove && remove.computer === entries[0], "History remove button missing");
+                    qtBridge.click(remove);
+                    after(400, function () {
+                        require(rdp.recentComputers.length === 7 && rdp.recentComputers.indexOf(entries[0]) < 0 && rdp.config.username === "", "History removal retained details");
+                        done(0);
+                    });
+                });
             });
         });
     }
@@ -696,11 +705,14 @@ Item {
                 }),
                 shortcuts: displays.shortcutStatus,
                 mouseCapture: displays.mouseCapture, graphics: window.graphicsStatus,
+                graphicsDetailsVisible: find("fnrdpGraphicsDetails").visible,
                 windowActive: window.active, remoteFocused: find("remoteSurface").activeFocus,
                 remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
                 fullscreen: window.visibility === Window.FullScreen,
                 monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
                 config: rdp.config, ping: rdp.networkQuality.latencyMs,
+                traffic: qtBridge.io({ op: "traffic-info" }).value,
+                trafficLabels: [find("downloadRateLabel").text, find("uploadRateLabel").text],
                 launcher: { expanded: window.optionsExpanded, tab: find("settingsTabs").currentIndex,
                     connectedView: window.connectedView, saved: window.launcherBeforeSession,
                     visibility: window.visibility, persisted: rdp.windowState,
@@ -740,7 +752,7 @@ Item {
                     case "tab": find("settingsTabs").currentIndex = command.index; break;
                     case "quick": find("quickSettingsDialog").open(); break;
                     case "info": find("connectionInformationDialog").open(); break;
-                    case "click": click(command.name); break;
+                    case "click": click(command.name, command.parent ? find(command.parent) : null, command.animate); break;
                     case "focus": find(command.name).forceActiveFocus(); break;
                     case "field": find(command.name).text = command.text; break;
                     case "pointer": { const item = find(command.name); result = { x: item.mouseX, y: item.mouseY, over: item.containsMouse }; break; }
@@ -832,6 +844,7 @@ Item {
                         const candidate = dialog.contentItem.Window.window;
                         const nativeWindow = candidate !== window ? candidate : null;
                         result = { width: dialog.width, height: dialog.height, opened: dialog.opened, standaloneWindow: nativeWindow !== null,
+                            windowX: nativeWindow ? nativeWindow.x : null, windowY: nativeWindow ? nativeWindow.y : null,
                             windowActive: nativeWindow ? nativeWindow.active : false, focused: dialog.activeFocus,
                             windowFlags: nativeWindow ? nativeWindow.flags : null,
                             enabled: dialog.enabled, contentEnabled: dialog.contentItem.enabled,

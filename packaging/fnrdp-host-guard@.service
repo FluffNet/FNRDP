@@ -11,6 +11,7 @@ After=cups.socket
 Type=simple
 ExecStart=/usr/bin/fnrdp-host --seat-guard %i
 ExecStopPost=/usr/bin/fnrdp-host --cleanup-printers %i
+ExecStopPost=/usr/bin/fnrdp-host --cleanup-physical-audio %i
 RuntimeDirectory=fnrdp-host-auth-%i
 RuntimeDirectoryMode=0711
 UMask=0077

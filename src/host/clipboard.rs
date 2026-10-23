@@ -45,6 +45,17 @@ unsafe extern "C" {
     fn cliprdr_server_context_new(vcm: *mut c_void) -> *mut HostClip;
     fn cliprdr_server_context_free(clip: *mut HostClip);
 }
+unsafe extern "C" fn legacy_capabilities(_: *mut HostClip, _: *const c_void) -> u32 {
+    // Original XP/Server 2003 clients predate capability negotiation. Their
+    // initialization starts at Monitor Ready and uses fixed-length names.
+    0
+}
+pub(super) unsafe fn legacy_client(context: *mut Context) -> bool {
+    unsafe {
+        freerdp_settings_get_uint32((*context).settings, FreeRDP_SelectedProtocol) == 0
+            && freerdp_settings_get_uint32((*context).settings, FreeRDP_ClientBuild) <= 3790
+    }
+}
 unsafe fn push(clip: *mut HostClip, event: Event) {
     unsafe {
         let q = &*(*clip).custom.cast::<Mutex<Events>>();
@@ -223,11 +234,19 @@ impl Channel {
             let mut events = Box::new(Mutex::new(Events::default()));
             (*clip).custom = (&mut *events as *mut Mutex<Events>).cast();
             (*clip).rdpcontext = context;
-            (*clip).useLongFormatNames = 1;
-            (*clip).streamFileClipEnabled = 1;
-            (*clip).fileClipNoFilePaths = 1;
-            (*clip).canLockClipData = 1;
-            (*clip).hasHugeFileSupport = 1;
+            // Pre-capability clients use the original fixed-length names and
+            // may never send Client Capabilities to disable newer extensions.
+            // Modern TLS/NLA sessions retain all existing clipboard features.
+            let legacy = legacy_client(context);
+            let extensions = i32::from(!legacy);
+            (*clip).useLongFormatNames = extensions;
+            (*clip).streamFileClipEnabled = extensions;
+            (*clip).fileClipNoFilePaths = extensions;
+            (*clip).canLockClipData = extensions;
+            (*clip).hasHugeFileSupport = extensions;
+            if legacy {
+                (*clip).ServerCapabilities = Some(legacy_capabilities);
+            }
             (*clip).ClientLockClipboardData = Some(lock);
             (*clip).ClientUnlockClipboardData = Some(unlock);
             (*clip).ClientFormatList = Some(formats);

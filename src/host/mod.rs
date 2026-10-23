@@ -17,6 +17,7 @@ mod graphics_tests;
 mod guard;
 mod input;
 mod layout;
+mod legacy;
 mod login;
 mod manager;
 mod names;
@@ -25,7 +26,9 @@ mod notifications;
 mod output;
 mod ownership;
 mod panels;
+mod plasma;
 pub(crate) mod pointer_observer;
+mod quality;
 mod reconnect;
 mod recovery;
 mod router;
@@ -116,6 +119,7 @@ struct Config {
     virtual_outputs: bool,
 }
 struct PeerState {
+    quality: Box<quality::Quality>,
     graphics_stages: GraphicsStages,
     ownership: Option<ownership::Lease<'static>>,
     replaced: Arc<AtomicBool>,
@@ -129,6 +133,7 @@ struct PeerState {
     native_drop: Option<native_drop::Relay>,
     display: Option<display::Channel>,
     audio: Option<audio::Channel>,
+    physical_audio: Option<audio::physical::Outputs>,
     interaction: Option<crate::interaction::Host>,
     refresh_preferences: Option<J>,
     refresh_applied: bool,
@@ -247,7 +252,7 @@ unsafe extern "C" fn logon(
         let s = state(peer);
         let protocol =
             freerdp_settings_get_uint32((*(*peer).context).settings, FreeRDP_SelectedProtocol);
-        return i32::from(s.config.authentication == manager::Mode::Tls && protocol == 1);
+        return i32::from(s.config.authentication.password_signin() && s.config.authentication.accepts(protocol));
     }
     authenticate_account(peer)
 }
@@ -260,9 +265,9 @@ unsafe fn authenticate_account(peer: *mut HostPeer) -> i32 {
         let password = freerdp_settings_get_string(settings, FreeRDP_Password);
         let protocol = freerdp_settings_get_uint32(settings, FreeRDP_SelectedProtocol);
         if protocol == 1
-            && state.config.authentication == manager::Mode::Tls
+            && state.config.authentication.password_signin()
             && state.signin.is_none()
-            && manager::mode(&state.config.user) == manager::Mode::Tls
+            && manager::mode(&state.config.user) == state.config.authentication
             && manager::eligible(&state.config.user)
             && (user.is_null()
                 || std::ffi::CStr::from_ptr(user).to_bytes().is_empty()
@@ -327,7 +332,7 @@ unsafe fn authenticate_account(peer: *mut HostPeer) -> i32 {
     }
 }
 unsafe extern "C" fn capabilities(peer: *mut HostPeer) -> i32 {
-    i32::from(state(peer).authenticated || state(peer).config.authentication == manager::Mode::Tls)
+    i32::from(state(peer).authenticated || state(peer).config.authentication.password_signin())
 }
 unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
     // Client Info has been parsed now. Authenticate before licensing and UDP
@@ -338,7 +343,7 @@ unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
         let authenticated = authenticate_account(peer);
         // mstsc may omit credentials for TLS and expect a server sign-in UI.
         // Only the isolated sign-in surface is authorized until PAM succeeds.
-        return if state(peer).config.authentication == manager::Mode::Tls {
+        return if state(peer).config.authentication.password_signin() {
             1
         } else {
             authenticated
@@ -476,6 +481,9 @@ unsafe extern "C" fn suppress_output(
 unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
     unsafe {
         let settings = (*(*peer).context).settings;
+        if clipboard::legacy_client((*peer).context) {
+            (*peer).SendChannelData = Some(legacy::send_channel);
+        }
         // The context initially installs client send callbacks here. A host
         // must consume these client requests, never reflect them to mstsc.
         let update = (*(*peer).context.cast::<HostContext>()).update;
@@ -483,7 +491,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         (*update).SuppressOutput = Some(suppress_output);
         let s = state(peer);
         if !s.authenticated {
-            if s.config.authentication != manager::Mode::Tls {
+            if !s.config.authentication.password_signin() {
                 return 0;
             }
             let requested = freerdp_settings_get_string(settings, FreeRDP_Username);
@@ -670,6 +678,12 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 eprintln!("Console protection: {e}");
                 return 0;
             }
+            if freerdp_settings_get_bool(settings, FreeRDP_RemoteConsoleAudio) != 0 {
+                match login.physical_playback().and_then(|()| audio::physical::Outputs::new()) {
+                    Ok(outputs) => s.physical_audio = Some(outputs),
+                    Err(error) => eprintln!("Host playback unavailable: {error}"),
+                }
+            }
         }
         s.last_image = Instant::now();
         if let Some(layout) = &s.layout {
@@ -677,10 +691,12 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         }
         s.desktop = Some(desktop);
         s.interaction = crate::interaction::Host::new(s.vcm);
-        match clipboard::Channel::new(s.vcm, (*peer).context) {
-            Ok(c) => s.clipboard = Some(c),
-            Err(e) => eprintln!("Clipboard: {e}"),
-        };
+        if !clipboard::legacy_client((*peer).context) {
+            match clipboard::Channel::new(s.vcm, (*peer).context) {
+                Ok(c) => s.clipboard = Some(c),
+                Err(e) => eprintln!("Clipboard: {e}"),
+            };
+        }
         match display::Channel::new(s.vcm, (*peer).context) {
             Ok(channel) => s.display = Some(channel),
             Err(e) => eprintln!("Display control: {e}"),
@@ -691,9 +707,11 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 Err(error) => eprintln!("Graphics pipeline: {error}; using the surface codec"),
             }
         }
-        match audio::Channel::new(s.vcm, (*peer).context) {
-            Ok(channel) => s.audio = Some(channel),
-            Err(e) => eprintln!("Audio: {e}"),
+        if !clipboard::legacy_client((*peer).context) {
+            match audio::Channel::new(s.vcm, (*peer).context) {
+                Ok(channel) => s.audio = Some(channel),
+                Err(e) => eprintln!("Audio: {e}"),
+            }
         }
         match devices::Channel::new(s.vcm, (*peer).context) {
             Ok(channel) => s.devices = Some(channel),
@@ -732,6 +750,22 @@ unsafe extern "C" fn activate(peer: *mut HostPeer) -> i32 {
                     }
                     s.logon_announced = true;
                     s.cookie_refreshed = Instant::now();
+                }
+                if s.authenticated && clipboard::legacy_client((*peer).context) {
+                    // Old mstsc starts resource redirection only after the
+                    // logon notification, rather than during PostConnect.
+                    if s.clipboard.is_none() {
+                        match clipboard::Channel::new(s.vcm, (*peer).context) {
+                            Ok(channel) => s.clipboard = Some(channel),
+                            Err(e) => eprintln!("Clipboard: {e}"),
+                        }
+                    }
+                    if s.audio.is_none() {
+                        match audio::Channel::new(s.vcm, (*peer).context) {
+                            Ok(channel) => s.audio = Some(channel),
+                            Err(e) => eprintln!("Audio: {e}"),
+                        }
+                    }
                 }
                 1
             }
@@ -1162,6 +1196,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             return Err("Cannot allocate peer context".into());
         }
         let mut state = Box::new(PeerState {
+            quality: Box::default(),
             graphics_stages: GraphicsStages::default(),
             ownership: None,
             replaced: Arc::new(AtomicBool::new(false)),
@@ -1175,6 +1210,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             native_drop: None,
             display: None,
             audio: None,
+            physical_audio: None,
             interaction: None,
             refresh_preferences: None,
             refresh_applied: false,
@@ -1214,11 +1250,18 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             // OpenSSL TLS1_2_VERSION. The public setting is a UINT16.
             freerdp_settings_set_uint16(settings, FreeRDP_TLSMinVersion, 0x0303);
             let nla = state.config.authentication == manager::Mode::Nla;
+            if state.config.authentication == manager::Mode::Legacy {
+                // Standard RDP High encryption: 128-bit RC4 in both directions.
+                // This explicit compatibility mode never permits an unencrypted
+                // connection or weak 40/56-bit negotiation.
+                freerdp_settings_set_uint32(settings, FreeRDP_EncryptionMethods, 2);
+                freerdp_settings_set_uint32(settings, FreeRDP_EncryptionLevel, 3);
+            }
             for (key, value) in [
                 (FreeRDP_NlaSecurity, u32::from(nla)),
                 (FreeRDP_ExtSecurity, 0),
                 (FreeRDP_TlsSecurity, u32::from(!nla)),
-                (FreeRDP_RdpSecurity, 0),
+                (FreeRDP_RdpSecurity, u32::from(state.config.authentication == manager::Mode::Legacy)),
                 (FreeRDP_NegotiateSecurityLayer, 1),
                 (FreeRDP_ColorDepth, 32),
             ] {
@@ -1247,7 +1290,8 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             freerdp_settings_set_bool(settings, FreeRDP_SupportDynamicChannels, 1);
             freerdp_settings_set_bool(settings, FreeRDP_SupportMultitransport, 0);
             freerdp_settings_set_uint32(settings, FreeRDP_MultitransportFlags, 0);
-            freerdp_settings_set_bool(settings, FreeRDP_NetworkAutoDetect, 0);
+            freerdp_settings_set_bool(settings, FreeRDP_NetworkAutoDetect, 1);
+            state.quality.attach((*peer).context);
             freerdp_settings_set_uint32(settings, FreeRDP_MultifragMaxRequestSize, 0x100000);
             let credential =
                 |name: &str| CString::new(format!("{}/{name}", state.config.credentials)).unwrap();
@@ -1456,6 +1500,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 let drain_graphics = transport.as_ref().is_some_and(|t| t.migration_pending())
                     && state.graphics.as_ref().is_some_and(|g| g.has_frames());
                 let negotiation_time=negotiated.elapsed();let sent=Instant::now();
+                if (*peer).activated != 0 { state.quality.poll((*peer).context); }
                 if (*peer).activated != 0 && !drain_graphics && !send_frame(peer) {
                     break;
                 }
@@ -1477,6 +1522,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 if let Some(audio) = &mut state.audio {
                     audio.poll(WTSVirtualChannelManagerGetDrdynvcState(state.vcm) == 2);
                 }
+                if let Some(outputs) = &mut state.physical_audio { outputs.poll(); }
                 if let Some(control) = &mut state.interaction {
                     if let Some(layout) = control.poll() {
                         state.refresh_preferences = Some(layout);
@@ -1521,7 +1567,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                             }
                         }
                     }
-                    if let (Some(control), Some(graphics)) = (&state.interaction, &state.graphics) {
+                    if let (Some(control), Some(graphics)) = (&mut state.interaction, &state.graphics) {
                         let mut status = graphics.status(state.refresh_rate).map();
                         status.insert("captureOutputs".into(),J::Array(state.captures.iter().map(|(c,x,y)| {
                             let (fps,total)=c.cadence();
@@ -1584,6 +1630,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
+        state.physical_audio.take();
         if let Some(login) = &mut state.login {
             let recover = state.authenticated
                 && state.logon_announced
@@ -1673,6 +1720,9 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| a == "--cleanup-printers") {
         return devices::printing::cleanup(args.get(1).ok_or("Missing printer account")?);
     }
+    if args.first().is_some_and(|a| a == "--cleanup-physical-audio") {
+        return audio::physical::cleanup(args.get(1).ok_or("Missing audio account")?);
+    }
     if args.first().is_some_and(|a| a == "--physical-wallet-login") {
         return wallet_login::physical(args.get(1).ok_or("Missing physical account")?);
     }
@@ -1751,7 +1801,7 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| {
         matches!(
             a.as_str(),
-            "--enable" | "--enable-tls" | "--enable-nla" | "--disable"
+            "--enable" | "--enable-tls" | "--enable-nla" | "--enable-legacy" | "--disable"
         )
     }) {
         return auth::configure(&args);
@@ -1792,6 +1842,11 @@ pub fn run() -> Result<(), String> {
         );
         std::env::set_var("QT_QPA_PLATFORM", "wayland");
         std::env::set_var("WAYLAND_DISPLAY", "wayland-0");
+    }
+    if args.first().is_some_and(|a| a == "--recover-desktop-icons") {
+        return plasma::recover_positions(std::path::Path::new(
+            args.get(1).ok_or("Missing icon recovery state")?,
+        ));
     }
     if args.first().is_some_and(|a| a == "--sync-panels") {
         let token = args.get(1).ok_or("Missing mirror identity")?;

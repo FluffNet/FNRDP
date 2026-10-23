@@ -108,6 +108,9 @@ impl Login {
     pub fn ready(&mut self) -> Result<(), String> {
         self.request(b'R')
     }
+    pub fn physical_playback(&mut self) -> Result<(), String> {
+        self.request(b'A')
+    }
     pub fn disconnected(&mut self, recover: bool) {
         let _ = self.request(if recover { b'D' } else { b'L' });
     }
@@ -164,6 +167,7 @@ fn authenticate(
     user_uid: u32,
     tickets: &Mutex<reconnect::Tickets>,
     wallet_epoch: &Arc<Mutex<u64>>,
+    audio_access: &Arc<Mutex<super::audio::physical::AccessState>>,
 ) -> bool {
     let mut credentials = Credentials {
         pid: 0,
@@ -277,7 +281,17 @@ fn authenticate(
     let mut sleep_inhibitor = None;
     let mut locked = false;
     let mut operation = [0];
+    let mut physical_audio = None;
     while stream.read_exact(&mut operation).is_ok() {
+        if operation[0] == b'A' && ready {
+            let result = if physical_audio.is_none() {
+                super::audio::physical::Lease::acquire(audio_access.clone(), user, user_uid)
+                    .map(|lease| physical_audio = Some(lease))
+            } else { Ok(()) };
+            if let Err(error) = &result { eprintln!("Physical playback access: {error}"); }
+            if stream.write_all(&[u8::from(result.is_ok())]).is_err() { break; }
+            continue;
+        }
         if operation[0] == b'C' && ready {
             let cookie = reconnect::Epoch::read(user, user_uid).and_then(|epoch| {
                 if Some(&epoch.policy) != policy.as_ref() || !auth::account_allowed(user) {
@@ -372,6 +386,7 @@ fn authenticate(
         tickets.lock().unwrap().clear();
     }
     cancel_pending_wallet_resume(wallet_epoch, resumed_epoch, user_uid);
+    drop(physical_audio);
     drop(sleep_inhibitor);
     drop(login_screen);
     seat.release();
@@ -393,6 +408,7 @@ pub fn run(user: &str) -> Result<(), String> {
     if user_uid < 1000 {
         return Err("A regular desktop account is required".into());
     }
+    super::audio::physical::cleanup(user)?;
     let printer_user = user.to_owned();
     thread::spawn(move || {
         if let Err(e) = super::devices::printing::broker(&printer_user, user_uid) {
@@ -414,6 +430,7 @@ pub fn run(user: &str) -> Result<(), String> {
     let admissions = Arc::new(super::ownership::Admissions::default());
     let tickets = Arc::new(Mutex::new(reconnect::Tickets::default()));
     let wallet_epoch = Arc::new(Mutex::new(0));
+    let audio_access = Arc::new(Mutex::new(super::audio::physical::AccessState::default()));
     eprintln!("Local PAM account broker ready; physical input belongs to the shared seat service");
     loop {
         if let Ok((stream, _)) = listener.accept() {
@@ -421,9 +438,10 @@ pub fn run(user: &str) -> Result<(), String> {
                 let user = user.to_owned();
                 let tickets = tickets.clone();
                 let wallet_epoch = wallet_epoch.clone();
+                let audio_access = audio_access.clone();
                 thread::spawn(move || {
                     let _permit = permit;
-                    authenticate(stream, &user, user_uid, &tickets, &wallet_epoch);
+                    authenticate(stream, &user, user_uid, &tickets, &wallet_epoch, &audio_access);
                 });
             }
         }

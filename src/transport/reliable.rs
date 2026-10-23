@@ -14,6 +14,10 @@ const WINDOW: u32 = 256;
 // in the minimum negotiated 1132-byte MTU, also on retransmission.
 const PAYLOAD: usize = 1132 - 8 - (2 + WINDOW as usize).div_ceil(4) * 4 - 4 - 8 - 4;
 const MAX_QUEUE: usize = 4 * 1024 * 1024;
+// MS-RDPEUDP 3.1.1.9 allows idle keepalives up to 65 seconds apart.
+// Five seconds preserves NAT mappings without sending empty ACKs at 5 Hz.
+// Data ACKs and retransmissions retain their independent, immediate paths.
+const KEEPALIVE_MS: u64 = 5000;
 type Step = (Vec<Vec<u8>>, Vec<Vec<u8>>);
 fn u16be(bytes: &[u8], at: usize) -> Option<u16> {
     Some(u16::from_be_bytes(bytes.get(at..at + 2)?.try_into().ok()?))
@@ -430,7 +434,9 @@ impl Reliable {
                 output.push(self.acknowledgment());
             }
         }
-        self.last_send = now;
+        if !output.is_empty() {
+            self.last_send = now;
+        }
         Some((delivered, output))
     }
     pub fn tick(&mut self, now: u64) -> Option<Vec<Vec<u8>>> {
@@ -499,7 +505,7 @@ impl Reliable {
                 timeout,
             });
         }
-        if output.is_empty() && now.saturating_sub(self.last_send) >= 200 {
+        if output.is_empty() && now.saturating_sub(self.last_send) >= KEEPALIVE_MS {
             output.push(self.acknowledgment());
         }
         if !output.is_empty() {
@@ -532,6 +538,40 @@ impl Reliable {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn idle_keepalives_are_sparse_but_new_data_is_immediate() {
+        let mut sender = Reliable::new(true, 20);
+        sender.established = true;
+        sender.last_send = 100;
+        for now in 101..5100 {
+            assert!(sender.tick(now).unwrap().is_empty());
+        }
+        let keepalive = sender.tick(5100).unwrap();
+        assert_eq!(keepalive.len(), 1);
+        assert!(Packet::parse(&keepalive[0]).unwrap().payload.is_none());
+        assert!(sender.enqueue(b"changed desktop"));
+        let sent = sender.tick(5101).unwrap();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(Packet::parse(&sent[0]).unwrap().payload.unwrap().1, b"changed desktop");
+        assert!(sender.tick(5102).unwrap().is_empty());
+        assert_eq!(sender.tick(5401).unwrap().len(), 1, "Loss recovery must not wait for keepalive");
+    }
+
+    #[test]
+    fn receiving_empty_keepalives_cannot_postpone_our_own_forever() {
+        let mut receiver = Reliable::new(true, 20);
+        receiver.established = true;
+        receiver.last_send = 100;
+        let mut peer = Reliable::new(false, 40);
+        peer.established = true;
+        for now in (1100..5100).step_by(1000) {
+            let (_, reply) = receiver.receive(&peer.acknowledgment(), now).unwrap();
+            assert!(reply.is_empty());
+            assert!(receiver.tick(now).unwrap().is_empty());
+        }
+        assert_eq!(receiver.tick(5100).unwrap().len(), 1);
+    }
+
     #[test]
     fn expanded_window_preserves_a_reversed_full_flight_across_sequence_wrap() {
         let mut sender = Reliable::new(false, u32::MAX - 10);

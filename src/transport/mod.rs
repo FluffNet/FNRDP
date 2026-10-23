@@ -6,6 +6,7 @@ mod probe;
 mod reliable;
 mod tls;
 mod tunnel;
+mod bulk;
 mod socket;
 use crate::rdp::abi::*;
 use std::{
@@ -90,6 +91,7 @@ pub(crate) fn native_feedback(context: *mut Context, feedback: &[u8]) -> bool {
     unsafe { send(owner, channel, bytes.as_ptr(), bytes.len()) != 0 }
 }
 struct Hook {
+    bulk: Arc<Mutex<bulk::Flow>>,
     owner: usize,
     server: bool,
     original: TransportIo,
@@ -122,8 +124,13 @@ pub struct Session {
     context: usize,
 }
 impl Session {
+    pub fn traffic(&self) -> Option<(u64, u64)> {
+        let state = find(self.context as *mut Context)?;
+        let hook = state.lock().ok()?;
+        hook.tunnel.as_ref().map(|t| t.traffic())
+    }
     pub unsafe fn server(peer: *mut HostPeer, credentials: &str) -> Option<Self> {
-        if !enabled() {
+        if !enabled() && std::env::var("FNRDP_HOST_GRAPHICS_BULK").as_deref() == Ok("0") {
             return None;
         }
         unsafe {
@@ -200,6 +207,7 @@ impl Session {
         unsafe {
             let original = *freerdp_get_io_callbacks(context).as_ref()?;
             let state = Hook {
+                bulk: Arc::new(Mutex::new(bulk::Flow::default())),
                 owner: owner as usize,
                 server,
                 original,
@@ -247,17 +255,19 @@ impl Session {
                 (*instance).SendChannelData = Some(send_client);
                 (*instance).ReceiveChannelData = Some(receive_client);
             }
-            freerdp_settings_set_bool((*context).settings, FreeRDP_SupportMultitransport, 1);
+            let udp = enabled();
+            freerdp_settings_set_bool((*context).settings, FreeRDP_SupportMultitransport, i32::from(udp));
             // UDP FECR + Soft-Sync. UDP_PREFERRED (0x100) additionally promises
             // static-channel tunneling, which the system FreeRDP channel
             // manager does not implement. Advertising it makes Windows move
             // cliprdr/rdpsnd/rdpdr into missing DVC listeners and abort UDP.
             // Keep those channels on TCP while migrating graphics over UDP.
-            freerdp_settings_set_uint32((*context).settings, FreeRDP_MultitransportFlags, 0x201);
-            eprintln!(
-                "Encrypted UDP hooks ready ({})",
-                if server { "host" } else { "client" }
-            );
+            freerdp_settings_set_uint32((*context).settings, FreeRDP_MultitransportFlags, if udp {0x201} else {0});
+            if udp {
+                eprintln!("Encrypted UDP hooks ready ({})", if server { "host" } else { "client" });
+            } else {
+                eprintln!("Standard graphics compression hooks ready (TCP)");
+            }
             Some(Self {
                 context: context as usize,
             })
@@ -438,7 +448,10 @@ impl Session {
 }
 impl Drop for Session {
     fn drop(&mut self) {
-        if let Some(state) = hooks().lock().unwrap().remove(&self.context) {
+        let state = hooks().lock().unwrap().remove(&self.context);
+        if let Some(state) = state {
+            let flow = state.lock().unwrap().bulk.clone();
+            let _bulk = flow.lock().unwrap();
             let h = state.lock().unwrap();
             unsafe {
                 freerdp_set_io_callbacks(self.context as *mut Context, &h.original);
@@ -772,6 +785,7 @@ unsafe fn send_channel(
                         .get(at..)
                         .is_some_and(|name| name == b"Microsoft::Windows::RDS::Graphics\0")
                 {
+                    h.bulk = Arc::new(Mutex::new(bulk::Flow::default()));
                     h.graphics = Some(id);
                     h.channel = Some(channel);
                 }
@@ -783,6 +797,30 @@ unsafe fn send_channel(
                     if h.migrated {
                         h.sync_sent = false;
                     }
+                }
+                if h.server && h.graphics == Some(id) && h.channel == Some(channel)
+                    && matches!(cmd, 2 | 3)
+                    && std::env::var("FNRDP_HOST_GRAPHICS_BULK").as_deref() != Ok("0")
+                {
+                    let flow = h.bulk.clone();
+                    drop(h);
+                    // Compression can take several milliseconds on a busy
+                    // software host. Serialize graphics with its own lock,
+                    // leaving audio, input and TCP IO free to progress.
+                    let mut bulk = flow.lock().unwrap();
+                    let packets = bulk.push(bytes, id);
+                    let mut h = state.lock().unwrap();
+                    if !Arc::ptr_eq(&h.bulk, &flow) || h.graphics != Some(id) || h.channel != Some(channel) {
+                        return 0;
+                    }
+                    let udp = h.migrated && h.migrated_channels.contains(&id);
+                    if udp {
+                        let sent = packets.iter().all(|p|h.tunnel.as_ref().is_some_and(|t|t.send(p)));
+                        if !sent {h.failed=true;}
+                        return i32::from(sent);
+                    }
+                    let send=h.send;drop(h);
+                    return i32::from(packets.iter().all(|p|send(owner,channel,p.as_ptr(),p.len())!=0));
                 }
                 if h.channel == Some(channel)
                     && h.migrated_channels.contains(&id)
@@ -952,6 +990,64 @@ unsafe extern "C" fn receive_client(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn graphics_compression_cannot_hold_up_static_audio_or_control_channels() {
+        use std::{sync::mpsc, thread};
+        unsafe extern "C" fn sent(_: *mut c_void, _: u16, _: *const u8, _: usize) -> i32 { 1 }
+        unsafe {
+            let mut entry: Entry = zero();
+            entry.Size = std::mem::size_of::<Entry>() as u32;
+            entry.Version = RDP_CLIENT_INTERFACE_VERSION;
+            entry.ContextSize = std::mem::size_of::<ClientContext>() as u32;
+            let context = freerdp_client_context_new(&mut entry);
+            assert!(!context.is_null());
+            assert_ne!(freerdp_settings_set_string((*context).settings, FreeRDP_ServerHostname, c"127.0.0.1".as_ptr()), 0);
+            freerdp_settings_set_uint32((*context).settings, FreeRDP_ServerPort, 3389);
+            let session = Session::client(context).unwrap();
+            let state = find(context).unwrap();
+            let (flow, original) = {
+                let mut h = state.lock().unwrap();
+                let original = h.send;
+                h.server = true;
+                h.send = sent;
+                h.graphics = Some(7);
+                h.channel = Some(100);
+                (h.bulk.clone(), original)
+            };
+            let guard = flow.lock().unwrap();
+            let address = context as usize;
+            let graphics = thread::spawn(move || {
+                let mut packet = vec![0x30, 7, 0xe0, 4];
+                packet.extend_from_slice(&[0; 512]);
+                send_channel(address as *mut Context, ptr::null_mut(), 100, packet.as_ptr(), packet.len())
+            });
+            let deadline = Instant::now() + Duration::from_secs(2);
+            while Arc::strong_count(&flow) < 3 && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(1));
+            }
+            let waiting = Arc::strong_count(&flow) >= 3;
+            let (tx, rx) = mpsc::sync_channel(1);
+            let audio = thread::spawn(move || {
+                let bytes = [0; 16];
+                let result = send_channel(address as *mut Context, ptr::null_mut(), 200, bytes.as_ptr(), bytes.len());
+                tx.send(result).unwrap();
+            });
+            let result = rx.recv_timeout(Duration::from_millis(500));
+            drop(guard);
+            let graphics_result = graphics.join().unwrap();
+            audio.join().unwrap();
+            {
+                let mut h = state.lock().unwrap();
+                h.server = false;
+                h.send = original;
+            }
+            drop(session);
+            freerdp_client_context_free(context);
+            assert!(waiting, "Graphics must actually be waiting on its compression lock");
+            assert_eq!(graphics_result, 1);
+            assert_eq!(result.unwrap(), 1, "Audio must complete before graphics compression is released");
+        }
+    }
     #[test]
     fn tcp_feedback_is_one_complete_native_ack_for_every_dynamic_id_width() {
         use crate::native_graphics::{packet, ACK, FRAME_H264_SPLIT, PROBE};

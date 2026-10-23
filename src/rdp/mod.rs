@@ -3,6 +3,7 @@
 //! cross threads, through Session's mutexes and atomics. Borrowed library buffers are
 //! copied before publishing. No library pointer crosses into the QML bridge.
 pub(crate) mod abi;
+mod audio;
 mod clipboard;
 pub(crate) mod drive;
 mod files;
@@ -36,8 +37,11 @@ struct Runtime<'a> {
     ui: &'a Ui,
     owner: *mut c_void,
     context: *mut Context,
+    audio: Option<audio::Connection>,
     transport: Option<crate::transport::Session>,
     udp_active: bool,
+    ping: crate::ping::Probe,
+    traffic: crate::traffic::Meter,
     paint_pending: std::sync::atomic::AtomicBool,
     paint_ready: Option<std::sync::Arc<crate::native_graphics::client::Ready>>,
     clip: *mut Clip,
@@ -232,9 +236,11 @@ impl Runtime<'_> {
                 [("available", false.into()), ("count", 0.into())],
             );
             (*this).files = None;
+            if let Some(audio) = &(*this).audio { audio.stop(); }
             if !(*this).context.is_null() {
                 freerdp_disconnect((*(*this).context).instance);
             }
+            (*this).audio = None;
             (*this).transport = None;
             let mut context = (*this).session.context.lock().unwrap();
             *context = ptr::null_mut();
@@ -548,6 +554,9 @@ impl Runtime<'_> {
                 return;
             }
             let mut samples = Vec::new();
+            let mut peer = None;
+            let (mut sent, mut received) = (0u64, 0u64);
+            let mut counted = std::collections::BTreeSet::new();
             for handle in handles {
                 let fd = GetEventFileDescriptor(*handle);
                 let mut info: TcpInfo = zero();
@@ -555,6 +564,17 @@ impl Runtime<'_> {
                 if fd >= 0
                     && getsockopt(fd, 6, 11, (&mut info as *mut TcpInfo).cast(), &mut size) == 0
                 {
+                    if info.tcpi_state == 1 && counted.insert(fd)
+                        && size as usize >= std::mem::offset_of!(TcpInfo, tcpi_bytes_sent) + 8
+                    {
+                        sent = sent.saturating_add(info.tcpi_bytes_sent);
+                        received = received.saturating_add(info.tcpi_bytes_received);
+                    }
+                    if info.tcpi_state == 1 && peer.is_none() {
+                        let socket = std::mem::ManuallyDrop::new(
+                            <std::net::TcpStream as std::os::fd::FromRawFd>::from_raw_fd(fd));
+                        peer = socket.peer_addr().ok();
+                    }
                     samples.push(J::obj([
                         ("established", (info.tcpi_state == 1).into()),
                         ("rttUs", (info.tcpi_rtt as i64).into()),
@@ -562,7 +582,18 @@ impl Runtime<'_> {
                     ]));
                 }
             }
-            let mut value = Runtime::policy(this, "network-sample", [("tcp", J::Array(samples))]);
+            let tcp = J::Array(samples);
+            if let Some((udp_sent, udp_received)) = (*this).transport.as_ref().and_then(|t| t.traffic()) {
+                sent = sent.saturating_add(udp_sent);
+                received = received.saturating_add(udp_received);
+            }
+            (*this).traffic.sample(std::time::Instant::now(), sent, received);
+            let mut value = Runtime::policy(this, "network-sample", [("tcp", tcp.clone())]);
+            if !value["measuredByRdp"].bool()
+                && let Some(latency) = peer.and_then(|peer| (*this).ping.sample(peer))
+            {
+                value = Runtime::policy(this, "network-sample", [("tcp", tcp), ("pingMs", latency.into())]);
+            }
             if let J::Object(fields) = &mut value {
                 fields.insert(
                     "transport".into(),
@@ -603,13 +634,17 @@ impl Runtime<'_> {
 }
 pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
     let _recovery_binding = session.bind_recovery();
+    crate::traffic::reset();
     let runtime = Box::into_raw(Box::new(Runtime {
         session,
         ui,
         owner,
         context: ptr::null_mut(),
+        audio: None,
         transport: None,
         udp_active: false,
+        ping: crate::ping::Probe::default(),
+        traffic: crate::traffic::Meter::default(),
         paint_pending: std::sync::atomic::AtomicBool::new(false),
         paint_ready: crate::native_graphics::client::Ready::new(),
         clip: ptr::null_mut(),
@@ -660,6 +695,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
             let r = p.cast::<Runtime>();
             // PreConnect is skipped during in-place recovery. RetryDialog
             // rearms the public I/O hooks for each individual connection attempt.
+            (*r).audio = None;
             (*r).transport = None;
             (*r).udp_active = false;
             Runtime::event(r, "transport", [("udp", false.into())]);
@@ -747,6 +783,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         },
     };
     session.run(runtime.cast(), &callbacks);
+    crate::traffic::reset();
     unsafe {
         drop(Box::from_raw(runtime));
     }
@@ -768,8 +805,10 @@ unsafe extern "C" fn retry_connection(
             if (*r).session.stopped() {
                 return -1;
             }
+            (*r).audio = None;
             (*r).transport = None;
             (*r).transport = crate::transport::Session::client(ctx);
+            (*r).audio = audio::Connection::attach(ctx);
         }
         delay
     }
@@ -817,6 +856,7 @@ unsafe extern "C" fn pre_connect(instance: *mut Instance) -> i32 {
         if !performance_settings((*ctx).settings, (*r).performance, (*r).bitmap_cache) {
             return 0;
         }
+        (*r).audio = None;
         (*r).transport = None;
         (*r).paint_pending
             .store(false, std::sync::atomic::Ordering::Release);
@@ -825,6 +865,7 @@ unsafe extern "C" fn pre_connect(instance: *mut Instance) -> i32 {
         }
         (*r).udp_active = false;
         (*r).transport = crate::transport::Session::client(ctx);
+        (*r).audio = audio::Connection::attach(ctx);
         let autodetect = autodetect_get(ctx);
         if !autodetect.is_null() {
             (*autodetect).NetworkCharacteristicsResult = Some(network_characteristics);
@@ -878,6 +919,7 @@ unsafe extern "C" fn post_connect(instance: *mut Instance) -> i32 {
 unsafe extern "C" fn post_disconnect(instance: *mut Instance) {
     unsafe {
         let ctx = (*instance).context;
+        if let Some(audio) = &(*runtime(ctx)).audio { audio.stop(); }
         PubSub_Unsubscribe(
             (*ctx).pubSub,
             c"ChannelConnected".as_ptr(),
@@ -889,6 +931,7 @@ unsafe extern "C" fn post_disconnect(instance: *mut Instance) {
             clipboard::disconnected as unsafe extern "C" fn(*mut c_void, *const ChannelEvent),
         );
         let r = runtime(ctx);
+        (*r).audio = None;
         (*r).transport = None;
         (*r).clip = ptr::null_mut();
         (*r).display = ptr::null_mut();

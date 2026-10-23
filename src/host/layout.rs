@@ -28,6 +28,9 @@ fn legacy_path() -> PathBuf {
     }))
     .join("layout.json")
 }
+pub(super) fn remote_icon_path() -> PathBuf {
+    path().with_file_name("remote-icons.json")
+}
 pub fn outputs() -> Result<J, String> {
     super::desktop::outputs::snapshot()
 }
@@ -112,6 +115,44 @@ fn restore_layout() -> Result<(), String> {
         return Ok(());
     }
     super::desktop::outputs::apply_saved(&changes, Some(&saved))?;
+    let native_names = changes
+        .iter()
+        .filter(|c| c.1)
+        .map(|c| c.0.clone())
+        .collect::<Vec<_>>();
+    if !saved["plasmaIcons"].arr().is_empty() {
+        let pending = path.with_file_name("desktop-icons.json");
+        persist(
+            &pending,
+            &J::obj([
+                ("desktops", saved["plasmaIcons"].clone()),
+                (
+                    "outputs",
+                    J::Array(native_names.into_iter().map(J::String).collect()),
+                ),
+            ]),
+        )?;
+        // Icon-model readiness must never delay or reject a physical login.
+        // A short-lived user helper owns the bounded UI refresh separately.
+        let status = Command::new("/usr/bin/timeout")
+            .args([
+                "2",
+                "/usr/bin/systemd-run",
+                "--user",
+                "--quiet",
+                "--collect",
+                "--unit=fnrdp-desktop-icon-recovery",
+                "--property=RuntimeMaxSec=12s",
+                "/usr/bin/fnrdp-host",
+                "--recover-desktop-icons",
+            ])
+            .arg(&pending)
+            .status()
+            .map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err("Desktop icon restoration was deferred".into());
+        }
+    }
     match std::fs::remove_file(path) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -191,6 +232,7 @@ fn adopt_remote_scales(desired: &mut [super::desktop::outputs::Change], now: &J)
 impl Layout {
     pub fn save() -> Result<Self, String> {
         restore()?;
+        super::plasma::wait_for(&[])?;
         // KWin's scripting interface is an optional, isolated adapter. Keep it
         // alive after disconnect so the final removal of owned outputs also
         // recovers windows. It is inert for unrelated physical layout changes.
@@ -227,11 +269,16 @@ impl Layout {
             }
         }
         let p = path();
-        let saved = match std::fs::read(&p) {
+        let mut saved = match std::fs::read(&p) {
             Ok(bytes) => J::parse(&bytes)?,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => outputs()?,
             Err(e) => return Err(e.to_string()),
         };
+        if !saved.map().contains_key("plasmaIcons") {
+            let mut document = saved.map();
+            document.insert("plasmaIcons".into(), super::plasma::capture_positions()?);
+            saved = J::Object(document);
+        }
         persist(&p, &saved)?;
         super::effects::suspend();
         super::notifications::suspend();
@@ -245,10 +292,25 @@ impl Layout {
         })
     }
     pub fn prepare_transition(&self) {
+        self.remember_remote_icons();
         // Remove owned panels while their old screens and containments are
         // still alive. Reading a destroyed panel through Plasma's scripting
         // wrapper can dereference a dead KConfigGroup.
         self.panels.borrow_mut().finish();
+    }
+    fn remember_remote_icons(&self) {
+        if self.desired.borrow().is_empty() {
+            return;
+        }
+        let result = super::plasma::capture_positions().and_then(|snapshot| {
+            if snapshot.arr().is_empty() {
+                return Ok(());
+            }
+            persist(&remote_icon_path(), &snapshot)
+        });
+        if let Err(error) = result {
+            eprintln!("Cannot save remote desktop icon positions: {error}");
+        }
     }
     pub fn refresh_panels(&self) {
         self.panels.borrow_mut().configure(
@@ -343,6 +405,15 @@ impl Layout {
         if created.len() != monitors.len() {
             return Err("KWin did not register the requested virtual outputs".into());
         }
+        // Keep physical outputs until Plasma has registered the replacement
+        // desktop views. Cold startup otherwise leaves FolderView referring
+        // to the output that disappeared before its model finished loading.
+        super::plasma::wait_for(
+            &created
+                .iter()
+                .map(|o| o["name"].str().to_owned())
+                .collect::<Vec<_>>(),
+        )?;
         for (i, (requested, x, y)) in monitors.iter().enumerate() {
             let output = created
                 .iter()
@@ -480,6 +551,7 @@ impl Layout {
 impl Drop for Layout {
     fn drop(&mut self) {
         if self.active {
+            self.remember_remote_icons();
             self.panels.borrow_mut().finish();
             if let Err(e) = restore() {
                 eprintln!("Physical layout restoration needs attention: {e}");

@@ -7,7 +7,7 @@ use crate::{
     },
     json::J,
 };
-use std::{ffi::CString, path::Path, ptr};
+use std::{collections::BTreeSet, ffi::CString, path::Path, ptr};
 pub struct Files {
     file: *mut std::ffi::c_void,
     local: *mut std::ffi::c_void,
@@ -16,6 +16,10 @@ pub struct Files {
     aliases: Aliases,
     staging: Staging,
     images: Images,
+    selection_uris: Option<String>,
+    locked: BTreeSet<u32>,
+    lock_callback: Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>,
+    unlock_callback: Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>,
 }
 impl Files {
     pub unsafe fn new(owner: *mut std::ffi::c_void) -> Self {
@@ -38,6 +42,10 @@ impl Files {
                 aliases: Aliases::default(),
                 staging: Staging::default(),
                 images: Images::default(),
+                selection_uris: None,
+                locked: BTreeSet::new(),
+                lock_callback: None,
+                unlock_callback: None,
             }
         }
     }
@@ -54,6 +62,10 @@ impl Files {
                 self.detach();
                 return false;
             }
+            self.lock_callback = (*clip).ServerLockClipboardData;
+            self.unlock_callback = (*clip).ServerUnlockClipboardData;
+            (*clip).ServerLockClipboardData = Some(lock);
+            (*clip).ServerUnlockClipboardData = Some(unlock);
             true
         }
     }
@@ -69,6 +81,56 @@ impl Files {
             (*self.clip).ServerFileContentsResponse = None;
             (*self.clip).custom = ptr::null_mut();
             self.clip = ptr::null_mut();
+            self.lock_callback = None;
+            self.unlock_callback = None;
+            self.selection_uris = None;
+            self.locked.clear();
+        }
+    }
+    unsafe fn lock(&mut self, request: &ClipLock) -> u32 {
+        unsafe {
+            if self.locked.contains(&request.clipDataId) {
+                return 0;
+            }
+            if self.locked.len() >= 512 {
+                return ERROR_ACCESS_DENIED;
+            }
+            let result = self
+                .lock_callback
+                .map_or(ERROR_ACCESS_DENIED, |call| call(self.clip, request));
+            if result != 0 {
+                return result;
+            }
+            // FreeRDP creates an empty stream for each new Windows lock ID.
+            // Bind the current pinned selection to that ID before accepting
+            // content requests. Older locked generations remain untouched.
+            if let Some(uris) = &self.selection_uris
+                && cliprdr_file_context_update_client_data(
+                    self.file,
+                    uris.as_ptr().cast(),
+                    uris.len(),
+                ) == 0
+            {
+                let mut release: ClipUnlock = zero();
+                release.clipDataId = request.clipDataId;
+                if let Some(call) = self.unlock_callback {
+                    call(self.clip, &release);
+                }
+                return ERROR_ACCESS_DENIED;
+            }
+            self.locked.insert(request.clipDataId);
+            0
+        }
+    }
+    unsafe fn unlock(&mut self, request: &ClipUnlock) -> u32 {
+        unsafe {
+            let result = self
+                .unlock_callback
+                .map_or(ERROR_ACCESS_DENIED, |call| call(self.clip, request));
+            if result == 0 {
+                self.locked.remove(&request.clipDataId);
+            }
+            result
         }
     }
     pub unsafe fn receive_available(&self) -> bool {
@@ -99,8 +161,10 @@ impl Files {
     }
     pub unsafe fn prepare(&mut self, urls: &J) {
         let runtime = std::env::var("XDG_RUNTIME_DIR").unwrap_or_default();
+        self.selection_uris = None;
         if unsafe { self.caps() } & CB_STREAM_FILECLIP_ENABLED != 0 {
             self.staging.prepare(urls, Path::new(&runtime));
+            self.selection_uris = self.staging.uris().or_else(|| local_uris(urls, true).ok());
         }
     }
     pub unsafe fn image_fallback(&mut self, png: &[u8]) -> Option<J> {
@@ -170,11 +234,16 @@ impl Files {
             let result = if rc == 0
                 && !packed.is_null()
                 && size as usize <= MAX_DESCRIPTORS
-                && cliprdr_file_context_update_client_data(
-                    self.file,
-                    uris.as_ptr().cast(),
-                    uris.len(),
-                ) != 0
+                // Unlocked peers use stream zero. While locks are held,
+                // only their callback may bind a stream: updating the last
+                // lock here would overwrite an older paste in progress.
+                && ((!self.locked.is_empty()
+                    && cliprdr_file_context_remote_get_flags(self.file) & CB_CAN_LOCK_CLIPDATA != 0)
+                    || cliprdr_file_context_update_client_data(
+                        self.file,
+                        uris.as_ptr().cast(),
+                        uris.len(),
+                    ) != 0)
             {
                 std::slice::from_raw_parts(packed, size as usize).to_vec()
             } else {
@@ -282,6 +351,26 @@ impl Files {
         }
     }
 }
+unsafe extern "C" fn lock(clip: *mut Clip, request: *const ClipLock) -> u32 {
+    unsafe {
+        let runtime = super::runtime((*clip).rdpcontext);
+        if super::Runtime::policy(runtime, "clipboard-enabled", [])["enabled"].bool()
+            && let Some(files) = &mut (*runtime).files
+        {
+            return files.lock(&*request);
+        }
+        ERROR_ACCESS_DENIED
+    }
+}
+unsafe extern "C" fn unlock(clip: *mut Clip, request: *const ClipUnlock) -> u32 {
+    unsafe {
+        let runtime = super::runtime((*clip).rdpcontext);
+        (*runtime)
+            .files
+            .as_mut()
+            .map_or(ERROR_ACCESS_DENIED, |files| files.unlock(&*request))
+    }
+}
 impl Drop for Files {
     fn drop(&mut self) {
         unsafe {
@@ -296,5 +385,141 @@ impl Drop for Files {
                 ClipboardDestroy(self.remote);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        cell::RefCell,
+        fs,
+        sync::atomic::{AtomicU64, Ordering},
+    };
+    thread_local! { static RESPONSE: RefCell<(u16, Vec<u8>)> = const { RefCell::new((0, Vec::new())) }; }
+    unsafe extern "C" fn response(_: *mut Clip, packet: *const FileResponse) -> u32 {
+        unsafe {
+            let packet = &*packet;
+            let bytes = if packet.cbRequested == 0 {
+                vec![]
+            } else {
+                std::slice::from_raw_parts(packet.requestedData, packet.cbRequested as usize)
+                    .to_vec()
+            };
+            RESPONSE.with(|value| *value.borrow_mut() = (packet.common.msgFlags, bytes));
+            0
+        }
+    }
+    unsafe fn read(
+        files: &Files,
+        lock: u32,
+        index: u32,
+        offset: u32,
+        count: u32,
+    ) -> (u16, Vec<u8>) {
+        unsafe {
+            RESPONSE.with(|value| *value.borrow_mut() = (0, vec![]));
+            let mut request: FileRequest = zero();
+            request.streamId = 1;
+            request.dwFlags = 2;
+            request.listIndex = index;
+            request.nPositionLow = offset;
+            request.cbRequested = count;
+            request.haveClipDataId = i32::from(lock != 0);
+            request.clipDataId = lock;
+            assert_eq!(
+                ((*files.clip).ServerFileContentsRequest.unwrap())(files.clip, &request),
+                0
+            );
+            RESPONSE.with(|value| value.borrow().clone())
+        }
+    }
+    unsafe fn lock(files: &mut Files, id: u32) {
+        let mut request: ClipLock = zero();
+        request.clipDataId = id;
+        assert_eq!(unsafe { files.lock(&request) }, 0);
+    }
+    unsafe fn publish(files: &mut Files, path: &Path) {
+        let urls = J::Array(vec![J::obj([
+            ("path", path.to_string_lossy().into_owned().into()),
+            ("local", true.into()),
+        ])]);
+        unsafe {
+            files.prepare(&urls);
+            files.local_changed();
+            assert!(!files.descriptors(&urls).is_empty());
+        }
+    }
+    #[test]
+    #[ignore = "Requires a working system FreeRDP FUSE clipboard in a logged-in desktop"]
+    fn system_clipboard_locks_keep_their_own_streams_across_new_copies() {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let directory = std::env::temp_dir().join(format!(
+            "fnrdp-clipboard-locks-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&directory).unwrap();
+        let first = directory.join("first.txt");
+        let second = directory.join("second.txt");
+        fs::write(&first, b"first clipboard generation").unwrap();
+        fs::write(&second, b"second clipboard generation").unwrap();
+        unsafe {
+            let mut clip: Clip = zero();
+            clip.ClientFileContentsResponse = Some(response);
+            let mut files = Files::new(ptr::null_mut());
+            assert!(files.attach(&mut clip));
+            files.flags(CB_STREAM_FILECLIP_ENABLED);
+            publish(&mut files, &first);
+            assert_eq!(read(&files, 0, 0, 0, 1024).1, b"first clipboard generation");
+            publish(&mut files, &second);
+            assert_eq!(
+                read(&files, 0, 0, 0, 1024).1,
+                b"second clipboard generation"
+            );
+            files.flags(CB_STREAM_FILECLIP_ENABLED | CB_CAN_LOCK_CLIPDATA);
+            publish(&mut files, &first);
+            // Capability support does not require a peer to send a lock.
+            assert_eq!(read(&files, 0, 0, 0, 1024).1, b"first clipboard generation");
+            lock(&mut files, 11);
+            assert_eq!(
+                read(&files, 11, 0, 0, 1024),
+                (
+                    CB_RESPONSE_OK as u16,
+                    b"first clipboard generation".to_vec()
+                )
+            );
+            fs::rename(&first, directory.join("renamed.txt")).unwrap();
+            publish(&mut files, &second);
+            lock(&mut files, 22);
+            lock(&mut files, 11); // A repeated old lock must not bind the new selection.
+            assert_eq!(
+                read(&files, 11, 0, 0, 1024).1,
+                b"first clipboard generation"
+            );
+            assert_eq!(
+                read(&files, 22, 0, 0, 1024).1,
+                b"second clipboard generation"
+            );
+            for id in 30..50 {
+                lock(&mut files, id); // Windows may lock before requesting descriptors.
+                publish(&mut files, &second);
+                assert_eq!(read(&files, id, 0, 7, 9).1, b"clipboard");
+                let mut release: ClipUnlock = zero();
+                release.clipDataId = id;
+                assert_eq!(files.unlock(&release), 0);
+                assert!(!files.locked.contains(&id));
+            }
+            assert_eq!(
+                read(&files, 11, 0, 0, 1024).1,
+                b"first clipboard generation"
+            );
+            assert_eq!(
+                read(&files, 22, 0, 0, 1024).1,
+                b"second clipboard generation"
+            );
+            assert_eq!(read(&files, 22, 1, 0, 1024).0, CB_RESPONSE_FAIL as u16);
+        }
+        fs::remove_dir_all(directory).unwrap();
     }
 }

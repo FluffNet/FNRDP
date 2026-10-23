@@ -154,11 +154,62 @@ impl Lock {
 impl Drop for Lock {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.path);
+        use std::os::fd::AsRawFd;
+        unsafe extern "C" {
+            fn flock(fd: i32, operation: i32) -> i32;
+        }
+        // A concurrently spawned helper can briefly inherit the open file
+        // description. Release ownership now, rather than waiting for its exec.
+        unsafe {
+            flock(self._guard.as_raw_fd(), 8);
+        } // LOCK_UN.
     }
 }
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
+    #[test]
+    fn releasing_a_lock_does_not_wait_for_an_inherited_helper_descriptor() {
+        use std::os::{fd::AsRawFd, unix::net::UnixStream};
+        unsafe extern "C" {
+            fn fork() -> i32;
+            fn read(fd: i32, out: *mut std::ffi::c_void, size: usize) -> isize;
+            fn waitpid(pid: i32, status: *mut i32, options: i32) -> i32;
+            fn _exit(code: i32) -> !;
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "fnrdp-inherited-lock-{}",
+            crypto::hex(&crypto::random::<8>().unwrap())
+        ));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("vault");
+        let lock = Lock::acquire(&path).unwrap();
+        let (mut parent, child) = UnixStream::pair().unwrap();
+        let fd = child.as_raw_fd();
+        let pid = unsafe { fork() };
+        assert!(pid >= 0);
+        if pid == 0 {
+            // Only async-signal-safe calls in a multithreaded fork child.
+            let mut byte = 0u8;
+            unsafe {
+                read(fd, (&mut byte as *mut u8).cast(), 1);
+                _exit(0);
+            }
+        }
+        drop(child);
+        drop(lock);
+        let next = Lock::acquire(&path);
+        parent.write_all(&[1]).unwrap();
+        let mut status = 0;
+        assert_eq!(unsafe { waitpid(pid, &mut status, 0) }, pid);
+        assert_eq!(status, 0);
+        assert!(
+            next.is_ok(),
+            "A helper must not retain its parent's released vault lock"
+        );
+        drop(next);
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn active_and_crashed_locks() {
         let dir = std::env::temp_dir().join(format!(

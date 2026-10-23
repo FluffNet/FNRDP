@@ -97,39 +97,56 @@ fn routes() -> Vec<Route> {
     routes.sort_by_key(|r| r.uid);
     routes
 }
-fn hint(packet: &[u8]) -> Option<String> {
+#[derive(Debug, PartialEq)]
+struct Hint {
+    user: String,
+    redirected: bool,
+}
+fn hint(packet: &[u8]) -> Option<Hint> {
     let payload = packet.get(11..)?;
-    let cookie = payload
-        .strip_prefix(b"Cookie: mstshash=")
-        .or_else(|| payload.strip_prefix(b"Cookie: msts=FNRDP:"))?;
+    let (cookie, redirected) = if let Some(cookie) = payload.strip_prefix(b"Cookie: mstshash=") {
+        (cookie, false)
+    } else {
+        (payload.strip_prefix(b"Cookie: msts=FNRDP:")?, true)
+    };
     let end = cookie.windows(2).position(|b| b == b"\r\n")?;
     if end == 0 || end > 128 {
         return None;
     }
     let value = std::str::from_utf8(&cookie[..end]).ok()?;
     let value = value.rsplit('\\').next()?.split('@').next()?;
-    auth::valid_user(value).then(|| value.to_owned())
+    auth::valid_user(value).then(|| Hint { user: value.to_owned(), redirected })
 }
-fn select<'a>(routes: &'a [Route], user: Option<&str>) -> Option<&'a Route> {
-    if let Some(user) = user {
+fn select<'a>(routes: &'a [Route], hint: Option<&Hint>) -> Option<&'a Route> {
+    if let Some(hint) = hint {
+        let user = &hint.user;
         if let Some(exact) = routes.iter().find(|r| r.user.eq_ignore_ascii_case(user)) {
             return Some(exact);
         }
         // Older mstsc releases truncate the ANSI cookie at nine characters.
-        if user.len() == 9 {
+        if !hint.redirected && user.len() == 9 {
             let mut matches = routes.iter().filter(|r| {
                 r.user
                     .get(..9)
                     .is_some_and(|p| p.eq_ignore_ascii_case(user))
             });
             if let Some(first) = matches.next() {
-                return matches.next().is_none().then_some(first);
+                if matches.next().is_none() {
+                    return Some(first);
+                }
             }
         }
-        return None;
+        if hint.redirected {
+            // Explicit host redirection must reach that exact account, or
+            // fail. Falling back here could create a redirection loop.
+            return None;
+        }
     }
-    // The initial Windows credential prompt can precede the selected username.
-    // Its ordinary retry supplies an updated hint. No authentication is skipped.
+    // mstsc can retain another server's mstshash after its visible username
+    // changes. Like an absent hint, this is only preliminary routing data.
+    // TLS Client Info selects the actual account before any desktop/device
+    // access; a different eligible account is explicitly redirected there.
+    // NLA still checks delegated credentials in the selected worker.
     routes.first()
 }
 // A hintless TLS retry may reach any worker before Client Info reveals the
@@ -195,7 +212,7 @@ fn forward(mut client: TcpStream) -> Result<(), String> {
     let username = hint(&packet);
     let started = std::time::Instant::now();
     let route = loop {
-        if let Some(route) = select(&routes(), username.as_deref()).cloned() {
+        if let Some(route) = select(&routes(), username.as_ref()).cloned() {
             break route;
         }
         if started.elapsed() >= Duration::from_secs(10) {
@@ -257,13 +274,15 @@ pub fn run() -> Result<(), String> {
 mod tests {
     use super::*;
     #[test]
-    fn hint_never_authenticates_and_ambiguous_legacy_prefixes_do_not_route() {
+    fn stale_windows_hint_does_not_block_the_actual_login() {
         let mut packet = vec![0; 11];
         packet.extend(b"Cookie: mstshash=DOMAIN\\sy\r\n");
-        assert_eq!(hint(&packet), Some("sy".into()));
+        let advisory = |user: &str| Hint { user: user.into(), redirected: false };
+        let explicit = |user: &str| Hint { user: user.into(), redirected: true };
+        assert_eq!(hint(&packet), Some(advisory("sy")));
         let mut redirected = vec![0; 11];
         redirected.extend(b"Cookie: msts=FNRDP:sy\r\n");
-        assert_eq!(hint(&redirected), Some("sy".into()));
+        assert_eq!(hint(&redirected), Some(explicit("sy")));
         let routes = [
             Route {
                 user: "sy".into(),
@@ -276,8 +295,15 @@ mod tests {
                 port: 40002,
             },
         ];
-        assert_eq!(select(&routes, Some("fnrdpqa")).unwrap().uid, 1002);
-        assert!(select(&routes, Some("notready")).is_none());
+        assert_eq!(select(&routes, Some(&advisory("fnrdpqa"))).unwrap().uid, 1002);
+        assert_eq!(select(&routes, Some(&advisory("notready"))).unwrap().uid, 1001);
+        assert!(select(&routes, Some(&explicit("notready"))).is_none());
+        // The reported failure: mstsc shows shy, but sends cached sy from a
+        // different server. The only worker must still offer normal sign-in.
+        let shy = [Route { user: "shy".into(), uid: 1000, port: 40003 }];
+        assert_eq!(select(&shy, hint(&packet).as_ref()).unwrap().uid, 1000);
+        assert!(select(&shy, hint(&redirected).as_ref()).is_none());
+        assert!(select(&[], Some(&advisory("sy"))).is_none());
         assert_eq!(select(&routes, None).unwrap().uid, 1001);
         let routes = [
             Route {
@@ -291,7 +317,9 @@ mod tests {
                 port: 40002,
             },
         ];
-        assert!(select(&routes, Some("longusern")).is_none());
+        assert_eq!(select(&routes, Some(&advisory("longusern"))).unwrap().uid, 1001);
+        assert!(select(&routes, Some(&explicit("longusern"))).is_none());
+        assert_eq!(select(&routes[..1], Some(&advisory("longusern"))).unwrap().uid, 1001);
         for bad in [
             b"Cookie: mstshash=../sy\r\n".as_slice(),
             b"Cookie: mstshash=\0sy\r\n",

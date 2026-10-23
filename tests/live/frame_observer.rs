@@ -1,6 +1,7 @@
 //! Record only connection/graphics telemetry from an owned --ui-agent client.
 //! Run beside the client so SSH latency cannot distort the sampling cadence.
 #[path = "../../src/json.rs"]
+#[allow(dead_code)]
 mod json;
 use json::J;
 use std::{fs, io::Write, path::PathBuf, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};

@@ -57,6 +57,9 @@ unsafe extern "C" fn provider(
             || freerdp_channels_load_static_addin_entry(name, sub, kind, flags),
             |p| p(name, sub, kind, flags),
         );
+        if !name.is_null() && CStr::from_ptr(name).to_bytes() == b"rdpsnd" {
+            return super::audio::provider(sub, original);
+        }
         if !name.is_null()
             && CStr::from_ptr(name).to_bytes() == b"drive"
             && !kind.is_null()

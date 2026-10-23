@@ -1,0 +1,44 @@
+{
+  "version": "2026.10-5 draft",
+  "date": "2026-10-22",
+  "host": "dev VM (mai), Plasma 6.8.1 / Qt 6.12.0",
+  "client": "shy-pc installed 2026.10-4 client",
+  "outputs": [
+    {
+      "primary": true,
+      "pixels": [
+        2560,
+        1440
+      ],
+      "client_refresh_hz": 169.831
+    },
+    {
+      "primary": false,
+      "pixels": [
+        1920,
+        1080
+      ],
+      "client_refresh_hz": 74.973
+    }
+  ],
+  "checks": {
+    "cold_start_before_ssh": "passed: two-monitor RDP connected before SSH created a user session; 37 original files on primary, none duplicated on secondary",
+    "single_dual_transitions": "passed: four controlled 1 -> 2 -> 1 -> 2 transitions retained 39 live test-model rows before fixture cleanup",
+    "panel_clone": "passed: identical seven widget plugins/order, five pinned launchers and 44px logical thickness",
+    "secondary_ownership_round_trip": "passed: real drag gave 38 primary / 1 secondary, native return brought it to primary, fresh RDP login restored its screen-1 association",
+    "native_positions": "passed: 44 saved position entries across native profile resolution maps compared exactly after return",
+    "remote_positions": "passed: 85 saved entries across five resolution maps compared exactly after reconnect",
+    "new_remote_files": "passed: files created during active RDP remained available on the native desktop",
+    "native_plm_login": "passed: authenticated through the actual Proxmox console PLM password field, resumed the desktop with icons and no login loop",
+    "stale_activity": "observed nonexistent saved UUID and empty current activity; early repair to the existing activity verified in startup log; final cold run used valid saved activity",
+    "cleanup": "all diagnostic widgets/packages and four test-created files removed; original automatic sort restored; 37 original desktop files retained",
+    "rust": "252 library tests + 5 integration tests passed; 23 opt-in tests ignored; strict all-target Clippy and optimized host build passed"
+  },
+  "scope": "VM candidate only. No deployment to shy-pc, Acer or test VM; installed client remains release 4. No new accounts, Cargo dependencies or C++ implementation.",
+  "limitations": [
+    "Additional Plasma versions, different native monitor layouts, other users and abrupt host-process kills were not retested in this pass.",
+    "Remote profiles checkpoint at layout changes and orderly teardown. A forced process kill may lose recent RDP-only placement changes.",
+    "Source images do not certify streaming image quality, input latency or frame rate."
+  ],
+  "installed_dev_vm_host_sha256": "7f34ea0fffe7e8c5c70446d97885800dd230b4dd0a833cdf25d1ac7947aae2a1"
+}

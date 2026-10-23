@@ -361,13 +361,19 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
+        readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
+        FontMetrics { id: popupFontMetrics; font: combo.font }
         leftPadding: 12; rightPadding: 36
         topPadding: 8; bottomPadding: 8
         hoverEnabled: true
         palette.text: root.textColor
         palette.highlight: root.accentColor
         palette.highlightedText: root.accentForegroundColor
+        onHighlightedIndexChanged: {
+            if (popup.visible && highlightedIndex >= 0)
+                popupList.positionViewAtIndex(highlightedIndex, ListView.Contain)
+        }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_F4 || (event.key === Qt.Key_Down && (event.modifiers & Qt.AltModifier))) {
                 if (popup.visible) popup.close()
@@ -403,7 +409,13 @@ Kirigami.ApplicationWindow {
         delegate: ItemDelegate {
             id: historyRow
             required property int index
-            width: combo.width - 12
+            width: popupList.width
+            height: combo.popupRowHeight
+            topPadding: 6; bottomPadding: 6
+            // ComboBox scrolls hovered delegates into view. Keep hover feedback
+            // independent so merely pointing at a partial row never scrolls it.
+            hoverEnabled: false
+            HoverHandler { id: rowHover }
             text: combo.textAt(index)
             highlighted: combo.highlightedIndex === index
             contentItem: RowLayout {
@@ -414,9 +426,15 @@ Kirigami.ApplicationWindow {
                     visible: combo.removableConnections
                     implicitWidth: 28; implicitHeight: 28
                     Accessible.name: qsTr("Forget %1").arg(historyRow.text)
-                    contentItem: Kirigami.Icon { source: "window-close"; isMask: true; implicitWidth: 14; implicitHeight: 14; color: root.darkTheme ? "#ffffff" : "#000000" }
+                    contentItem: Kirigami.Icon { source: "window-close"; isMask: true; implicitWidth: 14; implicitHeight: 14; color: "#da4453" }
                     background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
-                    onClicked: { const computer = historyRow.text; combo.popup.close(); rdp.removeRecentComputer(computer) }
+                    onClicked: {
+                        const computer = historyRow.text
+                        const backend = rdp
+                        const popup = combo.popup
+                        popup.close()
+                        backend.removeRecentComputer(computer)
+                    }
                 }
                 Label {
                     Layout.fillWidth: true
@@ -428,32 +446,47 @@ Kirigami.ApplicationWindow {
             }
             background: Rectangle {
                 radius: root.cornerRadius
-                color: parent.highlighted || parent.hovered ? root.hoverColor : "transparent"
+                color: parent.highlighted || rowHover.hovered ? root.hoverColor : "transparent"
             }
         }
-        popup: Popup {
+        popup: Basic.Popup {
+            parent: combo
+            objectName: combo.objectName + "Popup"
             y: combo.height + 4
             width: combo.width
             padding: 6
-            popupType: Popup.Item
+            popupType: Popup.Window
             focus: true
-            implicitHeight: Math.min(popupList.contentHeight + topPadding + bottomPadding,
-                                     Math.max(100, Math.min(260, root.height - combo.mapToItem(root.contentItem, 0, 0).y - combo.height - 12)))
+            implicitHeight: Math.min(combo.count * combo.popupRowHeight,
+                                     combo.removableConnections ? 4 * combo.popupRowHeight : 260,
+                                     root.availableDesktopHeight - 24) + topPadding + bottomPadding
             background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
-            contentItem: ListView {
-                id: popupList
-                clip: true
-                focus: true
-                Keys.forwardTo: [combo]
-                model: combo.popup.visible ? combo.delegateModel : null
-                currentIndex: combo.highlightedIndex
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {}
-                Kirigami.WheelHandler {
-                    target: popupList
-                    blockTargetWheel: true
-                    scrollFlickableTarget: true
-                    filterMouseEvents: false
+            contentItem: Item {
+                id: popupContent
+                ListView {
+                    id: popupList
+                    anchors.fill: parent
+                    anchors.rightMargin: popupScrollBar.visible ? popupScrollBar.width + 6 : 0
+                    clip: true
+                    focus: true
+                    Keys.forwardTo: [combo]
+                    model: combo.popup.visible ? combo.delegateModel : null
+                    currentIndex: combo.highlightedIndex
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {
+                        id: popupScrollBar
+                        parent: popupContent
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        policy: ScrollBar.AsNeeded
+                    }
+                    Kirigami.WheelHandler {
+                        target: popupList
+                        blockTargetWheel: true
+                        scrollFlickableTarget: true
+                        filterMouseEvents: false
+                    }
                 }
             }
         }
@@ -516,6 +549,7 @@ Kirigami.ApplicationWindow {
             objectName: box.objectName + "HistoryButton"
             x: box.width - width
             y: 0
+            implicitWidth: box.height; implicitHeight: box.height
             width: box.height; height: box.height
             leftPadding: (width - 16) / 2; rightPadding: leftPadding
             topPadding: (height - 16) / 2; bottomPadding: topPadding
@@ -2275,9 +2309,11 @@ Kirigami.ApplicationWindow {
         id: infoDialog
         objectName: "connectionInformationDialog"
         property string transportText: "TCP"
+        property var traffic: null
         function updateTransport() {
             const value = qtBridge.io({ op: "transport-info" }).value
             if (typeof value === "string") transportText = value
+            traffic = qtBridge.io({ op: "traffic-info" }).value
         }
         Timer { interval: 1000; running: infoDialog.opened; repeat: true; onTriggered: infoDialog.updateTransport() }
         parent: infoWindow.contentAnchor
@@ -2320,6 +2356,8 @@ Kirigami.ApplicationWindow {
                 Label { text: qsTr("Ping:") }
                 Label { text: root.connectionPingText; color: root.connectionPingColor }
             }
+            Label { objectName: "downloadRateLabel"; text: infoDialog.traffic ? qsTr("Download: %1 KB/s").arg(Number(infoDialog.traffic.downloadKBps).toFixed(2)) : qsTr("Download: Measuring…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { objectName: "uploadRateLabel"; text: infoDialog.traffic ? qsTr("Upload: %1 KB/s").arg(Number(infoDialog.traffic.uploadKBps).toFixed(2)) : qsTr("Upload: Measuring…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("User: %1").arg(rdp.config.username); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { objectName: "authenticationMethodLabel"; text: qsTr("Authentication: %1").arg(root.authenticationMethod); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: sessionDisplays.monitorCount <= 1; text: qsTr("Desktop: %1 × %2").arg(rdp.remoteWidth).arg(rdp.remoteHeight); Layout.fillWidth: true; wrapMode: Text.Wrap }
@@ -2330,23 +2368,29 @@ Kirigami.ApplicationWindow {
             Label { text: qsTr("Display: Qt 6 / Wayland"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("Protocol: System FreeRDP 3"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { objectName: "transportMethodLabel"; text: qsTr("Transport: %1").arg(infoDialog.transportText); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { objectName: "graphicsCodecLabel"; visible: !!root.graphicsStatus.reported; text: qsTr("Graphics: %1").arg(root.graphicsStatus.codec || ""); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? qsTr("hardware") : qsTr("software")) : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Repeater {
-                model: root.graphicsStatus.monitors || []
-                Label { required property int index; required property var modelData; text: qsTr("Display %1: %2 Hz (maximum %3 Hz)").arg(index+1).arg(Number(modelData.refreshRate).toFixed(2)).arg(Number(modelData.maxRefreshRate || modelData.refreshRate).toFixed(2)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+            ColumnLayout {
+                objectName: "fnrdpGraphicsDetails"
+                visible: !!root.graphicsStatus.reported
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Label { objectName: "graphicsCodecLabel"; visible: !!root.graphicsStatus.reported; text: qsTr("Graphics: %1").arg(root.graphicsStatus.codec || ""); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? qsTr("hardware") : qsTr("software")) : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Repeater {
+                    model: root.graphicsStatus.monitors || []
+                    Label { required property int index; required property var modelData; text: qsTr("Display %1: %2 Hz (maximum %3 Hz)").arg(index+1).arg(Number(modelData.refreshRate).toFixed(2)).arg(Number(modelData.maxRefreshRate || modelData.refreshRate).toFixed(2)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+                }
+                Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? qsTr("GPU (shared encoder surfaces)") : qsTr("CPU")); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.decoder; text: qsTr("Decoder: %1").arg(root.graphicsStatus.decoder || ""); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Repeater {
+                    model: root.graphicsStatus.deliveredOutputs || []
+                    Label { required property int index; required property var modelData; text: qsTr("Display %1 delivered: %2 fps").arg(index+1).arg(Number(modelData.presentedFps || 0).toFixed(1)); Layout.fillWidth:true; wrapMode:Text.Wrap }
+                }
+                Label { visible: !!root.graphicsStatus.decoderFallback; text: root.graphicsStatus.decoderFallback || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.decodeMs; text: qsTr("Decoding time: %1 ms").arg(Number(root.graphicsStatus.decodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.reported; text: qsTr("Graphics processing time: %1 ms").arg(Number(root.graphicsStatus.encodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { objectName: "graphicsFallbackLabel"; visible: !!root.graphicsStatus.fallbackReason; text: root.graphicsStatus.fallbackReason || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
-            Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? qsTr("GPU (shared encoder surfaces)") : qsTr("CPU")); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.decoder; text: qsTr("Decoder: %1").arg(root.graphicsStatus.decoder || ""); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Repeater {
-                model: root.graphicsStatus.deliveredOutputs || []
-                Label { required property int index; required property var modelData; text: qsTr("Display %1 delivered: %2 fps").arg(index+1).arg(Number(modelData.presentedFps || 0).toFixed(1)); Layout.fillWidth:true; wrapMode:Text.Wrap }
-            }
-            Label { visible: !!root.graphicsStatus.decoderFallback; text: root.graphicsStatus.decoderFallback || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.decodeMs; text: qsTr("Decoding time: %1 ms").arg(Number(root.graphicsStatus.decodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.reported; text: qsTr("Graphics processing time: %1 ms").arg(Number(root.graphicsStatus.encodeMs || 0).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { objectName: "graphicsFallbackLabel"; visible: !!root.graphicsStatus.fallbackReason; text: root.graphicsStatus.fallbackReason || ""; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: !rdp.networkQuality.measuredByRdp && rdp.config.gateway.length > 0; text: qsTr("Ping measured to the gateway"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { visible: rdp.networkQuality.bandwidthKbps > 0; text: qsTr("Available bandwidth: %1 Mbps").arg((rdp.networkQuality.bandwidthKbps / 1000).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
         }

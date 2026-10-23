@@ -17,7 +17,9 @@ use std::{
 };
 mod native;
 pub(super) mod local;
+pub(crate) mod physical;
 mod recovery;
+mod silence;
 pub use recovery::recover;
 
 fn endpoint_properties(output: bool, label: &str) -> String {
@@ -363,6 +365,7 @@ pub struct Channel {
     output_pipe: Option<Pipe>,
     input_pipe: Option<Pipe>,
     output_buffer: Vec<u8>,
+    output_silence: silence::Silence,
     input_buffer: Vec<u8>,
     start: Instant,
     sound_open: bool,
@@ -375,9 +378,11 @@ pub struct Channel {
 impl Channel {
     pub unsafe fn new(vcm: *mut c_void, context: *mut Context) -> Result<Self, String> {
         recover()?;
+        let playback = freerdp_settings_get_bool((*context).settings, FreeRDP_AudioPlayback) != 0
+            && freerdp_settings_get_bool((*context).settings, FreeRDP_RemoteConsoleAudio) == 0;
         let (tx, rx) = mpsc::sync_channel(16);
         let mut c = Self {
-            native: native::Native::new(vcm),
+            native: native::Native::new(vcm, playback),
             native_selected: false,
             sound: rdpsnd_server_context_new(vcm),
             microphone: audin_server_context_new(vcm),
@@ -390,6 +395,7 @@ impl Channel {
             output_pipe: None,
             input_pipe: None,
             output_buffer: Vec::new(),
+            output_silence: silence::Silence::default(),
             input_buffer: Vec::new(),
             start: Instant::now(),
             sound_open: false,
@@ -423,7 +429,7 @@ impl Channel {
         }
         // A client can disable playback. Failure to open that optional channel
         // must not stop desktop, clipboard, or microphone negotiation.
-        c.sound_open = (*c.sound)
+        c.sound_open = playback && (*c.sound)
             .Initialize
             .is_some_and(|init| init(c.sound, 0) == 0);
         if !c.sound_open {
@@ -497,7 +503,8 @@ impl Channel {
                     _ => break,
                 }
             }
-            let n = self.output_buffer.len() / 4 * 4;
+            let consumed = self.output_buffer.len() / 4 * 4;
+            let n = self.output_silence.prefix(&self.output_buffer[..consumed]);
             if n > 0 {
                 let timestamp = self.start.elapsed().as_millis() as u32;
                 // The selected wire format is already exactly the captured
@@ -526,8 +533,8 @@ impl Channel {
                 if sent {
                     self.output_bytes += n as u64;
                 }
-                self.output_buffer.drain(..n);
             }
+            self.output_buffer.drain(..consumed);
         }
         while let Ok(bytes) = self.input.try_recv() {
             if self.input_buffer.len() + bytes.len() <= 65536 {

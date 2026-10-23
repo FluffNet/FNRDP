@@ -9,6 +9,7 @@ KCM.SimpleKCM {
     property bool active: false
     property bool busy: true
     property string mode: "tls"
+    readonly property string selectedMode: ["tls", "nla", "legacy"][authentication.currentIndex] || "tls"
     property string message: ""
     property bool failed: false
     property string computerName: ""
@@ -29,8 +30,8 @@ KCM.SimpleKCM {
                     try {
                         const state = JSON.parse(text)
                         root.active = state.active
-                        root.mode = state.mode === "nla" ? "nla" : "tls"
-                        authentication.currentIndex = root.mode === "nla" ? 1 : 0
+                        root.mode = ["tls", "nla", "legacy"].includes(state.mode) ? state.mode : "tls"
+                        authentication.currentIndex = ["tls", "nla", "legacy"].indexOf(root.mode)
                     } catch (e) { root.failed = true; root.message = i18n("Could not read Remote Desktop settings.") }
                 } else { root.failed = true; root.message = text.trim() }
                 root.busy = false
@@ -63,7 +64,7 @@ KCM.SimpleKCM {
                 id: authentication
                 Kirigami.FormData.label: i18n("Authentication:")
                 enabled: !root.busy
-                model: [i18n("TLS + Linux account password"), i18n("Network Level Authentication (NLA)")]
+                model: [i18n("TLS + Linux account password"), i18n("Network Level Authentication (NLA)"), i18n("Legacy RDP")]
                 implicitContentWidthPolicy: Controls.ComboBox.WidestTextWhenCompleted
                 Layout.minimumWidth: implicitWidth
                 Layout.fillWidth: true
@@ -76,24 +77,26 @@ KCM.SimpleKCM {
                     enabled: !root.busy
                     onClicked: {
                         if (root.active) root.configure("--disable")
-                        else if (authentication.currentIndex === 0) root.configure("--enable-tls")
-                        else nlaPassword.open()
+                        else if (root.selectedMode === "nla") nlaPassword.open()
+                        else root.configure("--enable-" + root.selectedMode)
                     }
                 }
                 Controls.Button {
-                    visible: root.active && (authentication.currentIndex === 1 || root.mode === "nla")
-                    text: authentication.currentIndex === 0 ? i18n("Use TLS") : root.mode === "nla" ? i18n("Update NLA Password...") : i18n("Set Up NLA...")
+                    visible: root.active && (root.selectedMode !== root.mode || root.selectedMode === "nla")
+                    text: root.selectedMode === "legacy" ? i18n("Use Legacy RDP") : root.selectedMode === "tls" ? i18n("Use TLS") : root.mode === "nla" ? i18n("Update NLA Password...") : i18n("Set Up NLA...")
                     icon.name: "dialog-password"
                     enabled: !root.busy
                     onClicked: {
-                        if (authentication.currentIndex === 0) root.configure("--enable-tls")
-                        else nlaPassword.open()
+                        if (root.selectedMode === "nla") nlaPassword.open()
+                        else root.configure("--enable-" + root.selectedMode)
                     }
                 }
             }
         }
         Controls.Label {
-            text: authentication.currentIndex === 0
+            text: root.selectedMode === "legacy"
+                ? i18n("Allows older clients such as Windows XP and Windows Server 2003 to connect using your Linux account password. Modern clients can still use TLS. Legacy RDP encryption is weaker than TLS.")
+                : authentication.currentIndex === 0
                 ? i18n("TLS checks your current Linux account password each time you connect. No separate password setup is needed. While hosting is on, new local desktop accounts use TLS automatically unless Remote Desktop is turned off for that account.")
                 : i18n("NLA needs a separate verifier for your current account password. After changing your Linux password elsewhere, use Update NLA Password here. This does not change your Linux password.")
             wrapMode: Text.WordWrap

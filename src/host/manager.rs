@@ -14,6 +14,7 @@ use std::{
 pub enum Mode {
     Tls,
     Nla,
+    Legacy,
     Off,
 }
 impl Mode {
@@ -21,17 +22,22 @@ impl Mode {
         match self {
             Self::Tls => "tls",
             Self::Nla => "nla",
+            Self::Legacy => "legacy",
             Self::Off => "off",
         }
     }
     pub fn accepts(self, protocol: u32) -> bool {
-        matches!((self, protocol), (Self::Tls, 1) | (Self::Nla, 2))
+        matches!((self, protocol), (Self::Tls, 1) | (Self::Nla, 2) | (Self::Legacy, 0 | 1))
+    }
+    pub fn password_signin(self) -> bool {
+        matches!(self, Self::Tls | Self::Legacy)
     }
 }
 fn parse_mode(text: &str) -> Mode {
     match text.trim() {
         "tls" => Mode::Tls,
         "nla" => Mode::Nla,
+        "legacy" => Mode::Legacy,
         _ => Mode::Off,
     }
 }
@@ -146,12 +152,18 @@ pub fn prepare_unit(user: &str, mode: Mode) -> Result<(), String> {
     fs::set_permissions(&directory, fs::Permissions::from_mode(0o755))
         .map_err(|e| e.to_string())?;
     let override_path = std::path::Path::new(&directory).join("10-authentication.conf");
-    let settings = if mode == Mode::Nla {
+    atomic(&override_path, &unit_settings(user, mode), 0o644)
+}
+fn unit_settings(user: &str, mode: Mode) -> String {
+    if mode == Mode::Nla {
         format!("[Service]\nLoadCredential=sam:/etc/fnrdp-host/{user}.sam\n")
+    } else if mode == Mode::Legacy {
+        // Override the template's TLS identity only for explicitly opted-in
+        // accounts. Standard RDP needs RSA 2048; ordinary TLS keeps its identity.
+        "[Service]\nLoadCredential=\nLoadCredential=key:/etc/fnrdp-host/legacy.key\nLoadCredential=certificate:/etc/fnrdp-host/legacy.crt\n".into()
     } else {
-        "[Service]\n# TLS authenticates the current Linux password through PAM.\n".into()
-    };
-    atomic(&override_path, &settings, 0o644)
+        "[Service]\n# Password sign-in authenticates the current Linux password through PAM.\n".into()
+    }
 }
 pub fn save_mode(user: &str, mode: Mode) -> Result<(), String> {
     prepare_unit(user, mode)?;
@@ -252,8 +264,18 @@ mod tests {
     }
     #[test]
     fn authentication_modes_do_not_silently_downgrade() {
+        assert!(unit_settings("sy", Mode::Legacy).contains("LoadCredential=\n"));
+        assert!(unit_settings("sy", Mode::Legacy).contains("legacy.crt"));
+        assert!(!unit_settings("sy", Mode::Tls).contains("legacy"));
+        assert!(!unit_settings("sy", Mode::Nla).contains("legacy"));
         assert!(Mode::Tls.accepts(1));
         assert!(Mode::Nla.accepts(2));
+        assert!(Mode::Legacy.accepts(0));
+        assert!(Mode::Legacy.accepts(1));
+        assert!(!Mode::Legacy.accepts(2));
+        assert!(!Mode::Legacy.accepts(8));
+        assert!(Mode::Legacy.password_signin());
+        assert_eq!(parse_mode("legacy"), Mode::Legacy);
         for protocol in [0, 2, 8] {
             assert!(!Mode::Tls.accepts(protocol));
         }

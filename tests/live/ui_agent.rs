@@ -1,5 +1,6 @@
 //! Controller for an already-running FNRDP --ui-agent DIRECTORY instance.
 #[path = "../../src/json.rs"]
+#[allow(dead_code)] // Standalone controller uses only the JSON parser and encoder.
 mod json;
 use std::{
     fs,

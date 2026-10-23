@@ -75,9 +75,20 @@ rdpPointer|Pointer
  andMaskData|*mut u8
 rdpAutoDetect|AutoDetect
  context|*mut Context
+ custom|*mut c_void
+ RTTMeasureRequest|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ RTTMeasureResponse|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ BandwidthMeasureStart|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ BandwidthMeasurePayload|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16) -> i32>
+ BandwidthMeasureStop|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16) -> i32>
+ BandwidthMeasureResults|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16, u32, u32) -> i32>
+ NetworkCharacteristicsSync|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u32, u32) -> i32>
+ OnConnectTimeAutoDetectBegin|Option<unsafe extern "C" fn(*mut AutoDetect) -> i32>
+ OnConnectTimeAutoDetectProgress|Option<unsafe extern "C" fn(*mut AutoDetect) -> i32>
  NetworkCharacteristicsResult|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, *const NetworkResult) -> i32>
 rdpNetworkCharacteristicsResult|NetworkResult
  type|u32
+ baseRTT|u32
  averageRTT|u32
  bandwidth|u32
 ChannelConnectedEventArgs|ChannelEvent
@@ -155,6 +166,12 @@ CLIPRDR_FILE_CONTENTS_RESPONSE|FileResponse
  streamId|u32
  cbRequested|u32
  requestedData|*const u8
+CLIPRDR_LOCK_CLIPBOARD_DATA|ClipLock
+ common|ClipHeader
+ clipDataId|u32
+CLIPRDR_UNLOCK_CLIPBOARD_DATA|ClipUnlock
+ common|ClipHeader
+ clipDataId|u32
 CliprdrClientContext|Clip
  custom|*mut c_void
  MonitorReady|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
@@ -172,10 +189,10 @@ CliprdrClientContext|Clip
  ServerFileContentsRequest|Option<unsafe extern "C" fn(*mut Clip, *const FileRequest) -> u32>
  ClientFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
  ServerFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
- ClientLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
- ServerLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
- ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
- ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ClientLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>
+ ServerLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>
+ ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>
+ ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>
  rdpcontext|*mut Context
 wClipboardDelegate|ClipboardDelegate
  basePath|*mut c_char
@@ -192,6 +209,8 @@ struct tcp_info|TcpInfo
  tcpi_state|u8
  tcpi_last_ack_recv|u32
  tcpi_rtt|u32
+ tcpi_bytes_sent|u64
+ tcpi_bytes_received|u64
 DBusMessageIter|DbusIter
 DEVICE|DriveDevice
  id|u32
@@ -214,3 +233,14 @@ DEVICE_SERVICE_ENTRY_POINTS|DriveEntry
  devman|*mut c_void
  device|*mut DriveConfig
  RegisterDevice|Option<unsafe extern "C" fn(*mut c_void, *mut DriveDevice) -> u32>
+rdpsndDevicePlugin|SoundDevice
+ rdpsnd|*mut c_void
+ Open|Option<unsafe extern "C" fn(*mut SoundDevice,*const HostAudioFormat,u32)->i32>
+ Play|Option<unsafe extern "C" fn(*mut SoundDevice,*const u8,usize)->u32>
+ Close|Option<unsafe extern "C" fn(*mut SoundDevice)>
+ Free|Option<unsafe extern "C" fn(*mut SoundDevice)>
+ PlayEx|Option<unsafe extern "C" fn(*mut SoundDevice,*const HostAudioFormat,*const u8,usize)->u32>
+FREERDP_RDPSND_DEVICE_ENTRY_POINTS|SoundEntry
+ rdpsnd|*mut c_void
+ pRegisterRdpsndDevice|Option<unsafe extern "C" fn(*mut c_void,*mut SoundDevice)>
+ args|*const c_void

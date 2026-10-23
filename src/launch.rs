@@ -89,6 +89,7 @@ pub fn tools(request: &J) -> Result<J, String> {
     let path = Path::new(request["path"].str());
     let value = match request["op"].str() {
         "transport-info" => crate::transport::client_transport().map_or(J::Null, Into::into),
+        "traffic-info" => crate::traffic::snapshot(),
         "native-pixels" => {
             let screenshot = Image::decode(&crypto::unbase64(request["screenshot"].str())?, 1);
             let frame = Image::decode(&crypto::unbase64(request["frame"].str())?, 1);
