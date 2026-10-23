@@ -32,6 +32,7 @@ fn main() {
     );
     probe = probe.replace("int main(void)", "#include <pipewire/pipewire.h>\n#include <spa/buffer/meta.h>\n#include <spa/param/video/raw.h>\n#include <spa/param/format.h>\n#include <spa/param/buffers.h>\n#include <gst/gst.h>\n#include <gst/app/gstappsink.h>\n#include <gst/video/gstvideometa.h>\nint main(void)");
     probe = probe.replace("int main(void)", "#include <libavcodec/avcodec.h>\n#include <libxcvt/libxcvt.h>\n#include <libavutil/hwcontext.h>\n#include <libavutil/hwcontext_vaapi.h>\n#include <va/va_drmcommon.h>\n#include <libavutil/frame.h>\n#include <freerdp/transport_io.h>\n#include <freerdp/server/rdpgfx.h>\n#include <freerdp/codec/h264.h>\n#include <freerdp/session.h>\n#include <freerdp/peer.h>\n#include <freerdp/server/cliprdr.h>\n#include <freerdp/server/disp.h>\n#include <freerdp/server/rdpsnd.h>\n#include <freerdp/server/audin.h>\n#include <freerdp/server/rdpdr.h>\n#define FUSE_USE_VERSION 31\n#include <fuse3/fuse.h>\nint main(void)");
+    probe = probe.replace("int main(void)", "#include <freerdp/client/rdpsnd.h>\nint main(void)");
     for (c, _, fields) in &records {
         probe += &format!("printf(\"S %zu %zu\\n\", sizeof({c}), _Alignof({c}));\n");
         for (field, _) in fields {
@@ -126,6 +127,7 @@ fn main() {
         "FreeRDP_GfxH264",
         "FreeRDP_GfxAVC444",
         "FreeRDP_GfxAVC444v2",
+        "INFO_TYPE_LOGON_PLAIN_NOTIFY",
         "INFO_TYPE_LOGON_LONG",
         "INFO_TYPE_LOGON_EXTENDED_INF",
         "FreeRDP_SupportMultitransport",
@@ -136,6 +138,11 @@ fn main() {
         "FreeRDP_RdpSecurity",
         "FreeRDP_ConsoleSession",
         "FreeRDP_RdpServerRsaKey",
+        "FreeRDP_EncryptionMethods",
+        "FreeRDP_EncryptionLevel",
+        "FreeRDP_NoBitmapCompressionHeader",
+        "FreeRDP_ClientBuild",
+        "FreeRDP_VCChunkSize",
         "FreeRDP_RdpServerCertificate",
         "FreeRDP_NtlmSamFile",
         "FreeRDP_TLSMinVersion",

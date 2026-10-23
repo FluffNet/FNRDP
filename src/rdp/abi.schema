@@ -220,3 +220,14 @@ DEVICE_SERVICE_ENTRY_POINTS|DriveEntry
  devman|*mut c_void
  device|*mut DriveConfig
  RegisterDevice|Option<unsafe extern "C" fn(*mut c_void, *mut DriveDevice) -> u32>
+rdpsndDevicePlugin|SoundDevice
+ rdpsnd|*mut c_void
+ Open|Option<unsafe extern "C" fn(*mut SoundDevice,*const HostAudioFormat,u32)->i32>
+ Play|Option<unsafe extern "C" fn(*mut SoundDevice,*const u8,usize)->u32>
+ Close|Option<unsafe extern "C" fn(*mut SoundDevice)>
+ Free|Option<unsafe extern "C" fn(*mut SoundDevice)>
+ PlayEx|Option<unsafe extern "C" fn(*mut SoundDevice,*const HostAudioFormat,*const u8,usize)->u32>
+FREERDP_RDPSND_DEVICE_ENTRY_POINTS|SoundEntry
+ rdpsnd|*mut c_void
+ pRegisterRdpsndDevice|Option<unsafe extern "C" fn(*mut c_void,*mut SoundDevice)>
+ args|*const c_void

@@ -3,6 +3,7 @@
 //! cross threads, through Session's mutexes and atomics. Borrowed library buffers are
 //! copied before publishing. No library pointer crosses into the QML bridge.
 pub(crate) mod abi;
+mod audio;
 mod clipboard;
 pub(crate) mod drive;
 mod files;
@@ -36,6 +37,7 @@ struct Runtime<'a> {
     ui: &'a Ui,
     owner: *mut c_void,
     context: *mut Context,
+    audio: Option<audio::Connection>,
     transport: Option<crate::transport::Session>,
     udp_active: bool,
     ping: crate::ping::Probe,
@@ -233,9 +235,11 @@ impl Runtime<'_> {
                 [("available", false.into()), ("count", 0.into())],
             );
             (*this).files = None;
+            if let Some(audio) = &(*this).audio { audio.stop(); }
             if !(*this).context.is_null() {
                 freerdp_disconnect((*(*this).context).instance);
             }
+            (*this).audio = None;
             (*this).transport = None;
             let mut context = (*this).session.context.lock().unwrap();
             *context = ptr::null_mut();
@@ -621,6 +625,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
         ui,
         owner,
         context: ptr::null_mut(),
+        audio: None,
         transport: None,
         udp_active: false,
         ping: crate::ping::Probe::default(),
@@ -674,6 +679,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
             let r = p.cast::<Runtime>();
             // PreConnect is skipped during in-place recovery. RetryDialog
             // rearms the public I/O hooks for each individual connection attempt.
+            (*r).audio = None;
             (*r).transport = None;
             (*r).udp_active = false;
             Runtime::event(r, "transport", [("udp", false.into())]);
@@ -782,8 +788,10 @@ unsafe extern "C" fn retry_connection(
             if (*r).session.stopped() {
                 return -1;
             }
+            (*r).audio = None;
             (*r).transport = None;
             (*r).transport = crate::transport::Session::client(ctx);
+            (*r).audio = audio::Connection::attach(ctx);
         }
         delay
     }
@@ -831,6 +839,7 @@ unsafe extern "C" fn pre_connect(instance: *mut Instance) -> i32 {
         if !performance_settings((*ctx).settings, (*r).performance, (*r).bitmap_cache) {
             return 0;
         }
+        (*r).audio = None;
         (*r).transport = None;
         (*r).paint_pending
             .store(false, std::sync::atomic::Ordering::Release);
@@ -839,6 +848,7 @@ unsafe extern "C" fn pre_connect(instance: *mut Instance) -> i32 {
         }
         (*r).udp_active = false;
         (*r).transport = crate::transport::Session::client(ctx);
+        (*r).audio = audio::Connection::attach(ctx);
         let autodetect = autodetect_get(ctx);
         if !autodetect.is_null() {
             (*autodetect).NetworkCharacteristicsResult = Some(network_characteristics);
@@ -892,6 +902,7 @@ unsafe extern "C" fn post_connect(instance: *mut Instance) -> i32 {
 unsafe extern "C" fn post_disconnect(instance: *mut Instance) {
     unsafe {
         let ctx = (*instance).context;
+        if let Some(audio) = &(*runtime(ctx)).audio { audio.stop(); }
         PubSub_Unsubscribe(
             (*ctx).pubSub,
             c"ChannelConnected".as_ptr(),
@@ -903,6 +914,7 @@ unsafe extern "C" fn post_disconnect(instance: *mut Instance) {
             clipboard::disconnected as unsafe extern "C" fn(*mut c_void, *const ChannelEvent),
         );
         let r = runtime(ctx);
+        (*r).audio = None;
         (*r).transport = None;
         (*r).clip = ptr::null_mut();
         (*r).display = ptr::null_mut();

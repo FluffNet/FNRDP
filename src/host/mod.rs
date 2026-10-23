@@ -17,6 +17,7 @@ mod graphics_tests;
 mod guard;
 mod input;
 mod layout;
+mod legacy;
 mod login;
 mod manager;
 mod names;
@@ -248,7 +249,7 @@ unsafe extern "C" fn logon(
         let s = state(peer);
         let protocol =
             freerdp_settings_get_uint32((*(*peer).context).settings, FreeRDP_SelectedProtocol);
-        return i32::from(s.config.authentication == manager::Mode::Tls && protocol == 1);
+        return i32::from(s.config.authentication.password_signin() && s.config.authentication.accepts(protocol));
     }
     authenticate_account(peer)
 }
@@ -261,9 +262,9 @@ unsafe fn authenticate_account(peer: *mut HostPeer) -> i32 {
         let password = freerdp_settings_get_string(settings, FreeRDP_Password);
         let protocol = freerdp_settings_get_uint32(settings, FreeRDP_SelectedProtocol);
         if protocol == 1
-            && state.config.authentication == manager::Mode::Tls
+            && state.config.authentication.password_signin()
             && state.signin.is_none()
-            && manager::mode(&state.config.user) == manager::Mode::Tls
+            && manager::mode(&state.config.user) == state.config.authentication
             && manager::eligible(&state.config.user)
             && (user.is_null()
                 || std::ffi::CStr::from_ptr(user).to_bytes().is_empty()
@@ -328,7 +329,7 @@ unsafe fn authenticate_account(peer: *mut HostPeer) -> i32 {
     }
 }
 unsafe extern "C" fn capabilities(peer: *mut HostPeer) -> i32 {
-    i32::from(state(peer).authenticated || state(peer).config.authentication == manager::Mode::Tls)
+    i32::from(state(peer).authenticated || state(peer).config.authentication.password_signin())
 }
 unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
     // Client Info has been parsed now. Authenticate before licensing and UDP
@@ -339,7 +340,7 @@ unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
         let authenticated = authenticate_account(peer);
         // mstsc may omit credentials for TLS and expect a server sign-in UI.
         // Only the isolated sign-in surface is authorized until PAM succeeds.
-        return if state(peer).config.authentication == manager::Mode::Tls {
+        return if state(peer).config.authentication.password_signin() {
             1
         } else {
             authenticated
@@ -477,6 +478,9 @@ unsafe extern "C" fn suppress_output(
 unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
     unsafe {
         let settings = (*(*peer).context).settings;
+        if clipboard::legacy_client((*peer).context) {
+            (*peer).SendChannelData = Some(legacy::send_channel);
+        }
         // The context initially installs client send callbacks here. A host
         // must consume these client requests, never reflect them to mstsc.
         let update = (*(*peer).context.cast::<HostContext>()).update;
@@ -484,7 +488,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         (*update).SuppressOutput = Some(suppress_output);
         let s = state(peer);
         if !s.authenticated {
-            if s.config.authentication != manager::Mode::Tls {
+            if !s.config.authentication.password_signin() {
                 return 0;
             }
             let requested = freerdp_settings_get_string(settings, FreeRDP_Username);
@@ -678,10 +682,12 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         }
         s.desktop = Some(desktop);
         s.interaction = crate::interaction::Host::new(s.vcm);
-        match clipboard::Channel::new(s.vcm, (*peer).context) {
-            Ok(c) => s.clipboard = Some(c),
-            Err(e) => eprintln!("Clipboard: {e}"),
-        };
+        if !clipboard::legacy_client((*peer).context) {
+            match clipboard::Channel::new(s.vcm, (*peer).context) {
+                Ok(c) => s.clipboard = Some(c),
+                Err(e) => eprintln!("Clipboard: {e}"),
+            };
+        }
         match display::Channel::new(s.vcm, (*peer).context) {
             Ok(channel) => s.display = Some(channel),
             Err(e) => eprintln!("Display control: {e}"),
@@ -692,9 +698,11 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 Err(error) => eprintln!("Graphics pipeline: {error}; using the surface codec"),
             }
         }
-        match audio::Channel::new(s.vcm, (*peer).context) {
-            Ok(channel) => s.audio = Some(channel),
-            Err(e) => eprintln!("Audio: {e}"),
+        if !clipboard::legacy_client((*peer).context) {
+            match audio::Channel::new(s.vcm, (*peer).context) {
+                Ok(channel) => s.audio = Some(channel),
+                Err(e) => eprintln!("Audio: {e}"),
+            }
         }
         match devices::Channel::new(s.vcm, (*peer).context) {
             Ok(channel) => s.devices = Some(channel),
@@ -733,6 +741,22 @@ unsafe extern "C" fn activate(peer: *mut HostPeer) -> i32 {
                     }
                     s.logon_announced = true;
                     s.cookie_refreshed = Instant::now();
+                }
+                if s.authenticated && clipboard::legacy_client((*peer).context) {
+                    // Old mstsc starts resource redirection only after the
+                    // logon notification, rather than during PostConnect.
+                    if s.clipboard.is_none() {
+                        match clipboard::Channel::new(s.vcm, (*peer).context) {
+                            Ok(channel) => s.clipboard = Some(channel),
+                            Err(e) => eprintln!("Clipboard: {e}"),
+                        }
+                    }
+                    if s.audio.is_none() {
+                        match audio::Channel::new(s.vcm, (*peer).context) {
+                            Ok(channel) => s.audio = Some(channel),
+                            Err(e) => eprintln!("Audio: {e}"),
+                        }
+                    }
                 }
                 1
             }
@@ -1215,11 +1239,18 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             // OpenSSL TLS1_2_VERSION. The public setting is a UINT16.
             freerdp_settings_set_uint16(settings, FreeRDP_TLSMinVersion, 0x0303);
             let nla = state.config.authentication == manager::Mode::Nla;
+            if state.config.authentication == manager::Mode::Legacy {
+                // Standard RDP High encryption: 128-bit RC4 in both directions.
+                // This explicit compatibility mode never permits an unencrypted
+                // connection or weak 40/56-bit negotiation.
+                freerdp_settings_set_uint32(settings, FreeRDP_EncryptionMethods, 2);
+                freerdp_settings_set_uint32(settings, FreeRDP_EncryptionLevel, 3);
+            }
             for (key, value) in [
                 (FreeRDP_NlaSecurity, u32::from(nla)),
                 (FreeRDP_ExtSecurity, 0),
                 (FreeRDP_TlsSecurity, u32::from(!nla)),
-                (FreeRDP_RdpSecurity, 0),
+                (FreeRDP_RdpSecurity, u32::from(state.config.authentication == manager::Mode::Legacy)),
                 (FreeRDP_NegotiateSecurityLayer, 1),
                 (FreeRDP_ColorDepth, 32),
             ] {
@@ -1752,7 +1783,7 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| {
         matches!(
             a.as_str(),
-            "--enable" | "--enable-tls" | "--enable-nla" | "--disable"
+            "--enable" | "--enable-tls" | "--enable-nla" | "--enable-legacy" | "--disable"
         )
     }) {
         return auth::configure(&args);

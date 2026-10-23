@@ -207,9 +207,13 @@ pub fn configure(args: &[String]) -> Result<(), String> {
         super::manager::save_mode(user, super::manager::Mode::Off)?;
         return command("/usr/bin/systemctl", &["stop", &unit]);
     }
-    if args[0] == "--enable-tls" {
+    if matches!(args[0].as_str(), "--enable-tls" | "--enable-legacy") {
         sync_identity()?;
-        super::manager::save_mode(user, super::manager::Mode::Tls)?;
+        let mode = if args[0] == "--enable-legacy" { super::manager::Mode::Legacy } else { super::manager::Mode::Tls };
+        if mode == super::manager::Mode::Legacy {
+            sync_legacy_identity()?;
+        }
+        super::manager::save_mode(user, mode)?;
         let _ = std::fs::remove_file(format!("/etc/fnrdp-host/{user}.sam"));
         return enable_host(&unit);
     }
@@ -344,6 +348,35 @@ pub fn sync_identity() -> Result<(), String> {
                 .map_err(|e| e.to_string())?;
             std::fs::rename(temporary, destination).map_err(|e| e.to_string())?;
         }
+    }
+    Ok(())
+}
+fn sync_legacy_identity() -> Result<(), String> {
+    // FreeRDP's Standard RDP certificate format requires RSA 2048. Keep this
+    // identity separate so enabling compatibility never replaces the machine's
+    // existing TLS certificate or reduces the default TLS key size.
+    let directory = std::path::Path::new("/etc/fnrdp-host");
+    let key = directory.join("legacy.key");
+    let certificate = directory.join("legacy.crt");
+    if !key.is_file() || !certificate.is_file() {
+        let temporary = directory.join(format!("legacy-{}", std::process::id()));
+        std::fs::create_dir(&temporary).map_err(|e| e.to_string())?;
+        let result: Result<(), String> = (|| {
+            command("/usr/bin/openssl", &[
+                "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+                "-keyout", temporary.join("key").to_str().ok_or("Invalid key path")?,
+                "-out", temporary.join("certificate").to_str().ok_or("Invalid certificate path")?,
+                "-days", "365", "-subj", "/CN=FNRDP Host (Legacy RDP)",
+            ])?;
+            for (source, destination) in [("key", &key), ("certificate", &certificate)] {
+                std::fs::set_permissions(temporary.join(source), std::fs::Permissions::from_mode(0o600))
+                    .map_err(|e| e.to_string())?;
+                std::fs::rename(temporary.join(source), destination).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        })();
+        let _ = std::fs::remove_dir_all(temporary);
+        result?;
     }
     Ok(())
 }

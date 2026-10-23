@@ -53,7 +53,7 @@ pub fn save(value: &J) -> Result<(), String> {
     storage::atomic_write(&path(), encode(&J::Object(values)).as_bytes(), true)
 }
 pub fn save_host(mode: &str) -> Result<(), String> {
-    if !matches!(mode, "tls" | "nla" | "off") {
+    if !matches!(mode, "tls" | "nla" | "legacy" | "off") {
         return Err("Invalid host authentication mode".into());
     }
     let initial = load()?;

@@ -1,6 +1,7 @@
 freerdp_peer|HostPeer
  context|*mut Context
  SendChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize)->i32>
+ SendChannelPacket|Option<unsafe extern "C" fn(*mut HostPeer,u16,usize,u32,*const u8,usize)->i32>
  ReceiveChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize,u32,usize)->i32>
  ContextExtra|*mut c_void
  ContextSize|usize
@@ -297,6 +298,7 @@ RDPGFX_AVC444_BITMAP_STREAM|HostAvc444
  LC|u8
  bitstream|[HostAvc420;2]
 CliprdrServerContext|HostClip
+ ServerCapabilities|Option<unsafe extern "C" fn(*mut HostClip,*const c_void)->u32>
  custom|*mut c_void
  rdpcontext|*mut Context
  useLongFormatNames|i32
