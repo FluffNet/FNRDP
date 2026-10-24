@@ -9,6 +9,10 @@ use std::time::{Duration, Instant};
 pub struct Admissions(AtomicUsize);
 pub struct Permit(Arc<Admissions>);
 impl Admissions {
+    pub fn idle(&self) -> bool {
+        self.0.load(Ordering::Acquire) == 0
+    }
+
     pub fn enter(self: &Arc<Self>) -> Option<Permit> {
         let mut count = self.0.load(Ordering::Acquire);
         loop {
@@ -102,6 +106,18 @@ impl Drop for Lease<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shutdown_waits_until_every_peer_has_finished_cleanup() {
+        let admissions = Arc::new(Admissions::default());
+        assert!(admissions.idle());
+        let first = admissions.enter().unwrap();
+        let last = admissions.enter().unwrap();
+        assert!(!admissions.idle());
+        drop(first);
+        assert!(!admissions.idle());
+        drop(last);
+        assert!(admissions.idle());
+    }
     #[test]
     fn bounded_pending_authentication_does_not_evict_the_desktop() {
         let admissions = Arc::new(Admissions::default());

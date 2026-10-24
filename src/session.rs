@@ -863,6 +863,7 @@ mod tests {
     fn deliberate_server_endings_never_trigger_automatic_reconnect() {
         for (code, authentication, expected) in [
             (0, false, false),
+            (0x10001, false, false),
             (0x10005, false, false),
             (0x1000c, false, false),
             (0x2000d, false, true),

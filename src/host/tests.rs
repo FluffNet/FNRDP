@@ -403,10 +403,23 @@ fn live_paused_output_and_refresh_resume_without_protocol_errors() {
 #[test]
 #[ignore = "requires the authorized host and a physical-console takeover during the test"]
 fn live_takeover_delivers_server_reason() {
+    live_terminal_disconnect(5);
+}
+#[test]
+#[ignore = "requires the authorized live host and a controller stopping its worker service"]
+fn live_host_stop_delivers_terminal_server_reason() {
+    live_terminal_disconnect(1);
+}
+fn live_terminal_disconnect(expected_reason: u32) {
     unsafe {
         let host = std::env::var("FNRDP_HOST_TEST_ADDRESS").unwrap();
         let user = std::env::var("FNRDP_HOST_TEST_USER").unwrap();
-        let secret = CString::new(std::env::var("FNRDP_HOST_TEST_SECRET").unwrap()).unwrap();
+        let secret = std::env::var("FNRDP_HOST_TEST_SECRET").unwrap_or_else(|_| {
+            let mut secret = String::new();
+            std::io::stdin().read_line(&mut secret).unwrap();
+            secret.trim_end_matches(['\r', '\n']).to_string()
+        });
+        let secret = CString::new(secret).unwrap();
         let mut entry: Entry = zero();
         entry.Size = std::mem::size_of::<Entry>() as u32;
         entry.Version = RDP_CLIENT_INTERFACE_VERSION;
@@ -443,7 +456,7 @@ fn live_takeover_delivers_server_reason() {
         freerdp_settings_set_bool((*context).settings, FreeRDP_NSCodec, 1);
         let instance = (*context).instance;
         assert_ne!(freerdp_connect(instance), 0);
-        println!("READY for physical takeover");
+        println!("READY for terminal server ending {expected_reason}");
         let start = Instant::now();
         while start.elapsed() < Duration::from_secs(40) {
             let mut handles = [ptr::null_mut(); 64];
@@ -456,15 +469,15 @@ fn live_takeover_delivers_server_reason() {
         }
         let code = freerdp_get_last_error(context);
         let reason = freerdp_error_info(instance);
-        println!("Takeover result: code={code:#x}, reason={reason:#x}");
+        println!("Server ending result: code={code:#x}, reason={reason:#x}");
         freerdp_disconnect(instance);
         if !(*context).gdi.is_null() {
             gdi_free(instance);
         }
         freerdp_client_context_free(context);
         assert_eq!(
-            reason, 5,
-            "The host must send the deliberate takeover reason"
+            reason, expected_reason,
+            "The host must deliver its deliberate terminal reason before closing TLS"
         );
     }
 }

@@ -52,10 +52,14 @@ use std::{
     },
     time::{Duration, Instant},
 };
+static STOPPING: AtomicBool = AtomicBool::new(false);
 static PHYSICAL_TAKEOVER: AtomicU64 = AtomicU64::new(0);
 static DESKTOP_OWNER: LazyLock<ownership::Desktop> = LazyLock::new(ownership::Desktop::default);
 extern "C" fn takeover_signal(_: i32) {
     PHYSICAL_TAKEOVER.fetch_add(1, Ordering::Relaxed);
+}
+extern "C" fn stop_signal(_: i32) {
+    STOPPING.store(true, Ordering::Relaxed);
 }
 struct ActiveSession(std::path::PathBuf);
 impl ActiveSession {
@@ -546,7 +550,8 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
             let generation = s.physical_generation;
             match DESKTOP_OWNER.claim(
                 s.replaced.clone(),
-                || PHYSICAL_TAKEOVER.load(Ordering::Acquire) == generation,
+                || !STOPPING.load(Ordering::Acquire)
+                    && PHYSICAL_TAKEOVER.load(Ordering::Acquire) == generation,
                 Duration::from_secs(8),
             ) {
                 Ok(lease) => s.ownership = Some(lease),
@@ -1184,6 +1189,36 @@ unsafe fn send_frame(peer: *mut HostPeer) -> bool {
         true
     }
 }
+// Send a terminal protocol reason before closing TLS. Both shutdown and
+// takeover must revoke recovery grants, unlike an interrupted network link.
+unsafe fn end_connection(peer: *mut HostPeer, state: &mut PeerState, reason: u32) {
+    let rdp = (*(*peer).context.cast::<HostContext>()).rdp;
+    state.authenticated = false;
+    state.close_sent = true;
+    freerdp_set_error_info(rdp, reason);
+    freerdp_send_error_info(rdp);
+    if let Some(close) = (*peer).Close {
+        close(peer);
+    }
+    // Keep the router and TLS transport alive while the client receives the
+    // ErrorInfo/MCS disconnect. Read its remaining input to avoid a TCP reset.
+    let closing = Instant::now();
+    while closing.elapsed() < Duration::from_secs(2) {
+        if (*peer).DrainOutputBuffer.is_none_or(|drain| drain(peer) < 0) {
+            break;
+        }
+        let mut handles = [ptr::null_mut(); 32];
+        let count = (*peer).GetEventHandles.unwrap()(peer, handles.as_mut_ptr(), 32);
+        if count == 0 || count > 32 {
+            break;
+        }
+        WaitForMultipleObjects(count, handles.as_ptr(), 0, 30);
+        if (*peer).CheckFileDescriptor.unwrap()(peer) == 0 {
+            break;
+        }
+    }
+}
+
 fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), String> {
     unsafe {
         let peer = freerdp_peer_new(fd);
@@ -1344,43 +1379,18 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                     eprintln!("RDP negotiation timed out");
                     break;
                 }
+                if STOPPING.load(Ordering::Acquire) {
+                    eprintln!("Ending the RDP connection for host shutdown");
+                    end_connection(peer, &mut state, 1); // ERRINFO_RPC_INITIATED_DISCONNECT
+                    break;
+                }
                 if state.replaced.load(Ordering::Acquire)
                     || PHYSICAL_TAKEOVER.load(Ordering::Acquire) != state.physical_generation
                 {
                     eprintln!(
                         "Ending the RDP connection for authenticated remote or physical takeover"
                     );
-                    // ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION: tell clients
-                    // this is a deliberate takeover, rather than a link fault.
-                    freerdp_set_error_info((*(*peer).context.cast::<HostContext>()).rdp, 5);
-                    state.authenticated = false;
-                    freerdp_send_error_info((*(*peer).context.cast::<HostContext>()).rdp);
-                    if let Some(close) = (*peer).Close {
-                        close(peer);
-                    }
-                    state.close_sent = true;
-                    // Complete the server-initiated disconnect while TLS is
-                    // still alive. Keep reading until the client closes, rather
-                    // than resetting a socket that still contains its input.
-                    let closing = Instant::now();
-                    while closing.elapsed() < Duration::from_secs(2) {
-                        if (*peer)
-                            .DrainOutputBuffer
-                            .is_none_or(|drain| drain(peer) < 0)
-                        {
-                            break;
-                        }
-                        let mut handles = [ptr::null_mut(); 32];
-                        let count =
-                            (*peer).GetEventHandles.unwrap()(peer, handles.as_mut_ptr(), 32);
-                        if count == 0 || count > 32 {
-                            break;
-                        }
-                        WaitForMultipleObjects(count, handles.as_ptr(), 0, 30);
-                        if (*peer).CheckFileDescriptor.unwrap()(peer) == 0 {
-                            break;
-                        }
-                    }
+                    end_connection(peer, &mut state, 5); // ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION
                     break;
                 }
                 let mut handles = [ptr::null_mut(); 32];
@@ -1630,6 +1640,10 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
+        // Also cover shutdown arriving during activation or a failing read.
+        if STOPPING.load(Ordering::Acquire) && !state.close_sent {
+            end_connection(peer, &mut state, 1);
+        }
         state.physical_audio.take();
         if let Some(login) = &mut state.login {
             let recover = state.authenticated
@@ -1939,6 +1953,8 @@ pub fn run() -> Result<(), String> {
     }
     unsafe {
         signal(10, takeover_signal);
+        signal(15, stop_signal);
+        signal(2, stop_signal);
     }
     eprintln!(
         "FNRDP Host listening on {} - {} + PAM, account {}",
@@ -1947,8 +1963,20 @@ pub fn run() -> Result<(), String> {
         config.user
     );
     let admissions = Arc::new(ownership::Admissions::default());
-    for socket in listener.incoming() {
-        let socket = socket.map_err(|e| e.to_string())?;
+    listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+    while !STOPPING.load(Ordering::Acquire) {
+        let socket = match listener.accept() {
+            Ok((socket, _)) => socket,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(Duration::from_millis(20));
+                continue;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error.to_string()),
+        };
+        if STOPPING.load(Ordering::Acquire) {
+            break;
+        }
         if let Err(error) = connection::configure(&socket) {
             eprintln!("{error}");
             continue;
@@ -1972,5 +2000,12 @@ pub fn run() -> Result<(), String> {
             }
         });
     }
+    drop(listener);
+    // Returning from main would kill detached peer threads before their final
+    // PDUs and resource cleanup complete. Permits cover the entire peer lifetime.
+    while !admissions.idle() {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    eprintln!("Host shutdown complete; all RDP connections ended deliberately");
     Ok(())
 }

@@ -211,3 +211,85 @@ fn rdp_defaults_preserve_other_handlers_and_survive_upgrade_and_removal() {
         "Removal must preserve a replacement chosen after installing FNRDP"
     );
 }
+
+// Verify the installed startup graph, including template instances and the
+// account-broker drop-in. Ordering/PartOf alone do not start missing helpers.
+#[test]
+fn every_packaged_host_helper_is_pulled_in_when_the_host_starts() {
+    use std::collections::{BTreeMap, BTreeSet};
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let packaging = root.join("packaging");
+    let cmake = fs::read_to_string(root.join("CMakeLists.txt")).unwrap();
+    let mut units = BTreeMap::new();
+    for file in fs::read_dir(&packaging).unwrap().map(Result::unwrap) {
+        let name = file.file_name().to_str().unwrap().to_string();
+        if name.ends_with(".service") {
+            assert!(
+                cmake.contains(&format!("packaging/{name}")),
+                "Uninstalled unit: {name}"
+            );
+            let text = fs::read_to_string(file.path()).unwrap();
+            units.insert(
+                name.replace("@.", "@fixture."),
+                text.replace("%i", "fixture"),
+            );
+        }
+    }
+    let drop_in = fs::read_to_string(packaging.join("fnrdp-host-seat-guard.conf")).unwrap();
+    assert!(cmake.contains("lib/systemd/system/fnrdp-host@.service.d"));
+    units
+        .get_mut("fnrdp-host@fixture.service")
+        .unwrap()
+        .push_str(&drop_in.replace("%i", "fixture"));
+    let mut pending = vec![
+        "fnrdp-host.service".to_string(),
+        "fnrdp-host@fixture.service".to_string(),
+    ];
+    let mut reachable = BTreeSet::new();
+    while let Some(unit) = pending.pop() {
+        if !reachable.insert(unit.clone()) {
+            continue;
+        }
+        for line in units.get(&unit).unwrap().lines() {
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            if ["Wants", "Requires", "BindsTo"].contains(&key) {
+                pending.extend(
+                    value
+                        .split_whitespace()
+                        .filter(|name| units.contains_key(*name))
+                        .map(str::to_string),
+                );
+            }
+        }
+    }
+    for unit in units.keys() {
+        assert!(
+            reachable.contains(unit),
+            "Host startup leaves helper stopped: {unit}"
+        );
+    }
+    // The public listener and privileged seat/authentication brokers are
+    // essential. Name discovery remains optional (e.g. Samba owns UDP 137).
+    for (unit, required) in [
+        ("fnrdp-host.service", "fnrdp-router.service"),
+        ("fnrdp-host@fixture.service", "fnrdp-router.service"),
+        (
+            "fnrdp-host@fixture.service",
+            "fnrdp-host-guard@fixture.service",
+        ),
+        ("fnrdp-host-guard@fixture.service", "fnrdp-seat.service"),
+    ] {
+        let text = &units[unit];
+        for key in ["Requires", "After"] {
+            assert!(
+                text.lines()
+                    .filter_map(|line| line.strip_prefix(&format!("{key}=")))
+                    .flat_map(str::split_whitespace)
+                    .any(|value| value == required),
+                "{unit}: missing {key}={required}"
+            );
+        }
+    }
+}

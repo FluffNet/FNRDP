@@ -2,6 +2,41 @@
 
 Current development version is **2026.10-6 (draft)**. Branch: **revision/2026.10-6**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
 
+## Host restart and upgrade lifecycle - 2026-10-24
+
+The 2026.10-6 worker handles SIGTERM/SIGINT as deliberate administrative
+session endings. Each peer sends `ERRINFO_RPC_INITIATED_DISCONNECT` (1), then
+closes and drains the RDP/TLS transport for at most two seconds. The worker
+stops accepting connections and waits for its peer cleanup before exiting.
+Intentional shutdown revokes reconnect grants; ordinary transport loss keeps
+its existing recovery policy. The worker unit has `TimeoutStopSec=5`, so systemd
+forcibly ends a stuck worker after five seconds. This limits connection shutdown;
+the subsequent stop helper and service startup are separate systemd operations.
+
+The public router is now a required, ordered dependency of discovery and account
+workers. The privileged guard/seat dependency chain remains required, while
+optional name discovery remains a `Wants` dependency. A packaging regression
+checks that every installed helper can be reached through startup dependencies,
+including the account drop-in; ordering or `PartOf` alone does not count.
+
+VM checks: the normal Windows 10 mstsc client connected with automatic reconnect
+enabled, authenticated and received a recovery cookie. Running the actual package
+upgrade hook delivered a deliberate server disconnect, closed mstsc without its
+retry counter, and restored discovery, router, seat, worker and guard services.
+The complete hook took 2.785 seconds. No new connection attempt appeared in the
+Windows event log during the following 90 seconds. A live FreeRDP client received
+server reason 1. An isolated systemd fixture verified adoption of newly installed
+helpers by an old active manager, independent worker startup, preservation of
+stopped state and enablement, and a forced stop of a SIGTERM-ignoring process in
+5.185 seconds including command overhead. A real NLA RDP client was then frozen
+with SIGSTOP, preventing all reads and acknowledgments. Its worker stopped
+successfully in 3.223 seconds while the client was still frozen; after SIGCONT,
+the client received administrative reason 1. These checks used only the VMs.
+
+The worker must be running this implementation to handle a stop gracefully;
+installing a new executable cannot change the signal handler of an older process
+already in memory. No graphics, audio buffering or channel policy changed here.
+
 ## Plasma desktop handoff fixes - 2026-10-22
 
 The 2026.10-5 release fixed desktop icons disappearing when a second RDP monitor replaces existing Plasma views, and secondary taskbars losing their pinned launcher lists. The panel adapter preserves typed launcher/tray lists instead of importing comma-separated strings into a live StringList setting. Icons are re-registered after the bounded output/panel transition, with manual positioning suspended only during that refresh so Plasma does not reset their saved coordinates.
