@@ -1015,8 +1015,14 @@ controller death returns an error instead of premature EOF. File payloads are
 requested when an application reads the offered files, not merely when Copy is
 pressed. The view starts during connection setup, reuses the packaged `fuse3`
 dependency, and is removed with its session. No Windows companion is installed.
-Native Plasma jobs report byte/file totals, processed amounts, speed, progress,
-remaining time and cancellation. A pasted generation stays pinned while its
+The destination application owns a single native copy job for streamed pastes
+and drops, including the time spent receiving network bytes. Its expanded details
+show current filenames, source/destination, byte/file totals, speed, average speed,
+a graph, remaining time, pause and cancellation. FNRDP does not publish a duplicate
+receive job for that copy. Only the eager fallback without a streaming view uses
+a separate FNRDP job, with the same icon name as the installed FNRDP client.
+The view remains read-only but reports ordinary owner permissions so copied files
+and folders remain writable. A pasted generation stays pinned while its
 source is renamed or the clipboard is replaced.
 
 FNRDP's native drop extension still creates a real Wayland drag at the requested
@@ -1074,6 +1080,20 @@ VM-only validation on 2026-10-24:
 
 Photos and complete test manifests are kept outside the application repository.
 The release build and strict all-target Clippy check are clean. The full Rust
-suite passed 305 unit tests and seven integration tests; environment-dependent
+suite passed 306 unit tests and seven integration tests; environment-dependent
 live fixtures remain explicitly opt-in. Audio and graphics implementations were
 not changed by this clipboard work.
+
+Single-job progress follow-up:
+
+- Standard Windows 10 MSTSC to Fluff copied a four-file 800 MiB group and an
+  eight-file 1.6 GiB group with one native copy notification. Expanded live
+  screenshots show the current filename, bytes, graph, speed, average speed and
+  ETA. All twelve destination sizes and SHA-256 hashes match the Windows sources.
+- Native FNRDP drag-and-drop offered the verified file view before downloading
+  the payload; choosing Copy Here streamed the 200 MiB archive through one native
+  copy job, with matching final size and SHA-256.
+- Cancel on the sole native copy notification stopped the streamed drop and left
+  its destination empty. A final Windows file-and-nested-folder paste matched
+  all three hashes; destination files and folders accepted owner writes, while
+  opening the virtual source for writing failed with EROFS.

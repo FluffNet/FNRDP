@@ -601,6 +601,12 @@ impl Channel {
                                         .as_ref()
                                         .and_then(|view| incoming.streaming_uris(view.path()))
                                     {
+                                        // The native destination consumes this view as
+                                        // network bytes arrive. Start a drop with the
+                                        // verified metadata, not a second cache-copy job.
+                                        if let Some(point) = self.drop_point.take() {
+                                            self.ready_drop = Some((point, uris.clone()));
+                                        }
                                         self.remote.insert("text/uri-list".into(), uris);
                                         self.wayland.set(self.remote.clone());
                                         self.local = self.remote.clone();
@@ -616,7 +622,10 @@ impl Channel {
                                 {
                                     break 'file_poll;
                                 }
-                                if flags == 2 && self.progress.is_none() {
+                                // Native file managers already report the copy of
+                                // the streaming view, including its network wait.
+                                // Only eager transfers without that view need our job.
+                                if flags == 2 && self.view.is_none() && self.progress.is_none() {
                                     self.progress = file_progress::Job::new();
                                 }
                                 self.stream = self.stream.wrapping_add(1);

@@ -322,7 +322,9 @@ unsafe fn name(path: *const c_char) -> Result<String, i32> {
 }
 fn stat(entry: &Entry) -> HostStat {
     let mut stat: HostStat = zero();
-    stat.st_mode = if entry.directory { 0o40500 } else { 0o100400 };
+    // The mount and open callback enforce read-only access. Report ordinary
+    // owner permissions so native copy jobs create writable destination files.
+    stat.st_mode = if entry.directory { 0o40700 } else { 0o100600 };
     stat.st_nlink = if entry.directory { 2 } else { 1 };
     stat.st_uid = auth::uid();
     stat.st_gid = unsafe { getgid() };
@@ -551,6 +553,22 @@ pub fn run(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn copied_files_remain_writable_but_the_virtual_source_rejects_writes() {
+        let file = stat(&Entry {
+            directory: false,
+            size: 8,
+        });
+        let directory = stat(&Entry {
+            directory: true,
+            size: 0,
+        });
+        assert_eq!(file.st_mode & 0o777, 0o600);
+        assert_eq!(directory.st_mode & 0o777, 0o700);
+        let mut opened: HostFuseFile = zero();
+        opened.flags = 1;
+        assert_eq!(unsafe { open(ptr::null(), &mut opened) }, -30);
+    }
     #[test]
     fn largest_supported_file_metadata_does_not_overflow() {
         let metadata = stat(&Entry {

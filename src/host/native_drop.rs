@@ -1,4 +1,4 @@
-//! Files arrive first; a tiny QML layer surface supplies a valid Wayland drag serial.
+//! Verified file URLs precede the drag; reads stream through the native copy job.
 use super::desktop::Desktop;
 use std::{
     io::Read,

@@ -129,7 +129,7 @@ impl Job {
                 "requestView",
                 &[
                     Arg::Text("FNRDP"),
-                    Arg::Text("com.flufflinux.FNRDP"),
+                    Arg::Text("krdc"),
                     Arg::Int(1),
                 ],
             )?;
