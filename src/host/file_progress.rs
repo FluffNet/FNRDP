@@ -160,7 +160,7 @@ impl Job {
             dbus_bus_add_match(bus, rule.as_ptr(), ptr::null_mut());
             job.call(
                 "setInfoMessage",
-                &[Arg::Text("Receiving files from the remote desktop client")],
+                &[Arg::Text("Receiving files from Remote Desktop")],
             );
             Some(job)
         }
