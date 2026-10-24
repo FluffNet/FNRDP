@@ -1,7 +1,11 @@
 //! Clipboard channel callbacks enqueue owned data. Wayland runs only on the peer thread.
 use super::desktop::clipboard::{Clipboard, Content};
 use super::*;
-use std::{collections::VecDeque, sync::Mutex};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    io::Write,
+    sync::Mutex,
+};
 const LIMIT: usize = 64 * 1024 * 1024;
 enum Event {
     Acknowledged(bool),
@@ -16,6 +20,17 @@ enum Event {
 #[derive(Default)]
 struct Events {
     queue: VecDeque<Event>,
+}
+struct FileSource {
+    incoming: files::Incoming,
+    lock: Option<u32>,
+    touched: Instant,
+}
+struct Receiving {
+    request: file_view::ReadRequest,
+    size: u64,
+    offset: u64,
+    lock: Option<u32>,
 }
 fn requested_formats(formats: Vec<(u32, String)>) -> VecDeque<(u32, String)> {
     let files = formats
@@ -247,6 +262,12 @@ pub struct Channel {
     view: Option<file_view::View>,
     incoming: Option<files::Incoming>,
     incoming_current: bool,
+    sources: BTreeMap<String, FileSource>,
+    selected_source: Option<String>,
+    receive_queue: VecDeque<file_view::ReadRequest>,
+    receiving: Option<Receiving>,
+    range_requested: Option<(u32, u32, Instant)>,
+    source_cleanup: Instant,
     progress: Option<file_progress::Job>,
     file_requested: Option<(u32, u32, Instant)>,
     stream: u32,
@@ -326,6 +347,12 @@ impl Channel {
                 view,
                 incoming: None,
                 incoming_current: false,
+                sources: BTreeMap::new(),
+                selected_source: None,
+                receive_queue: VecDeque::new(),
+                receiving: None,
+                range_requested: None,
+                source_cleanup: Instant::now(),
                 progress: None,
                 file_requested: None,
                 stream: 0,
@@ -379,6 +406,7 @@ impl Channel {
                         // source already being consumed by KIO. Its remote lock
                         // pins the old generation until all ranges arrive.
                         self.incoming_current = false;
+                        self.selected_source = None;
                         if self.incoming.as_ref().is_some_and(|i| !i.reading()) {
                             self.incoming = None;
                         }
@@ -452,7 +480,14 @@ impl Channel {
                                     (_, crate::drop_protocol::REQUEST) => {
                                         self.drop_point = crate::drop_protocol::decode(&bytes);
                                     }
-                                    (_, "FileGroupDescriptorW") => match self.cache.begin(&bytes) {
+                                    (_, "FileGroupDescriptorW") => match if self.view.is_none() {
+                                        Err("Private clipboard streaming is unavailable".into())
+                                    } else if self.sources.len() >= 128 {
+                                        Err("Too many clipboard file selections are still in use"
+                                            .into())
+                                    } else {
+                                        self.cache.begin_streaming(&bytes)
+                                    } {
                                         Ok(incoming) => {
                                             self.incoming_current = true;
                                             self.incoming = Some(incoming);
@@ -503,6 +538,30 @@ impl Channel {
                         }
                     }
                     Event::FileData(id, bytes, ok) => {
+                        if self
+                            .range_requested
+                            .is_some_and(|(stream, _, _)| stream == id)
+                        {
+                            let (_, expected, _) = self.range_requested.take().unwrap();
+                            if let Some(receiving) = &mut self.receiving {
+                                if receiving.request.active()
+                                    && ok
+                                    && !bytes.is_empty()
+                                    && bytes.len() <= expected as usize
+                                {
+                                    if receiving.request.file.write_all(&bytes).is_ok() {
+                                        receiving.offset += bytes.len() as u64;
+                                    } else {
+                                        receiving.request.finish(false);
+                                        self.receiving = None;
+                                    }
+                                } else {
+                                    receiving.request.finish(false);
+                                    self.receiving = None;
+                                }
+                            }
+                            continue;
+                        }
                         if self
                             .file_requested
                             .is_some_and(|(stream, _, _)| stream == id)
@@ -663,8 +722,24 @@ impl Channel {
                                 if let Some(progress) = &mut self.progress {
                                     progress.complete(incoming.progress());
                                 }
-                                self.incoming = None;
-                                self.unlock_remote();
+                                if self.view.is_some() {
+                                    let incoming = self.incoming.take().unwrap();
+                                    let generation = incoming.generation();
+                                    if self.incoming_current {
+                                        self.selected_source = Some(generation.clone());
+                                    }
+                                    self.sources.insert(
+                                        generation,
+                                        FileSource {
+                                            incoming,
+                                            lock: self.remote_lock.take(),
+                                            touched: Instant::now(),
+                                        },
+                                    );
+                                } else {
+                                    self.incoming = None;
+                                    self.unlock_remote();
+                                }
                                 if let Some(mut progress) = self.progress.take() {
                                     progress.finish("");
                                 }
@@ -674,6 +749,7 @@ impl Channel {
                     }
                 }
             }
+            self.poll_streaming();
             if self.last_poll.elapsed() >= Duration::from_millis(250) {
                 self.last_poll = Instant::now();
                 if let Some(content) = self.wayland.poll() {
@@ -681,6 +757,7 @@ impl Channel {
                     // identical bytes. Its previous delayed source can be gone
                     // after reconnecting. Our own Wayland sources are skipped.
                     if !content.is_empty() || !self.local.is_empty() {
+                        self.selected_source = None;
                         self.local = content;
                         self.outgoing = Default::default();
                         if let Some(uris) = self.local.get("text/uri-list") {
@@ -717,6 +794,135 @@ impl Channel {
             }
         }
     }
+    fn poll_streaming(&mut self) {
+        if let Some(view) = &self.view {
+            for _ in 0..32 {
+                match view.request() {
+                    Ok(Some(request)) => {
+                        if self.receive_queue.len() < 64 {
+                            self.receive_queue.push_back(request);
+                        } else {
+                            request.finish(false);
+                        }
+                    }
+                    Ok(None) => break,
+                    Err(error) => {
+                        eprintln!("Clipboard reader: {error}");
+                        break;
+                    }
+                }
+            }
+        }
+        // Release a closed reader's capability immediately. A late response
+        // keeps its old stream ID, so it cannot write into the next transfer.
+        if self.receiving.as_ref().is_some_and(|r| !r.request.active()) {
+            self.receiving = None;
+            self.range_requested = None;
+        }
+        if self
+            .range_requested
+            .is_some_and(|(_, _, at)| at.elapsed() > Duration::from_secs(60))
+        {
+            self.range_requested = None;
+            if let Some(receiving) = self.receiving.take() {
+                receiving.request.finish(false);
+            }
+        }
+        if self.range_requested.is_none() {
+            if self.receiving.as_ref().is_some_and(|r| r.offset == r.size) {
+                let receiving = self.receiving.take().unwrap();
+                let ok = receiving.request.file.sync_all().is_ok()
+                    && receiving
+                        .request
+                        .file
+                        .metadata()
+                        .is_ok_and(|m| m.len() == receiving.size);
+                receiving.request.finish(ok);
+            }
+            while self.receiving.is_none() {
+                let Some(request) = self.receive_queue.pop_front() else {
+                    break;
+                };
+                if !request.active() {
+                    continue;
+                }
+                let Some(source) = self.sources.get_mut(&request.generation) else {
+                    request.finish(false);
+                    continue;
+                };
+                let Some(size) = source.incoming.size(request.index) else {
+                    request.finish(false);
+                    continue;
+                };
+                source.touched = Instant::now();
+                self.receiving = Some(Receiving {
+                    request,
+                    size,
+                    offset: 0,
+                    lock: source.lock,
+                });
+            }
+            if let Some(receiving) = &self.receiving {
+                if receiving.size == 0 {
+                    receiving.request.finish(true);
+                    self.receiving = None;
+                    return;
+                }
+                self.stream = self.stream.wrapping_add(1);
+                let count = (receiving.size - receiving.offset).min(files::BLOCK as u64) as u32;
+                let mut request: FileRequest = zero();
+                request.common.msgType = CB_FILECONTENTS_REQUEST as u16;
+                request.streamId = self.stream;
+                request.listIndex = receiving.request.index;
+                request.dwFlags = 2;
+                request.nPositionLow = receiving.offset as u32;
+                request.nPositionHigh = (receiving.offset >> 32) as u32;
+                request.cbRequested = count;
+                if let Some(id) = receiving.lock {
+                    request.haveClipDataId = 1;
+                    request.clipDataId = id;
+                }
+                self.range_requested = Some((self.stream, count, Instant::now()));
+                unsafe {
+                    if !(*self.clip)
+                        .ServerFileContentsRequest
+                        .is_some_and(|send| send(self.clip, &request) == 0)
+                    {
+                        self.range_requested = None;
+                        if let Some(receiving) = self.receiving.take() {
+                            receiving.request.finish(false);
+                        }
+                    }
+                }
+            }
+        }
+        if self.source_cleanup.elapsed() > Duration::from_secs(1) {
+            self.source_cleanup = Instant::now();
+            let expired: Vec<_> = self
+                .sources
+                .iter_mut()
+                .filter_map(|(generation, source)| {
+                    if self.selected_source.as_ref() == Some(generation)
+                        || source.incoming.has_readers()
+                    {
+                        source.touched = Instant::now();
+                        None
+                    } else if source.touched.elapsed() > Duration::from_secs(120) {
+                        Some(generation.clone())
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            for generation in expired {
+                if let Some(source) = self.sources.remove(&generation) {
+                    unsafe {
+                        self.unlock_id(source.lock);
+                    }
+                }
+            }
+        }
+    }
     fn fail_files(&mut self, error: &str) {
         eprintln!("File clipboard: {error}");
         self.incoming = None;
@@ -735,8 +941,14 @@ impl Channel {
         self.ready_drop.take()
     }
     unsafe fn unlock_remote(&mut self) {
+        let id = self.remote_lock.take();
         unsafe {
-            if let Some(id) = self.remote_lock.take() {
+            self.unlock_id(id);
+        }
+    }
+    unsafe fn unlock_id(&mut self, id: Option<u32>) {
+        unsafe {
+            if let Some(id) = id {
                 let mut r: HostClipUnlock = zero();
                 r.common.msgType = 11;
                 r.common.dataLen = 4;

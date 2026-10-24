@@ -9,7 +9,7 @@ use std::{
         fd::AsRawFd,
         unix::{
             fs::{FileExt, MetadataExt, PermissionsExt},
-            net::{UnixListener, UnixStream},
+            net::{UnixDatagram, UnixListener, UnixStream},
         },
     },
     path::{Component, Path, PathBuf},
@@ -62,7 +62,125 @@ impl Drop for SocketPath {
         let _ = fs::remove_file(&self.0);
     }
 }
+pub struct ReadRequest {
+    pub generation: String,
+    pub index: u32,
+    pub file: fs::File,
+    marker: PathBuf,
+}
+impl ReadRequest {
+    fn parse(root: &Path, bytes: &[u8], file: fs::File) -> Result<Self, String> {
+        let value = J::parse(bytes)?;
+        let generation = value["generation"].str();
+        let id = value["id"].str();
+        if !generation
+            .strip_prefix("clipboard-")
+            .is_some_and(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit()))
+            || id.len() != 32
+            || !id.bytes().all(|c| c.is_ascii_hexdigit())
+        {
+            return Err("Invalid clipboard reader identity".into());
+        }
+        let marker = root.join(generation).join(format!(".reader-{id}"));
+        if !marker.is_file() {
+            return Err("Clipboard reader already closed".into());
+        }
+        Ok(Self {
+            generation: generation.into(),
+            index: value["index"]
+                .str()
+                .parse()
+                .map_err(|_| "Invalid clipboard file index")?,
+            file,
+            marker,
+        })
+    }
+    pub fn active(&self) -> bool {
+        self.marker.is_file()
+    }
+    pub fn finish(&self, ok: bool) {
+        if self.active() {
+            let _ = fs::write(
+                self.marker
+                    .with_extension(if ok { "done" } else { "failed" }),
+                b"1",
+            );
+        }
+    }
+}
+struct Streaming {
+    home: PathBuf,
+    requests: UnixDatagram,
+    handles: Mutex<BTreeMap<u64, Arc<Reader>>>,
+    next: std::sync::atomic::AtomicU64,
+}
+struct Reader {
+    stage: super::transfer_stage::Stage,
+    marker: PathBuf,
+    request: Vec<u8>,
+    socket: UnixDatagram,
+    requested: Mutex<bool>,
+    size: u64,
+}
+impl Reader {
+    fn read(
+        &self,
+        bytes: &mut [u8],
+        offset: u64,
+        stopping: &AtomicBool,
+        interrupted: impl Fn() -> bool,
+    ) -> Result<usize, i32> {
+        if offset >= self.size || bytes.is_empty() {
+            return Ok(0);
+        }
+        {
+            let mut requested = self.requested.lock().map_err(|_| 5)?;
+            if !*requested {
+                super::transfer_stage::send_file(&self.socket, &self.request, &self.stage.file)
+                    .map_err(|_| 5)?;
+                *requested = true;
+            }
+        }
+        let count = (self.size - offset).min(bytes.len() as u64) as usize;
+        let started = Instant::now();
+        loop {
+            if stopping.load(Ordering::Acquire) || self.marker.with_extension("failed").exists() {
+                return Err(5);
+            }
+            if interrupted() {
+                return Err(4);
+            }
+            if self
+                .stage
+                .file
+                .metadata()
+                .is_ok_and(|m| m.len() >= offset + count as u64)
+            {
+                self.stage
+                    .file
+                    .read_exact_at(&mut bytes[..count], offset)
+                    .map_err(|_| 5)?;
+                return Ok(count);
+            }
+            if self.marker.with_extension("done").exists()
+                || started.elapsed() > Duration::from_secs(120)
+            {
+                return Err(5);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+impl Drop for Reader {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.marker);
+        let _ = fs::remove_file(self.marker.with_extension("done"));
+        let _ = fs::remove_file(self.marker.with_extension("failed"));
+    }
+}
 pub struct View {
+    requests: UnixDatagram,
+    root: PathBuf,
     control: UnixStream,
     unit: String,
     path: PathBuf,
@@ -73,6 +191,8 @@ impl View {
         if !valid_root(root) {
             return Err("Invalid clipboard view root".into());
         }
+        let requests = UnixDatagram::bind(root.join("requests.sock")).map_err(|e| e.to_string())?;
+        requests.set_nonblocking(true).map_err(|e| e.to_string())?;
         let socket = root.join("view.sock");
         let listener = UnixListener::bind(&socket).map_err(|e| e.to_string())?;
         let _socket_path = SocketPath(socket.clone());
@@ -111,6 +231,8 @@ impl View {
                     let mut ready = [0; 5];
                     if stream.read_exact(&mut ready).is_ok() && &ready == b"ready" {
                         return Ok(Self {
+                            requests,
+                            root: root.to_owned(),
                             control: stream,
                             unit,
                             path: root.join("view"),
@@ -132,6 +254,14 @@ impl View {
         let _ = fs::remove_file(&socket);
         Err("Clipboard streaming view did not become ready".into())
     }
+    pub fn request(&self) -> Result<Option<ReadRequest>, String> {
+        let Some((bytes, file)) =
+            super::transfer_stage::receive_file(&self.requests).map_err(|e| e.to_string())?
+        else {
+            return Ok(None);
+        };
+        ReadRequest::parse(&self.root, &bytes, file).map(Some)
+    }
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -143,10 +273,12 @@ impl Drop for View {
             .args(["--user", "stop", &self.unit])
             .status();
         let _ = fs::remove_file(&self.socket);
+        let _ = fs::remove_file(self.root.join("requests.sock"));
     }
 }
 #[derive(Clone)]
 struct Entry {
+    index: Option<u32>,
     directory: bool,
     size: u64,
 }
@@ -155,6 +287,7 @@ struct Tree {
     root: PathBuf,
     manifests: Mutex<BTreeMap<String, Entries>>,
     stopping: AtomicBool,
+    streaming: Option<Streaming>,
 }
 impl Tree {
     fn new(root: PathBuf) -> Self {
@@ -162,7 +295,62 @@ impl Tree {
             root,
             manifests: Mutex::new(BTreeMap::new()),
             stopping: AtomicBool::new(false),
+            streaming: None,
         }
+    }
+    fn streaming(root: PathBuf, home: PathBuf, requests: UnixDatagram) -> Self {
+        let mut tree = Self::new(root);
+        tree.streaming = Some(Streaming {
+            home,
+            requests,
+            handles: Mutex::new(BTreeMap::new()),
+            next: std::sync::atomic::AtomicU64::new(1),
+        });
+        tree
+    }
+    fn open_reader(&self, path: &str, entry: &Entry) -> Result<u64, i32> {
+        let Some(streaming) = &self.streaming else {
+            return Ok(0);
+        };
+        let index = entry.index.ok_or(5)?;
+        let (base, _, _) = self.entries(path)?;
+        let id = crate::crypto::hex(&crate::crypto::random::<16>().map_err(|_| 5)?);
+        if streaming.handles.lock().map_err(|_| 5)?.len() >= 64 {
+            return Err(24);
+        }
+        let stage =
+            super::transfer_stage::Stage::new(&streaming.home, entry.size).map_err(|_| 5)?;
+        let marker = base.join(format!(".reader-{id}"));
+        let request = J::obj([
+            (
+                "generation",
+                base.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+                    .into(),
+            ),
+            ("index", index.to_string().into()),
+            ("id", id.into()),
+        ])
+        .encode()
+        .into_bytes();
+        let reader = Arc::new(Reader {
+            stage,
+            marker,
+            request,
+            socket: streaming.requests.try_clone().map_err(|_| 5)?,
+            requested: Mutex::new(false),
+            size: entry.size,
+        });
+        fs::write(&reader.marker, b"1").map_err(|_| 5)?;
+        let handle = streaming.next.fetch_add(1, Ordering::Relaxed);
+        streaming
+            .handles
+            .lock()
+            .map_err(|_| 5)?
+            .insert(handle, reader);
+        Ok(handle)
     }
     fn entries(&self, path: &str) -> Result<(PathBuf, String, Entries), i32> {
         let mut parts = Path::new(path).components();
@@ -216,6 +404,7 @@ impl Tree {
                 entries
                     .entry(p.to_string_lossy().into_owned())
                     .or_insert(Entry {
+                        index: None,
                         directory: true,
                         size: 0,
                     });
@@ -224,6 +413,7 @@ impl Tree {
             entries.insert(
                 name,
                 Entry {
+                    index: entry["index"].str().parse::<u32>().ok(),
                     directory: entry["directory"].bool(),
                     size: entry["size"]
                         .str()
@@ -244,6 +434,7 @@ impl Tree {
     fn entry(&self, path: &str) -> Result<Entry, i32> {
         if path == "/" {
             return Ok(Entry {
+                index: None,
                 directory: true,
                 size: 0,
             });
@@ -251,6 +442,7 @@ impl Tree {
         let (_, relative, entries) = self.entries(path)?;
         if relative.is_empty() {
             return Ok(Entry {
+                index: None,
                 directory: true,
                 size: 0,
             });
@@ -369,6 +561,7 @@ unsafe extern "C" fn readdir(
                     rows.insert(
                         name,
                         Entry {
+                            index: None,
                             directory: true,
                             size: 0,
                         },
@@ -404,6 +597,7 @@ unsafe extern "C" fn readdir(
                 (
                     ".".to_string(),
                     Entry {
+                        index: None,
                         directory: true,
                         size: 0,
                     },
@@ -411,6 +605,7 @@ unsafe extern "C" fn readdir(
                 (
                     "..".to_string(),
                     Entry {
+                        index: None,
                         directory: true,
                         size: 0,
                     },
@@ -439,7 +634,17 @@ unsafe extern "C" fn open(path: *const c_char, file: *mut HostFuseFile) -> i32 {
         return -30;
     }
     match unsafe { name(path).and_then(|path| tree().entry(&path)) } {
-        Ok(entry) if !entry.directory => 0,
+        Ok(entry) if !entry.directory => {
+            let tree = unsafe { tree() };
+            let path = unsafe { name(path).unwrap() };
+            match tree.open_reader(&path, &entry) {
+                Ok(handle) => {
+                    unsafe { (*file).fh = handle };
+                    0
+                }
+                Err(error) => -error,
+            }
+        }
         Ok(_) => -21,
         Err(error) => -error,
     }
@@ -449,12 +654,30 @@ unsafe extern "C" fn read(
     out: *mut c_char,
     size: usize,
     offset: i64,
-    _: *mut HostFuseFile,
+    file: *mut HostFuseFile,
 ) -> i32 {
     if out.is_null() || size > 1024 * 1024 || offset < 0 {
         return -22;
     }
     match unsafe { name(path) }.and_then(|path| unsafe {
+        if let Some(streaming) = &tree().streaming {
+            if file.is_null() {
+                return Err(22);
+            }
+            let reader = streaming
+                .handles
+                .lock()
+                .map_err(|_| 5)?
+                .get(&(*file).fh)
+                .cloned()
+                .ok_or(5)?;
+            return reader.read(
+                std::slice::from_raw_parts_mut(out.cast(), size),
+                offset as u64,
+                &tree().stopping,
+                || fuse_interrupted() != 0,
+            );
+        }
         tree().read(
             &path,
             std::slice::from_raw_parts_mut(out.cast(), size),
@@ -465,6 +688,20 @@ unsafe extern "C" fn read(
         Ok(count) => count as i32,
         Err(error) => -error,
     }
+}
+unsafe extern "C" fn release(_: *const c_char, file: *mut HostFuseFile) -> i32 {
+    if file.is_null() {
+        return -22;
+    }
+    if let Some(streaming) = unsafe { &tree().streaming } {
+        match streaming.handles.lock() {
+            Ok(mut handles) => {
+                handles.remove(&unsafe { (*file).fh });
+            }
+            Err(_) => return -5,
+        }
+    }
+    0
 }
 pub fn cleanup(root: &Path) -> Result<(), String> {
     if !valid_root(root) {
@@ -489,7 +726,15 @@ pub fn run(root: &Path) -> Result<(), String> {
     let mount = root.join("view");
     fs::create_dir(&mount).map_err(|e| e.to_string())?;
     fs::set_permissions(&mount, fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
-    let state = Tree::new(root.to_owned());
+    let _lease = super::transfer_stage::SessionLease::new()?;
+    let home = super::transfer_stage::home()?;
+    super::transfer_stage::reclaim(&home)
+        .map_err(|e| format!("Clipboard transfer cleanup: {e}"))?;
+    let requests = UnixDatagram::unbound().map_err(|e| e.to_string())?;
+    requests
+        .connect(root.join("requests.sock"))
+        .map_err(|e| e.to_string())?;
+    let state = Tree::streaming(root.to_owned(), home, requests);
     let options = [CString::new("fnrdp-clipboard").unwrap(), CString::new("-o").unwrap(), CString::new("ro,auto_unmount,default_permissions,fsname=FNRDP-Clipboard,subtype=fnrdp-clipboard,attr_timeout=0,entry_timeout=0,negative_timeout=0").unwrap()];
     let mut argv: Vec<_> = options.iter().map(|v| v.as_ptr().cast_mut()).collect();
     let mut args: HostFuseArgs = zero();
@@ -500,6 +745,7 @@ pub fn run(root: &Path) -> Result<(), String> {
     ops.readdir = Some(readdir);
     ops.open = Some(open);
     ops.read = Some(read);
+    ops.release = Some(release);
     let fuse = unsafe {
         fuse_new_31(
             &mut args,
@@ -522,6 +768,17 @@ pub fn run(root: &Path) -> Result<(), String> {
     let handle = fuse as usize;
     let unmounted = AtomicBool::new(false);
     std::thread::scope(|scope| {
+        let labels_state = &state;
+        scope.spawn(move || {
+            match super::file_progress::SourceLabels::new(&labels_state.root.join("view")) {
+                Ok(mut labels) => {
+                    while !labels_state.stopping.load(Ordering::Acquire) {
+                        labels.poll();
+                    }
+                }
+                Err(error) => eprintln!("Clipboard progress: {error}"),
+            }
+        });
         let closing = control.try_clone().unwrap();
         let unmounted = &unmounted;
         let state = &state;
@@ -556,10 +813,12 @@ mod tests {
     #[test]
     fn copied_files_remain_writable_but_the_virtual_source_rejects_writes() {
         let file = stat(&Entry {
+            index: None,
             directory: false,
             size: 8,
         });
         let directory = stat(&Entry {
+            index: None,
             directory: true,
             size: 0,
         });
@@ -572,6 +831,7 @@ mod tests {
     #[test]
     fn largest_supported_file_metadata_does_not_overflow() {
         let metadata = stat(&Entry {
+            index: None,
             directory: false,
             size: i64::MAX as u64,
         });
@@ -695,6 +955,67 @@ mod disconnect_tests {
             tree.stopping.store(true, Ordering::Release);
             assert_eq!(worker.join().unwrap(), Err(5));
         });
+        fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod private_payload_tests {
+    use super::*;
+    #[test]
+    fn concurrent_readers_cancel_independently_and_repeated_paste_fetches_again() {
+        let root = std::env::temp_dir().join(format!(
+            "fnrdp-reader-test-{}",
+            crate::crypto::hex(&crate::crypto::random::<8>().unwrap())
+        ));
+        let home = root.join("home");
+        let base = root.join("clipboard-123");
+        fs::create_dir_all(&home).unwrap();
+        fs::create_dir(&base).unwrap();
+        fs::write(
+            base.join(".manifest"),
+            J::Array(vec![J::obj([
+                ("name", "archive.7z".into()),
+                ("size", "8".into()),
+                ("directory", false.into()),
+                ("index", "0".into()),
+            ])])
+            .encode(),
+        )
+        .unwrap();
+        let (sender, receiver) = UnixDatagram::pair().unwrap();
+        let tree = Tree::streaming(root.clone(), home.clone(), sender);
+        let path = "/clipboard-123/archive.7z";
+        let entry = tree.entry(path).unwrap();
+        let first = tree.open_reader(path, &entry).unwrap();
+        let second = tree.open_reader(path, &entry).unwrap();
+        assert_eq!(fs::read_dir(&home).unwrap().count(), 2);
+        let handles = &tree.streaming.as_ref().unwrap().handles;
+        handles.lock().unwrap().remove(&first);
+        assert_eq!(fs::read_dir(&home).unwrap().count(), 1);
+        for handle in [second, tree.open_reader(path, &entry).unwrap()] {
+            let reader = handles.lock().unwrap().get(&handle).cloned().unwrap();
+            std::thread::scope(|scope| {
+                let reading = scope.spawn(|| {
+                    let mut bytes = [0; 8];
+                    assert_eq!(reader.read(&mut bytes, 0, &tree.stopping, || false), Ok(8));
+                    assert_eq!(&bytes, b"abcdefgh");
+                });
+                let (bytes, file) = super::super::transfer_stage::receive_file(&receiver)
+                    .unwrap()
+                    .unwrap();
+                let mut request = ReadRequest::parse(&root, &bytes, file).unwrap();
+                assert_eq!(request.index, 0);
+                request.file.write_all(b"abcdefgh").unwrap();
+                request.finish(true);
+                reading.join().unwrap();
+            });
+            handles.lock().unwrap().remove(&handle);
+            drop(reader);
+        }
+        assert_eq!(fs::read_dir(&home).unwrap().count(), 0);
+        assert!(base.join(".manifest").is_file());
+        assert!(!base.join("data").exists());
         fs::remove_dir_all(root).unwrap();
     }
 }

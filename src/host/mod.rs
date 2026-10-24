@@ -13,6 +13,7 @@ mod effects;
 mod files;
 mod file_progress;
 mod file_view;
+mod transfer_stage;
 pub(crate) mod graphics;
 #[cfg(test)]
 mod graphics_tests;

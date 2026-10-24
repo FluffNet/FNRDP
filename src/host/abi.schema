@@ -440,6 +440,21 @@ FILE_DIRECTORY_INFORMATION|HostDirectoryEntry
  LastWriteTime|i64
  FileAttributes|u32
  FileName|[u8; 512]
+struct iovec|HostIovec
+ iov_base|*mut c_void
+ iov_len|usize
+struct msghdr|HostMessageHeader
+ msg_name|*mut c_void
+ msg_namelen|u32
+ msg_iov|*mut HostIovec
+ msg_iovlen|usize
+ msg_control|*mut c_void
+ msg_controllen|usize
+ msg_flags|i32
+struct cmsghdr|HostControlHeader
+ cmsg_len|usize
+ cmsg_level|i32
+ cmsg_type|i32
 struct fuse_args|HostFuseArgs
  argc|i32
  argv|*mut *mut c_char

@@ -3,7 +3,7 @@ use std::{
     collections::{BTreeSet, VecDeque},
     fs::{self, File},
     io::{Read, Seek, SeekFrom, Write},
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
 const MAX_FILES: usize = 1000;
@@ -12,10 +12,18 @@ const MAX_REQUEST: u32 = 16 * 1024 * 1024;
 pub struct Cache(PathBuf);
 impl Cache {
     pub fn new() -> Result<Self, String> {
-        let root = std::env::var("FNRDP_HOST_STATE").map_err(|_| "Missing private host state")?;
+        let root =
+            std::env::var("FNRDP_HOST_RUNTIME").map_err(|_| "Missing private host runtime")?;
+        // Retain crash recovery for caches left by builds that staged in the
+        // state directory, without placing any new payloads there.
+        if let Ok(previous) = std::env::var("FNRDP_HOST_STATE") {
+            if previous != root {
+                Self::reclaim(Path::new(&previous));
+            }
+        }
         Self::at(Path::new(&root))
     }
-    fn at(root: &Path) -> Result<Self, String> {
+    fn reclaim(root: &Path) {
         // A service killed during a transfer cannot run Drop. Only reclaim
         // well-formed cache directories whose process no longer exists.
         if let Ok(entries) = fs::read_dir(root) {
@@ -34,12 +42,18 @@ impl Cache {
                 if nonce.len() == 16
                     && nonce.bytes().all(|b| b.is_ascii_hexdigit())
                     && entry.file_type().is_ok_and(|t| t.is_dir())
+                    && entry
+                        .metadata()
+                        .is_ok_and(|m| m.uid() == super::auth::uid())
                     && !Path::new("/proc").join(pid.to_string()).exists()
                 {
                     let _ = fs::remove_dir_all(entry.path());
                 }
             }
         }
+    }
+    fn at(root: &Path) -> Result<Self, String> {
+        Self::reclaim(root);
         let path = root.join(format!(
             "clipboard-session-{}-{}",
             std::process::id(),
@@ -54,8 +68,12 @@ impl Cache {
     pub fn path(&self) -> &Path {
         &self.0
     }
+    #[cfg(test)]
     pub fn begin(&self, descriptors: &[u8]) -> Result<Incoming, String> {
         Incoming::begin_at(descriptors, &self.0)
+    }
+    pub fn begin_streaming(&self, descriptors: &[u8]) -> Result<Incoming, String> {
+        Incoming::begin_mode(descriptors, &self.0, true)
     }
 }
 impl Drop for Cache {
@@ -63,7 +81,7 @@ impl Drop for Cache {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-fn reserve_cache(root: &Path, requested: u64) -> Result<(), String> {
+pub(super) fn reserve_cache(root: &Path, requested: u64) -> Result<(), String> {
     use crate::rdp::abi::HostStatVfs;
     unsafe extern "C" {
         fn statvfs(path: *const std::ffi::c_char, out: *mut HostStatVfs) -> i32;
@@ -268,9 +286,14 @@ pub struct Incoming {
     progress: Progress,
     metadata_ready: bool,
     manifest_entries: Vec<(String, bool, u64)>,
+    metadata_only: bool,
 }
 impl Incoming {
+    #[cfg(test)]
     fn begin_at(bytes: &[u8], root: &Path) -> Result<Self, String> {
+        Self::begin_mode(bytes, root, false)
+    }
+    fn begin_mode(bytes: &[u8], root: &Path, metadata_only: bool) -> Result<Self, String> {
         if bytes.len() < 4 {
             return Err("Invalid file descriptors".into());
         }
@@ -306,7 +329,9 @@ impl Incoming {
             let flags = u32::from_le_bytes(d[..4].try_into().unwrap());
             descriptors.push((index as u32, name, directory, length, flags & 0x40 != 0));
         }
-        reserve_cache(root, size)?;
+        if !metadata_only {
+            reserve_cache(root, size)?;
+        }
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|e| e.to_string())?
@@ -327,6 +352,7 @@ impl Incoming {
                 ..Progress::default()
             },
             metadata_ready: false,
+            metadata_only,
             manifest_entries: descriptors
                 .iter()
                 .map(|(_, name, directory, size, _)| (name.clone(), *directory, *size))
@@ -341,19 +367,23 @@ impl Incoming {
                     &incoming.base.join("data").join(first),
                 ));
             }
-            if let Some(parent) = path.parent() {
-                fs::DirBuilder::new()
-                    .recursive(true)
-                    .mode(0o700)
-                    .create(parent)
-                    .map_err(|e| e.to_string())?;
+            if !metadata_only {
+                if let Some(parent) = path.parent() {
+                    fs::DirBuilder::new()
+                        .recursive(true)
+                        .mode(0o700)
+                        .create(parent)
+                        .map_err(|e| e.to_string())?;
+                }
             }
             if directory {
-                fs::DirBuilder::new()
-                    .recursive(true)
-                    .mode(0o700)
-                    .create(path)
-                    .map_err(|e| e.to_string())?;
+                if !metadata_only {
+                    fs::DirBuilder::new()
+                        .recursive(true)
+                        .mode(0o700)
+                        .create(path)
+                        .map_err(|e| e.to_string())?;
+                }
             } else {
                 incoming.progress.files += 1;
                 incoming.pending.push_back(Remote {
@@ -396,28 +426,59 @@ impl Incoming {
     pub fn progress(&self) -> &Progress {
         &self.progress
     }
+    pub fn generation(&self) -> String {
+        self.base
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned()
+    }
+    pub fn has_readers(&self) -> bool {
+        fs::read_dir(&self.base).is_ok_and(|entries| {
+            entries.flatten().any(|e| {
+                let name = e.file_name();
+                name.to_str()
+                    .and_then(|s| s.strip_prefix(".reader-"))
+                    .is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            })
+        })
+    }
+    pub fn size(&self, index: u32) -> Option<u64> {
+        self.metadata_ready
+            .then(|| self.manifest_entries.get(index as usize))
+            .flatten()
+            .filter(|(_, directory, _)| !directory)
+            .map(|(_, _, size)| *size)
+    }
     pub fn next(&mut self) -> Result<Option<(u32, u32, u64, u32)>, String> {
         if !self.metadata_ready {
             if let Some(remote) = self.pending.iter().find(|remote| !remote.confirmed_size) {
                 return Ok(Some((remote.index, 1, 0, 8)));
             }
-            reserve_cache(&self.base, self.progress.total)?;
+            if !self.metadata_only {
+                reserve_cache(&self.base, self.progress.total)?;
+            }
             // Publish immutable metadata only after every source size is verified.
             // Native copy jobs can stat an empty file without ever reading it.
             let manifest = crate::json::J::Array(
                 self.manifest_entries
                     .iter()
-                    .map(|(name, directory, size)| {
+                    .enumerate()
+                    .map(|(index, (name, directory, size))| {
                         crate::json::J::obj([
                             ("name", name.clone().into()),
                             ("directory", (*directory).into()),
                             ("size", size.to_string().into()),
+                            ("index", (index as u32).to_string().into()),
                         ])
                     })
                     .collect(),
             );
             fs::write(self.base.join(".manifest"), manifest.encode()).map_err(|e| e.to_string())?;
             self.metadata_ready = true;
+        }
+        if self.metadata_only {
+            return Ok(None);
         }
         loop {
             if self.current.is_none() {
@@ -472,7 +533,9 @@ impl Incoming {
             if size > i64::MAX as u64 || (remote.declared_size && size != remote.size) {
                 return Err("Copied file changed size or has inconsistent metadata".into());
             }
-            reserve_cache(&self.base, size)?;
+            if !self.metadata_only {
+                reserve_cache(&self.base, size)?;
+            }
             self.progress.total = self
                 .progress
                 .total
@@ -502,7 +565,7 @@ impl Incoming {
 }
 impl Drop for Incoming {
     fn drop(&mut self) {
-        if !self.complete {
+        if !self.complete || self.metadata_only {
             let _ = fs::remove_dir_all(&self.base);
         }
     }
