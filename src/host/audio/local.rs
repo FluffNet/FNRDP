@@ -212,6 +212,9 @@ pub fn run() -> Result<(), String> {
     {
         return Ok(());
     }
+    if let Err(error) = super::routes::restore(|| system.local()) {
+        eprintln!("Native audio routing recovery: {error}");
+    }
     match recover(&mut system)? {
         Outcome::Healthy => eprintln!("Physical audio stream verified; no service restart needed"),
         Outcome::PulseRestarted => {

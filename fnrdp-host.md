@@ -2,6 +2,58 @@
 
 Current development version is **2026.10-6 (draft)**. Branch: **revision/2026.10-6**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
 
+## Native playback selection after physical login - 2026-10-24
+
+The old host reproduced a native-output recovery failure on the test VM. Before
+Windows mstsc connected with Play on remote computer, loopback output 1 was the
+native selection. After PLM took over, the native sinks had been recreated with
+different names and playback fell back to output 0. The old teardown restored a
+saved sink name before releasing its raw ALSA nodes, and did not retain the
+native device identity or the application's original route. The exact reported
+hardware symptom where toggling the selected device could not move Firefox was
+not independently reproduced on the VM; ordinary VM output switching did work.
+
+Before preparing an authenticated remote desktop, the host now journals the
+native playback device, port and existing application routes in a private
+`native-playback.json` under its per-account state directory. Hardware identity
+includes the device bus/serial and PCM/profile rather than relying on a volatile
+PipeWire sink name. Remote-device playback preferences remain separate. The
+host records applications opened during physical RDP playback and releases its
+raw ALSA helper nodes before attempting native restoration.
+
+The existing bounded user audio-recovery helper restores the native selection
+and affected application streams only after PLM owns that account's physical
+seat and no RDP connection is active. It rechecks ownership before changing
+routes. A pending recovery survives reboot. If the saved device name was already
+restored but later became stale at boot, recovery checks the configured default;
+a different subsequent user selection is preserved. Healthy audio needs no
+PipeWire or browser restart. No encoding, decoding, PCM format, buffering or
+latency policy changed, and no dependencies or new permanent services were added.
+
+VM verification used native ALSA loopback outputs and simultaneous monitor
+recordings, not just the default-device label. Active-session PLM takeover,
+orderly mstsc disconnect, abrupt client exit, first RDP login after reboot, and
+physical-only login after a separate reboot passed. The physical-only startup
+had neither an active RDP session nor the previous `was-remote` runtime marker.
+Firefox video progressed and audio was measured only on the selected output;
+switching both ways and reopening the disposable browser also passed. A native
+FNRDP-to-FNRDP redirected-playback test delivered the expected tone to its
+negotiated client sink. The other test account's three audio-service PIDs were
+unchanged during the live handoff tests before the reboot checks.
+
+The full suite passed 314 unit tests and seven integration tests, strict
+all-target Clippy, the release build and CTest without compiler warnings/errors.
+Source-name recovery, different PCM devices, reused stream/process identities
+and preservation of later user choices have focused Rust tests. Screenshots and
+recordings are kept outside the repository. These VM results do not certify
+shy-pc's specific USB headset, HDMI device or driver behavior; no physical
+machines were used for this investigation.
+
+An initial Windows-to-dev-VM connection failed before audio setup with the
+dev compositor's output-configuration protocol mismatch. The audio host cases
+therefore used the second VM; the dev VM supplied the current build and native
+client. That separate display issue was not changed by this audio fix.
+
 ## Host restart and upgrade lifecycle - 2026-10-24
 
 The 2026.10-6 worker handles SIGTERM/SIGINT as deliberate administrative

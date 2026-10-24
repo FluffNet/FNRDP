@@ -468,7 +468,7 @@ pub fn physical_login() -> Result<(), String> {
         .iter()
         .any(|id| session::is_remote_created(id));
     let was_remote = std::path::Path::new(&format!("/run/fnrdp-host-{user}/was-remote")).is_file();
-    if !remote_active && !hosted_desktop && !was_remote {
+    if !remote_active && !hosted_desktop && !was_remote && !super::audio::routes::pending_for(&user) {
         return Ok(());
     }
     if !output(
@@ -687,7 +687,8 @@ pub fn run() -> Result<(), String> {
                     if result.is_ok() {
                         let pending = Handoff::new(user);
                         if !pending.sessions.is_empty()
-                            || std::path::Path::new(&format!("/run/fnrdp-host-{user}/was-remote")).is_file() {
+                            || std::path::Path::new(&format!("/run/fnrdp-host-{user}/was-remote")).is_file()
+                            || super::audio::routes::pending_for(user) {
                             if let Err(error) = session::recover_local_audio(user) {
                                 eprintln!("Physical audio recovery could not start for {user}: {error}");
                             }

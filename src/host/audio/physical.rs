@@ -441,6 +441,7 @@ impl Outputs {
 }
 impl Drop for Outputs {
     fn drop(&mut self) {
+        super::routes::remember_remote_streams(&self.names);
         if let Ok(current) = pulse(&["get-default-sink"])
             && self.names.contains(&current)
         {
@@ -449,11 +450,18 @@ impl Drop for Outputs {
                 let _ = fs::create_dir_all(parent);
             }
             let _ = fs::write(path, current);
-            let _ = pulse(&["set-default-sink", &self.previous]);
         }
         for child in &mut self.children {
             let _ = child.kill();
             let _ = child.wait();
+        }
+        // Release raw ALSA nodes before native policy tries to reopen them.
+        // Full identity-based restoration waits for authenticated local login.
+        if pulse(&["list", "short", "sinks"]).is_ok_and(|text| {
+            text.lines()
+                .any(|line| line.split('\t').nth(1) == Some(self.previous.as_str()))
+        }) {
+            let _ = pulse(&["set-default-sink", &self.previous]);
         }
     }
 }

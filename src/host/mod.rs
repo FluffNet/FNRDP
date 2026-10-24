@@ -564,6 +564,9 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 }
             }
         }
+        if let Err(error) = audio::routes::remember() {
+            eprintln!("Native audio selection could not be saved: {error}");
+        }
         if let Some(login) = &mut s.login {
             if let Err(e) = login.prepare() {
                 eprintln!("Desktop login: {e}");

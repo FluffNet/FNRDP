@@ -19,6 +19,7 @@ mod native;
 pub(super) mod local;
 pub(crate) mod physical;
 mod recovery;
+pub(crate) mod routes;
 mod silence;
 pub use recovery::recover;
 
