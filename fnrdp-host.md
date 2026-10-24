@@ -999,3 +999,81 @@ Earlier takeover and rich-text photos remain under `docs/images/host-takeover-20
 - The live Windows host monitor probe passed four layouts with the final Linux sources.
 
 Build with the system dependencies documented in README, then run `make fakeroot`. Installing the staged files does not enroll a user or expose an unauthenticated host. Use the Remote Desktop KCM to enroll and enable hosting. Windows users connect with ordinary mstsc and use clipboard Copy/Paste for files.
+
+## Clipboard transfer reliability - 2026.10-6 draft
+
+The host now treats a streamed file selection as files even when Explorer also
+advertises text or preview-image formats. It clears the previous selection while
+retrieving the new descriptors, verifies every source size before publishing any file metadata, rejects inconsistent
+metadata and invalid or empty ranges, and verifies the completed cache size.
+A format failure must not silently paste an old image or a thumbnail under a
+file's name. Ordinary pixel/image clipboard offers retain the PNG/DIB path.
+
+A same-user, read-only FUSE view lets native KIO copies start while bytes are
+arriving. Reads wait for the requested bytes; interruption, transfer failure or
+controller death returns an error instead of premature EOF. File payloads are
+requested when an application reads the offered files, not merely when Copy is
+pressed. The view starts during connection setup, reuses the packaged `fuse3`
+dependency, and is removed with its session. No Windows companion is installed.
+Native Plasma jobs report byte/file totals, processed amounts, speed, progress,
+remaining time and cancellation. A pasted generation stays pinned while its
+source is renamed or the clipboard is replaced.
+
+FNRDP's native drop extension still creates a real Wayland drag at the requested
+position. A rejected drag, helper failure or timeout can fall back once to Paste
+at that position. Before sending Paste, the host verifies that its exact original
+file offer still owns the clipboard. A newer selection cancels the fallback.
+Disconnect cancels the operation rather than replaying it later.
+
+File streaming remains on the static `cliprdr` channel over TCP. TLS sessions
+protect those bytes independently of graphics-channel UDP migration. Standard
+MS-RDPECLIP does not carry a source SHA-256 field, so this change does not claim
+an automatic peer-provided SHA-256 verification protocol. Size/range/error checks
+run in production; the following tests independently compared full source and
+destination SHA-256 values and lengths.
+
+VM-only validation on 2026-10-24:
+
+- Windows 10 MSTSC to the Fluff host: six real 7z archives, from 90 bytes to
+  209,715,435 bytes, copied in groups and matched exactly. All six received
+  archives passed Windows 7-Zip under Wine. The received 200 MiB archive also
+  opened and passed Test in the actual 7-Zip File Manager.
+- A 209,715,200-byte executable-data fixture, archive and PNG passed Windows 10
+  MSTSC to Fluff with expanded native progress. The executable fixture is a
+  Windows 7-Zip PE with deterministic padding, transferred as data only; it is
+  not the reported Zoiper download. The supplied Zoiper download endpoint
+  redirected to a different download page during this run.
+- Native FNRDP to Windows 10 and Windows 11: grouped files matched after a source
+  was renamed and the clipboard replaced during copying. Return copies through
+  native KDE file-copy jobs matched again, including both 200 MiB Windows 11
+  archives and the Windows 10 executable fixture.
+- Native FNRDP to Fluff: grouped archives/image files and reverse copies matched.
+  A 416 MiB archive group completed after a source rename and clipboard change.
+  The real Wayland drop reached Dolphin at the requested position. Deliberate
+  drag rejection and helper exit both exercised the Paste fallback; replacement
+  of the clipboard before fallback left the destination empty.
+- Windows image pixels pasted directly into native LibreOffice Draw. The saved
+  document's embedded image matched every decoded source pixel, 256 x 160.
+  Native FNRDP pixels pasted into Draw and Windows 10/11 Paint; their copied-back
+  selections returned as 160 x 96 pixels, with no file URLs.
+- Cancel during an active 600 MiB group stopped the stream and left no partial
+  destination file. Killing an isolated clipboard controller while a native read
+  was blocked released the reader and unmounted its view in 0.030 seconds.
+- A final mixed group with a true empty file, 200 MiB executable, archive and PNG
+  matched every size and full SHA-256 after all sizes were checked before offering
+  file URLs. No payload bytes were downloaded before Paste. A false zero-size
+  descriptor is rejected before native applications can treat it as an empty file.
+- The exact rev5 system-FreeRDP pinned-generation regression passed again,
+  including source rename, repeated locks and independent overlapping locks.
+- Plain MSTSC Explorer-to-session drag sent no file offer or drop coordinates
+  to the Fluff host. The same Windows 10 to Windows 11 drag transferred nothing;
+  clipboard paste of the same archive succeeded with matching size and SHA-256.
+  No host-only implementation can reconstruct a gesture/file which this client
+  did not transmit. Do not represent this as working MSTSC drag-and-drop, or
+  paste an unrelated old clipboard selection as a guessed fallback.
+
+Photos and complete test manifests are kept outside the application repository.
+The release build and strict all-target Clippy check are clean. The full Rust
+suite passed 305 unit tests and seven integration tests; environment-dependent
+live fixtures remain explicitly opt-in. Audio and graphics implementations were
+not changed by this clipboard work.

@@ -51,6 +51,9 @@ impl Cache {
             .map_err(|e| e.to_string())?;
         Ok(Self(path))
     }
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
     pub fn begin(&self, descriptors: &[u8]) -> Result<Incoming, String> {
         Incoming::begin_at(descriptors, &self.0)
     }
@@ -245,6 +248,16 @@ struct Remote {
     index: u32,
     path: PathBuf,
     size: u64,
+    declared_size: bool,
+    confirmed_size: bool,
+}
+#[derive(Default)]
+pub struct Progress {
+    pub total: u64,
+    pub received: u64,
+    pub files: u64,
+    pub finished: u64,
+    pub name: String,
 }
 pub struct Incoming {
     base: PathBuf,
@@ -252,6 +265,9 @@ pub struct Incoming {
     current: Option<(Remote, File, u64)>,
     top: Vec<String>,
     complete: bool,
+    progress: Progress,
+    metadata_ready: bool,
+    manifest_entries: Vec<(String, bool, u64)>,
 }
 impl Incoming {
     fn begin_at(bytes: &[u8], root: &Path) -> Result<Self, String> {
@@ -287,7 +303,8 @@ impl Incoming {
                     return Err("File exceeds the platform's filesystem size range".into());
                 }
             }
-            descriptors.push((index as u32, name, directory, length));
+            let flags = u32::from_le_bytes(d[..4].try_into().unwrap());
+            descriptors.push((index as u32, name, directory, length, flags & 0x40 != 0));
         }
         reserve_cache(root, size)?;
         let stamp = std::time::SystemTime::now()
@@ -305,15 +322,24 @@ impl Incoming {
             current: None,
             top: Vec::new(),
             complete: false,
+            progress: Progress {
+                total: size,
+                ..Progress::default()
+            },
+            metadata_ready: false,
+            manifest_entries: descriptors
+                .iter()
+                .map(|(_, name, directory, size, _)| (name.clone(), *directory, *size))
+                .collect(),
         };
         let mut top = BTreeSet::new();
-        for (index, name, directory, size) in descriptors {
-            let path = incoming.base.join(name.replace('\\', "/"));
+        for (index, name, directory, size, declared_size) in descriptors {
+            let path = incoming.base.join("data").join(name.replace('\\', "/"));
             let first = name.split('\\').next().unwrap();
             if top.insert(first.to_owned()) {
-                incoming
-                    .top
-                    .push(crate::launch::file_url(&incoming.base.join(first)));
+                incoming.top.push(crate::launch::file_url(
+                    &incoming.base.join("data").join(first),
+                ));
             }
             if let Some(parent) = path.parent() {
                 fs::DirBuilder::new()
@@ -329,15 +355,75 @@ impl Incoming {
                     .create(path)
                     .map_err(|e| e.to_string())?;
             } else {
-                incoming.pending.push_back(Remote { index, path, size });
+                incoming.progress.files += 1;
+                incoming.pending.push_back(Remote {
+                    index,
+                    path,
+                    size,
+                    declared_size,
+                    confirmed_size: false,
+                });
             }
         }
         Ok(incoming)
     }
-    pub fn next(&mut self) -> Result<Option<(u32, u64, u32)>, String> {
+    pub fn streaming_uris(&self, view: &Path) -> Option<Vec<u8>> {
+        if !self.metadata_ready {
+            return None;
+        }
+        let generation = self.base.file_name()?;
+        let urls: Option<Vec<_>> = self
+            .top
+            .iter()
+            .map(|url| {
+                let path = decode_uri(url).ok()?;
+                Some(crate::launch::file_url(
+                    &view.join(generation).join(path.file_name()?),
+                ))
+            })
+            .collect();
+        Some((urls?.join("\r\n") + "\r\n").into_bytes())
+    }
+    pub fn reading(&self) -> bool {
+        self.base.join(".reading").exists()
+    }
+    pub fn cancelled(&self) -> bool {
+        self.base.join(".cancelled").exists()
+    }
+    pub fn streamable(&self) -> bool {
+        self.metadata_ready
+    }
+    pub fn progress(&self) -> &Progress {
+        &self.progress
+    }
+    pub fn next(&mut self) -> Result<Option<(u32, u32, u64, u32)>, String> {
+        if !self.metadata_ready {
+            if let Some(remote) = self.pending.iter().find(|remote| !remote.confirmed_size) {
+                return Ok(Some((remote.index, 1, 0, 8)));
+            }
+            reserve_cache(&self.base, self.progress.total)?;
+            // Publish immutable metadata only after every source size is verified.
+            // Native copy jobs can stat an empty file without ever reading it.
+            let manifest = crate::json::J::Array(
+                self.manifest_entries
+                    .iter()
+                    .map(|(name, directory, size)| {
+                        crate::json::J::obj([
+                            ("name", name.clone().into()),
+                            ("directory", (*directory).into()),
+                            ("size", size.to_string().into()),
+                        ])
+                    })
+                    .collect(),
+            );
+            fs::write(self.base.join(".manifest"), manifest.encode()).map_err(|e| e.to_string())?;
+            self.metadata_ready = true;
+        }
         loop {
             if self.current.is_none() {
                 let Some(remote) = self.pending.pop_front() else {
+                    fs::write(self.base.join(".complete"), b"complete\n")
+                        .map_err(|e| e.to_string())?;
                     self.complete = true;
                     return Ok(None);
                 };
@@ -347,33 +433,71 @@ impl Incoming {
                     .mode(0o600)
                     .open(&remote.path)
                     .map_err(|e| e.to_string())?;
+                self.progress.name = remote
+                    .path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned();
                 self.current = Some((remote, file, 0));
             }
             let (remote, _, offset) = self.current.as_ref().unwrap();
             if *offset == remote.size {
-                if let Some((_, file, _)) = self.current.take() {
+                if let Some((remote, file, _)) = self.current.take() {
+                    self.progress.finished += 1;
                     file.sync_all().map_err(|e| e.to_string())?;
+                    if file.metadata().map_err(|e| e.to_string())?.len() != remote.size {
+                        return Err("Copied file size verification failed".into());
+                    }
                 }
                 continue;
             }
             return Ok(Some((
                 remote.index,
+                2,
                 *offset,
                 (remote.size - *offset).min(BLOCK as u64) as u32,
             )));
         }
     }
     pub fn append(&mut self, bytes: &[u8]) -> Result<(), String> {
+        if !self.metadata_ready {
+            let remote = self
+                .pending
+                .iter_mut()
+                .find(|remote| !remote.confirmed_size)
+                .ok_or("Unexpected file size")?;
+            let size =
+                u64::from_le_bytes(bytes.try_into().map_err(|_| "Invalid file size response")?);
+            if size > i64::MAX as u64 || (remote.declared_size && size != remote.size) {
+                return Err("Copied file changed size or has inconsistent metadata".into());
+            }
+            reserve_cache(&self.base, size)?;
+            self.progress.total = self
+                .progress
+                .total
+                .saturating_sub(remote.size)
+                .saturating_add(size);
+            remote.size = size;
+            remote.confirmed_size = true;
+            self.manifest_entries[remote.index as usize].2 = size;
+            return Ok(());
+        }
         let (remote, file, offset) = self.current.as_mut().ok_or("Unexpected file data")?;
         if bytes.is_empty() || bytes.len() as u64 > remote.size - *offset {
             return Err("Invalid file contents length".into());
         }
         file.write_all(bytes).map_err(|e| e.to_string())?;
         *offset += bytes.len() as u64;
+        self.progress.received += bytes.len() as u64;
         Ok(())
     }
     pub fn uris(&self) -> Vec<u8> {
-        (self.top.join("\r\n") + "\r\n").into_bytes()
+        if self.complete {
+            (self.top.join("\r\n") + "\r\n").into_bytes()
+        } else {
+            Vec::new()
+        }
     }
 }
 impl Drop for Incoming {
@@ -431,6 +555,154 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
+    fn arbitrary_files_are_published_only_when_complete_with_matching_size_and_sha256() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let source = cache.0.join("zopier.exe");
+        let bytes: Vec<u8> = (0..BLOCK + 119_980).map(|n| (n % 251) as u8).collect();
+        fs::write(&source, &bytes).unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing
+            .prepare(crate::launch::file_url(&source).as_bytes())
+            .unwrap();
+        let mut incoming = cache.begin(&outgoing.descriptors()).unwrap();
+        assert!(incoming.uris().is_empty());
+        while let Some((index, flags, offset, count)) = incoming.next().unwrap() {
+            assert!(incoming.uris().is_empty());
+            incoming
+                .append(&outgoing.request(index, flags, offset, count).unwrap())
+                .unwrap();
+        }
+        let destination = incoming.base.join("data/zopier.exe");
+        assert_eq!(
+            fs::metadata(&destination).unwrap().len(),
+            bytes.len() as u64
+        );
+        assert_eq!(
+            crate::crypto::sha256_reader(File::open(&source).unwrap()).unwrap(),
+            crate::crypto::sha256_reader(File::open(&destination).unwrap()).unwrap()
+        );
+        assert!(!incoming.uris().is_empty());
+    }
+    #[test]
+    fn partial_files_and_inconsistent_size_responses_are_never_published() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let source = cache.0.join("large.7z");
+        File::create(&source)
+            .unwrap()
+            .set_len(200 * 1024 * 1024)
+            .unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing
+            .prepare(crate::launch::file_url(&source).as_bytes())
+            .unwrap();
+        let descriptors = outgoing.descriptors();
+        let mut incoming = cache.begin(&descriptors).unwrap();
+        assert_eq!(incoming.next().unwrap(), Some((0, 1, 0, 8)));
+        assert!(incoming.append(&119_980u64.to_le_bytes()).is_err());
+        assert!(incoming.uris().is_empty());
+        let failed = incoming.base.clone();
+        drop(incoming);
+        assert!(!failed.exists());
+        let mut incoming = cache.begin(&descriptors).unwrap();
+        incoming.next().unwrap();
+        incoming
+            .append(&(200 * 1024 * 1024u64).to_le_bytes())
+            .unwrap();
+        incoming.next().unwrap();
+        incoming.append(&vec![0; 119_980]).unwrap();
+        assert!(incoming.append(&[]).is_err());
+        assert!(incoming.uris().is_empty());
+        let partial = incoming.base.clone();
+        drop(incoming);
+        assert!(!partial.exists());
+    }
+    #[test]
+    fn missing_descriptor_size_is_obtained_from_the_source_including_empty_files() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        for bytes in [b"arbitrary bytes".as_slice(), b"".as_slice()] {
+            let source = cache.0.join("opaque.data");
+            fs::write(&source, bytes).unwrap();
+            let mut outgoing = Outgoing::default();
+            outgoing
+                .prepare(crate::launch::file_url(&source).as_bytes())
+                .unwrap();
+            let mut descriptors = outgoing.descriptors();
+            descriptors[4..8].copy_from_slice(&4u32.to_le_bytes());
+            descriptors[68..76].fill(0);
+            let mut incoming = cache.begin(&descriptors).unwrap();
+            while let Some((index, flags, offset, count)) = incoming.next().unwrap() {
+                incoming
+                    .append(&outgoing.request(index, flags, offset, count).unwrap())
+                    .unwrap();
+            }
+            assert_eq!(
+                fs::read(incoming.base.join("data/opaque.data")).unwrap(),
+                bytes
+            );
+        }
+    }
+    #[test]
+    fn false_empty_descriptor_cannot_publish_an_empty_native_file() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let source = cache.0.join("not-empty.exe");
+        fs::write(&source, b"real executable contents").unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing
+            .prepare(crate::launch::file_url(&source).as_bytes())
+            .unwrap();
+        let mut descriptors = outgoing.descriptors();
+        descriptors[68..76].fill(0);
+        let mut incoming = cache.begin(&descriptors).unwrap();
+        assert!(incoming.streaming_uris(Path::new("/view")).is_none());
+        assert!(!incoming.base.join(".manifest").exists());
+        assert_eq!(incoming.next().unwrap(), Some((0, 1, 0, 8)));
+        assert!(
+            incoming
+                .append(&outgoing.request(0, 1, 0, 8).unwrap())
+                .is_err()
+        );
+        assert!(incoming.streaming_uris(Path::new("/view")).is_none());
+        assert!(incoming.uris().is_empty());
+        assert!(!incoming.base.join("data/not-empty.exe").exists());
+    }
+    #[test]
+    fn verifies_every_group_size_before_publishing_or_requesting_contents() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let full = cache.0.join("first.bin");
+        let empty = cache.0.join("empty.bin");
+        fs::write(&full, b"contents").unwrap();
+        fs::write(&empty, b"").unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing
+            .prepare(
+                format!(
+                    "{}\r\n{}",
+                    crate::launch::file_url(&full),
+                    crate::launch::file_url(&empty)
+                )
+                .as_bytes(),
+            )
+            .unwrap();
+        let mut incoming = cache.begin(&outgoing.descriptors()).unwrap();
+        for index in 0..2 {
+            assert!(incoming.streaming_uris(Path::new("/view")).is_none());
+            assert_eq!(incoming.next().unwrap(), Some((index, 1, 0, 8)));
+            incoming
+                .append(&outgoing.request(index, 1, 0, 8).unwrap())
+                .unwrap();
+        }
+        assert_eq!(incoming.next().unwrap(), Some((0, 2, 0, 8)));
+        assert!(incoming.streaming_uris(Path::new("/view")).is_some());
+        incoming.append(b"contents").unwrap();
+        assert_eq!(incoming.next().unwrap(), None);
+        assert_eq!(
+            fs::metadata(incoming.base.join("data/empty.bin"))
+                .unwrap()
+                .len(),
+            0
+        );
+    }
+    #[test]
     fn huge_files_stream_and_pinned_handles_survive_rename() {
         let cache = Cache::at(&std::env::temp_dir()).unwrap();
         let source = cache.0.join("huge.bin");
@@ -453,12 +725,14 @@ mod tests {
             b"boundary"
         );
         let mut incoming = cache.begin(&pinned.descriptors()).unwrap();
-        assert_eq!(incoming.next().unwrap(), Some((0, 0, BLOCK as u32)));
+        assert_eq!(incoming.next().unwrap(), Some((0, 1, 0, 8)));
+        incoming.append(&size.to_le_bytes()).unwrap();
+        assert_eq!(incoming.next().unwrap(), Some((0, 2, 0, BLOCK as u32)));
         let (_, file, offset) = incoming.current.as_mut().unwrap();
         *offset = (1u64 << 32) + 7;
         file.seek(SeekFrom::Start(*offset)).unwrap();
         incoming.append(b"last").unwrap();
-        assert_eq!(incoming.next().unwrap().unwrap().1, (1u64 << 32) + 11);
+        assert_eq!(incoming.next().unwrap().unwrap().2, (1u64 << 32) + 11);
         let partial = incoming.base.clone();
         drop(incoming);
         assert!(!partial.exists());

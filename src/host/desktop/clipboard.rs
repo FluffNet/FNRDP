@@ -379,6 +379,15 @@ impl Clipboard {
             Some(content)
         }
     }
+    /// Confirm the exact offered generation before a delayed paste fallback.
+    pub fn owns(&mut self, mime: &str, bytes: &[u8]) -> bool {
+        if unsafe { wl_display_roundtrip(self.display) } < 0 {
+            return false;
+        }
+        self.source.as_ref().is_some_and(|(_, source)| {
+            !source.cancelled && source.content.get(mime).is_some_and(|value| value == bytes)
+        })
+    }
     pub fn set(&mut self, content: Content) {
         unsafe {
             if content.is_empty() {

@@ -743,3 +743,205 @@ fn live_monitor_layouts_and_pixels() {
         }
     }
 }
+
+#[test]
+#[ignore = "explicit VM-only UI fixture; holds a temporary output until its private stop file is created"]
+fn live_file_ui_output_fixture() {
+    let control = std::path::PathBuf::from(
+        std::env::var("FNRDP_FILE_UI_CONTROL").expect("Private control folder required"),
+    );
+    assert!(control.is_dir());
+    let mut desktop = Desktop::connect().unwrap();
+    desktop
+        .stream(0, 0, 1600, 1000, Some("FNRDP-file-tests"))
+        .unwrap();
+    let _ = Command::new("kscreen-doctor")
+        .arg("output.Virtual-FNRDP-file-tests.enable")
+        .status();
+    std::fs::write(control.join("ready"), b"Temporary UI output ready\n").unwrap();
+    let started = Instant::now();
+    while !control.join("stop").exists() && started.elapsed() < Duration::from_secs(3600) {
+        if let Ok(bytes) = std::fs::read(control.join("input.json")) {
+            let command = J::parse(&bytes).unwrap();
+            let _ = std::fs::remove_file(control.join("input.json"));
+            match command["kind"].str() {
+                "click" => {
+                    desktop.mouse(0x9000, command["x"].int() as u16, command["y"].int() as u16);
+                    desktop.mouse(0x1000, command["x"].int() as u16, command["y"].int() as u16);
+                }
+                "key" => {
+                    let key = command["key"].int() as u32;
+                    desktop.key(key, true);
+                    desktop.key(key, false);
+                }
+                _ => panic!("Unknown fixture input"),
+            }
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+#[test]
+#[ignore = "explicit same-user Wayland clipboard fixture; private command directory required"]
+fn live_file_clipboard_fixture() {
+    let control = std::path::PathBuf::from(
+        std::env::var("FNRDP_FILE_CLIPBOARD_CONTROL").expect("Private control folder required"),
+    );
+    assert!(control.is_dir());
+    let mut clipboard = desktop::clipboard::Clipboard::new().unwrap();
+    let started = Instant::now();
+    let mut sequence = -1;
+    std::fs::write(control.join("ready"), b"ready").unwrap();
+    while !control.join("stop").exists() && started.elapsed() < Duration::from_secs(3600) {
+        if let Some(content) = clipboard.poll() {
+            let mut rows = Vec::new();
+            for (mime, bytes) in content {
+                let name = format!("data-{}.bin", rows.len());
+                std::fs::write(control.join(&name), &bytes).unwrap();
+                rows.push(J::obj([
+                    ("mime", mime.into()),
+                    ("path", name.into()),
+                    ("size", (bytes.len() as i64).into()),
+                    (
+                        "sha256",
+                        crate::crypto::hex(&crate::crypto::sha256(&bytes)).into(),
+                    ),
+                ]));
+            }
+            std::fs::write(control.join("clipboard.json"), J::Array(rows).encode()).unwrap();
+        }
+        if let Ok(bytes) = std::fs::read(control.join("command.json")) {
+            if let Ok(command) = J::parse(&bytes) {
+                let next = command["seq"].int();
+                if next != sequence {
+                    sequence = next;
+                    let content = command["set"]
+                        .map()
+                        .into_iter()
+                        .map(|(mime, path)| (mime, std::fs::read(path.str()).unwrap()))
+                        .collect();
+                    clipboard.set(content);
+                    std::fs::write(control.join("done"), sequence.to_string()).unwrap();
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+#[ignore = "explicit VM result check for Windows pixel clipboard pasted and saved in native Draw"]
+fn live_file_image_roundtrip() {
+    let root = std::path::PathBuf::from(std::env::var("FNRDP_IMAGE_QA_ROOT").unwrap());
+    let source = std::fs::read(root.join("source/windows-pixels.png")).unwrap();
+    let copied = std::fs::read(root.join("received/draw-pixels.png")).unwrap();
+    let source_image = crate::rdp::Image::decode(&source, 1);
+    let copied_image = crate::rdp::Image::decode(&copied, 1);
+    assert_eq!((source_image.width, source_image.height), (256, 160));
+    assert_eq!((copied_image.width, copied_image.height), (256, 160));
+    assert_eq!(source_image.pixels, copied_image.pixels);
+    let hash = crate::crypto::hex(&crate::crypto::sha256(&source_image.pixels));
+    let result = J::obj([
+        ("width", 256.into()),
+        ("height", 160.into()),
+        ("sourcePixelSha256", hash.clone().into()),
+        ("pastedPixelSha256", hash.into()),
+        ("equal", true.into()),
+    ]);
+    println!("{}", result.encode());
+    std::fs::write(root.join("pixels-results.json"), result.encode()).unwrap();
+}
+
+#[test]
+#[ignore = "explicit VM child for abrupt clipboard-controller death testing"]
+fn live_file_view_crash_controller() {
+    let control = std::path::PathBuf::from(std::env::var("FNRDP_FILE_CRASH_CONTROL").unwrap());
+    let source = control.join("source.bin");
+    std::fs::write(&source, b"12345678").unwrap();
+    let cache = files::Cache::new().unwrap();
+    let mut outgoing = files::Outgoing::default();
+    outgoing
+        .prepare(crate::launch::file_url(&source).as_bytes())
+        .unwrap();
+    let mut incoming = cache.begin(&outgoing.descriptors()).unwrap();
+    incoming.next().unwrap();
+    incoming.append(&8u64.to_le_bytes()).unwrap();
+    incoming.next().unwrap();
+    let view = file_view::View::start(cache.path()).unwrap();
+    let uris = incoming.streaming_uris(view.path()).unwrap();
+    std::fs::write(control.join("ready"), uris).unwrap();
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+#[test]
+#[ignore = "requires same-user systemd/FUSE; kills only its own clipboard-controller child"]
+fn live_file_view_crash_releases_native_copy_and_mount() {
+    let control = std::path::PathBuf::from(std::env::var("FNRDP_FILE_CRASH_CONTROL").unwrap());
+    assert!(control.is_dir());
+    let _ = std::fs::remove_file(control.join("ready"));
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--ignored",
+            "--exact",
+            "host::tests::live_file_view_crash_controller",
+            "--nocapture",
+        ])
+        .spawn()
+        .unwrap();
+    let started = Instant::now();
+    while !control.join("ready").exists() {
+        if started.elapsed() > Duration::from_secs(10) {
+            let _ = child.kill();
+            panic!("Clipboard view did not start");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let url = std::fs::read_to_string(control.join("ready")).unwrap();
+    let path = url.trim().strip_prefix("file://").unwrap();
+    let mut reader = Command::new("cat")
+        .arg(path)
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(reader.try_wait().unwrap().is_none());
+    let stopped = Instant::now();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    while reader.try_wait().unwrap().is_none() {
+        if stopped.elapsed() > Duration::from_secs(5) {
+            let _ = reader.kill();
+            panic!("Native clipboard reader remained stuck after controller death");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let mount = std::path::Path::new(path).ancestors().nth(2).unwrap();
+    let check = Command::new("findmnt")
+        .args(["--mountpoint"])
+        .arg(mount)
+        .output()
+        .unwrap();
+    assert!(
+        !check.status.success(),
+        "Dead clipboard controller left its view mounted"
+    );
+    let cache = files::Cache::new().unwrap();
+    drop(cache);
+    println!(
+        "Abrupt clipboard controller death released its native reader and mount in {:.3} seconds",
+        stopped.elapsed().as_secs_f64()
+    );
+}
+
+#[test]
+#[ignore = "explicit same-user Wayland clipboard ownership check"]
+fn live_file_drop_fallback_never_pastes_a_replaced_selection() {
+    let mut first=desktop::clipboard::Clipboard::new().unwrap();
+    let files=b"file:///tmp/fnrdp-pinned-drop.7z\r\n";
+    first.set(std::collections::BTreeMap::from([("text/uri-list".into(),files.to_vec())]));
+    assert!(first.owns("text/uri-list",files));
+    let mut replacement=desktop::clipboard::Clipboard::new().unwrap();
+    replacement.set(std::collections::BTreeMap::from([("text/plain;charset=utf-8".into(),b"a different selection".to_vec())]));
+    assert!(!first.owns("text/uri-list",files));
+}

@@ -11,6 +11,8 @@ mod devices;
 mod display;
 mod effects;
 mod files;
+mod file_progress;
+mod file_view;
 pub(crate) mod graphics;
 #[cfg(test)]
 mod graphics_tests;
@@ -1618,13 +1620,19 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                             match native_drop::Relay::start(point, &uris, state.width, state.height)
                             {
                                 Ok(relay) => state.native_drop = Some(relay),
-                                Err(e) => eprintln!("Native file drop: {e}"),
+                                Err(e) => {
+                                    eprintln!("Native file drop: {e}");
+                                    if let Some(desktop) = &state.desktop {
+                                        state.native_drop = native_drop::Relay::paste(point,&uris,state.width,state.height,desktop).ok();
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                if let (Some(relay), Some(desktop)) = (&mut state.native_drop, &state.desktop) {
-                    if !relay.poll(desktop) {
+                if let (Some(relay), Some(desktop)) = (&mut state.native_drop, &mut state.desktop) {
+                    let files_current = relay.pending_paste().is_none_or(|uris| state.clipboard.as_mut().is_some_and(|clipboard| clipboard.owns_files(uris)));
+                    if !relay.poll(desktop,files_current) {
                         state.native_drop = None;
                     }
                 }
@@ -1760,6 +1768,16 @@ pub fn run() -> Result<(), String> {
     }
     if args.first().is_some_and(|a| a == "--udp-router") {
         return crate::transport::broker::run().map_err(|e| e.to_string());
+    }
+    if args.first().is_some_and(|a| a == "--mount-clipboard") {
+        return file_view::run(std::path::Path::new(
+            args.get(1).ok_or("Missing clipboard root")?,
+        ));
+    }
+    if args.first().is_some_and(|a| a == "--unmount-clipboard") {
+        return file_view::cleanup(std::path::Path::new(
+            args.get(1).ok_or("Missing clipboard root")?,
+        ));
     }
     if args.first().is_some_and(|a| a == "--mount-drives") {
         return devices::mount::run(args.get(1).ok_or("Missing device socket")?);
