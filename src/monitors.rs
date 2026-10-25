@@ -247,6 +247,14 @@ pub fn display_plan(v: &J) -> Result<J, String> {
     let mut screens = v["screens"].arr().to_vec();
     screens.sort_by_key(|m| !m["primary"].bool());
     if !all || v["primaryOnly"].bool() {
+        // Single-monitor fullscreen follows the session window, rather than
+        // the desktop's primary output. A removed output falls back safely.
+        let preferred = v["preferredScreen"].str();
+        if !preferred.is_empty()
+            && let Some(index) = screens.iter().position(|s| s["name"].str() == preferred)
+        {
+            screens.swap(0, index);
+        }
         screens.truncate(1);
     }
     let mut plan = match layout(&J::Array(screens.clone())) {
@@ -455,6 +463,99 @@ mod tests {
             ("primary", primary.into()),
             ("orientation", 90.into()),
         ])
+    }
+    fn named_fullscreen_screens() -> J {
+        let mut primary = scaled(screen(1920, 0, 2048, 1152, true), 1.25).map();
+        primary.insert("name".into(), "DP-1".into());
+        primary.insert("refreshRate".into(), 169.83.into());
+        let mut secondary = screen(0, 0, 1920, 1080, false).map();
+        secondary.insert("name".into(), "HDMI-A-1".into());
+        secondary.insert("refreshRate".into(), 74.97.into());
+        J::Array(vec![J::Object(primary), J::Object(secondary)])
+    }
+    #[test]
+    fn single_fullscreen_follows_window_output_without_changing_multi_monitor_policy() {
+        let mut input = J::obj([
+            ("screens", named_fullscreen_screens()),
+            ("all", false.into()),
+            ("preferredScreen", "HDMI-A-1".into()),
+        ])
+        .map();
+        let selected = display_plan(&J::Object(input.clone())).unwrap();
+        assert_eq!(selected["monitors"].arr().len(), 1);
+        let monitor = &selected["monitors"].arr()[0];
+        assert_eq!(monitor["name"].str(), "HDMI-A-1");
+        assert_eq!(monitor["width"].int(), 1920);
+        assert_eq!(monitor["height"].int(), 1080);
+        assert_eq!(monitor["desktopScaleFactor"].int(), 100);
+        assert_eq!(monitor["refreshRate"].num(), 74.97);
+        assert!(monitor["primary"].bool());
+        assert_eq!(monitor["x"].int(), 0);
+
+        input.insert("all".into(), true.into());
+        let multi = display_plan(&J::Object(input.clone())).unwrap();
+        assert_eq!(multi["monitors"].arr().len(), 2);
+        assert_eq!(multi["monitors"].arr()[0]["name"].str(), "DP-1");
+        assert_eq!(multi["monitors"].arr()[0]["width"].int(), 2560);
+        assert_eq!(multi["monitors"].arr()[0]["desktopScaleFactor"].int(), 125);
+        input.insert("primaryOnly".into(), true.into());
+        assert_eq!(
+            display_plan(&J::Object(input.clone())).unwrap()["monitors"].arr()[0]["name"].str(),
+            "HDMI-A-1"
+        );
+
+        input.insert("all".into(), false.into());
+        input.insert(
+            "remote".into(),
+            J::obj([
+                ("connected", true.into()),
+                ("displayControl", false.into()),
+                ("width", 1280.into()),
+                ("height", 800.into()),
+            ]),
+        );
+        let fixed = display_plan(&J::Object(input.clone())).unwrap();
+        assert!(fixed["wholeDesktop"].bool());
+        assert_eq!(fixed["monitors"].arr()[0]["name"].str(), "HDMI-A-1");
+        assert!(!fixed.has("warning"));
+
+        input.insert("preferredScreen".into(), "unplugged-output".into());
+        assert_eq!(
+            display_plan(&J::Object(input.clone())).unwrap()["monitors"].arr()[0]["name"].str(),
+            "DP-1"
+        );
+        input.insert("preferredScreen".into(), "HDMI-A-1".into());
+        input.insert(
+            "screens".into(),
+            J::Array(vec![named_fullscreen_screens().arr()[0].clone()]),
+        );
+        assert_eq!(
+            display_plan(&J::Object(input)).unwrap()["monitors"].arr()[0]["name"].str(),
+            "DP-1"
+        );
+    }
+    #[test]
+    fn initial_single_fullscreen_uses_launcher_output_but_windowed_does_not_request_monitors() {
+        let mut input = J::obj([
+            ("screens", named_fullscreen_screens()),
+            ("initial", true.into()),
+            ("preferredScreen", "HDMI-A-1".into()),
+            (
+                "options",
+                J::obj([("screenMode", "2".into()), ("useMultimon", "0".into())]),
+            ),
+        ])
+        .map();
+        assert_eq!(
+            display_plan(&J::Object(input.clone())).unwrap()["monitors"].arr()[0]["name"].str(),
+            "HDMI-A-1"
+        );
+        input.insert("options".into(), J::obj([("screenMode", "1".into())]));
+        assert!(
+            display_plan(&J::Object(input)).unwrap()["monitors"]
+                .arr()
+                .is_empty()
+        );
     }
     #[test]
     fn fixed_shared_desktop_fits_whole_frame_on_primary() {

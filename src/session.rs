@@ -193,13 +193,13 @@ impl Network {
         true
     }
     fn sample(&self, now: Instant, tcp: &J, ping: Option<i32>) -> J {
-        let (latency, bandwidth, rdp) = if let Some((_, latency, bandwidth)) = self
+        let report = self
             .report
-            .filter(|(t, _, _)| now.duration_since(*t) < Duration::from_secs(30))
-        {
+            .filter(|(t, _, _)| now.duration_since(*t) < Duration::from_secs(30));
+        let (latency, bandwidth, rdp) = if let Some(latency) = ping.filter(|ms| *ms >= 0) {
+            (latency, report.map_or(-1, |(_, _, bandwidth)| bandwidth), false)
+        } else if let Some((_, latency, bandwidth)) = report {
             (latency, bandwidth, true)
-        } else if let Some(latency) = ping.filter(|ms| *ms >= 0) {
-            (latency, -1, false)
         } else {
             let latency = tcp
                 .arr()
@@ -579,13 +579,7 @@ impl Session {
                 format!("{}\t{}\tRD Gateway", original.host, original.port)
             };
             let parts: Vec<_> = resolved.split('\t').collect();
-            status(
-                "connecting",
-                format!(
-                    "Connecting to {computer} · {}…",
-                    parts.get(2).unwrap_or(&"")
-                ),
-            );
+            status("connecting", format!("Connecting to {computer}…"));
             let mut options = self.options.map();
             options.insert("originalComputer".into(), computer.into());
             options.insert(
@@ -782,7 +776,9 @@ impl Session {
                                 // A cold host may still be creating and locking
                                 // its desktop. Do not tear down that first logon
                                 // before its image and reconnect grant can arrive.
-                                && now().duration_since(started) >= Duration::from_secs(15)
+                                // Allow the old transport's bounded handoff
+                                // and this desktop's first picture separately.
+                                && now().duration_since(started) >= Duration::from_secs(30)
                             {
                                 if reconnect_enabled && image_retries < 2 && !self.stopped() {
                                     image_retries += 1;
@@ -795,7 +791,7 @@ impl Session {
                                     (cb.cleanup)(owner);
                                     continue 'connection;
                                 }
-                                failure = "The server connected but did not send a desktop image. Check whether the remote desktop is locked or its screen sharing has stopped.".into();
+                                failure = "The remote computer accepted the connection, but its desktop did not become available. Please try connecting again.".into();
                                 break;
                             }
                         }
@@ -863,6 +859,7 @@ mod tests {
     fn deliberate_server_endings_never_trigger_automatic_reconnect() {
         for (code, authentication, expected) in [
             (0, false, false),
+            (0x10001, false, false),
             (0x10005, false, false),
             (0x1000c, false, false),
             (0x2000d, false, true),
@@ -1612,6 +1609,9 @@ mod tests {
                 0,
                 10,
             ),
+            // A slow dual-monitor host can still be preparing its first
+            // picture after fifteen seconds. Do not replace that login.
+            (1, true, false, false, false, false, 1, "disconnected", 0, 20),
             (2, true, false, false, false, false, 2, "disconnected", 0, 0),
             (3, true, false, false, false, false, 3, "disconnected", 0, 0),
             (0, true, false, false, false, false, 3, "error", 0, 0),
@@ -1668,7 +1668,7 @@ mod tests {
                         .last()
                         .unwrap()
                         .1
-                        .contains("did not send a desktop image")
+                        .contains("desktop did not become available")
                 );
             }
             assert!(s.password.lock().unwrap().is_none());
@@ -1737,7 +1737,7 @@ mod tests {
         );
     }
     #[test]
-    fn legacy_ping_avoids_delayed_tcp_acks_without_replacing_rdp_measurements() {
+    fn independent_ping_excludes_graphics_dispatch_with_rdp_and_legacy_fallbacks() {
         let now = Instant::now();
         let tcp = J::Array(vec![J::obj([
             ("established", true.into()),
@@ -1748,10 +1748,14 @@ mod tests {
         assert_eq!(network.sample(now, &tcp, None)["latencyMs"].int(), 136);
         assert_eq!(network.sample(now, &tcp, Some(1))["latencyMs"].int(), 1);
         network.report = Some((now, 25, 20000));
-        let native = network.sample(now, &tcp, Some(1));
+        let native = network.sample(now, &tcp, None);
         assert_eq!(native["latencyMs"].int(), 25);
         assert_eq!(native["bandwidthKbps"].int(), 20000);
         assert!(native["measuredByRdp"].bool());
+        let direct = network.sample(now, &tcp, Some(1));
+        assert_eq!(direct["latencyMs"].int(), 1);
+        assert_eq!(direct["bandwidthKbps"].int(), 20000);
+        assert!(!direct["measuredByRdp"].bool());
         assert_eq!(network.sample(now + Duration::from_secs(31), &tcp, Some(1))["latencyMs"].int(), 1);
         let stale = J::Array(vec![J::obj([
             ("established", true.into()), ("rttUs", 135494.into()), ("ackAgeMs", 30001.into()),

@@ -1,7 +1,7 @@
 pkgname = fnrdp
 pkgbase = fnrdp
 xdata = pkgtype=pkg
-pkgver = 2026.10-5
+pkgver = 2026.10-6
 pkgdesc = Native remote desktop client and experimental host for Fluff Linux
 url = https://github.com/FluffNet/FNRDP
 builddate = 1791949137
@@ -23,6 +23,7 @@ depend = kirigami
 depend = qqc2-desktop-style
 depend = breeze-icons
 optdepend = kwallet: system password wallet
+optdepend = wpa_supplicant: focused-session Wi-Fi background scan coordination
 depend = kwayland
 depend = wayland
 depend = libkscreen

@@ -33,6 +33,13 @@ falls back to the existing master-password vault. No entire session-bus access
 is needed. libkscreen's backend service may require a specific talk-name grant;
 audit it in the chosen runtime rather than granting the complete bus.
 
+Focused-session Wi-Fi discovery is optional. A Flatpak client would need only
+`--system-talk-name=com.flufflinux.FNRDP.Network` and the native on-demand
+`fnrdp-network.service` installed on the host. It must not run wpa_cli, elevate
+the client, grant the entire system bus or require the FNRDP RDP host to be
+enabled. Without that service or permission, connections continue normally.
+The native package's scan-policy tests do not certify a Flatpak build.
+
 Use Qt's native, portal-backed file/folder dialogs for `.rdp` files and shared
 folders. Folder URLs go through `QUrl::toLocalFile`, including encoded spaces,
 Unicode and document-portal paths. Rust accepts granted local paths and never

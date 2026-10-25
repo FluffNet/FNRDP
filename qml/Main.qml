@@ -77,17 +77,18 @@ Kirigami.ApplicationWindow {
     property bool closeRequested: false
     property bool credentialsStarted: false
     property bool launchConnectionPending: false
+    property bool launcherFocusPending: false
     property var launcherBeforeSession: null
     readonly property bool busy: rdp.state === "connecting"
     readonly property bool connectionProgressVisible: (busy || (passwords.busy && !connectedView))
         && !masterDialog.visible && !credentials.opened && !certificateDialog.opened && !compactError.opened
     readonly property Component connectionProgressDimmer: progress.Overlay.modal
     readonly property bool outsideSessionDialogVisible: infoDialog.opened
-        || (quickSettings.opened && !folderDialog.visible) || credentials.opened
+        || (quickSettings.opened && !folderDialog.visible && quickWindow.childPopupCount === 0) || credentials.opened
         || compactError.opened || disconnectDialog.opened
     function dismissOutsideSessionDialog() {
         if (infoDialog.opened) infoDialog.close()
-        else if (quickSettings.opened && !folderDialog.visible) quickSettings.close()
+        else if (quickSettings.opened && !folderDialog.visible && quickWindow.childPopupCount === 0) quickSettings.close()
         else if (credentials.opened) credentials.reject()
         else if (compactError.opened) compactError.close()
         else if (disconnectDialog.opened) disconnectDialog.reject()
@@ -99,7 +100,7 @@ Kirigami.ApplicationWindow {
         onTriggered: { const status = qtBridge.io({op: "graphics-status"}); root.graphicsStatus = status.value || {}; }
     }
     Connections { target: rdp; function onStateChanged() { if (rdp.state !== "connected") root.graphicsStatus = {}; } }
-    readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited && rdp.networkQuality.level >= 2 ? 2 : rdp.networkQuality.level
+    readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited ? 1 : rdp.networkQuality.level
     readonly property string authenticationMethod: {
         switch (rdp.sessionCapabilities.securityProtocol) {
         case 0: return qsTr("Legacy RDP security")
@@ -189,6 +190,7 @@ Kirigami.ApplicationWindow {
             fitLauncher()
             restoringLayout = false
             saveLayout()
+            restoreRemoteFocus()
         })
     }
     function applyWindowLimits() {
@@ -217,6 +219,14 @@ Kirigami.ApplicationWindow {
                 && !credentials.opened && !certificateDialog.opened
                 && !disconnectDialog.opened && !aboutDialog.opened && !masterDialog.opened)
             primarySession.item.remoteSurface.forceActiveFocus();
+        else if (!connectedView && launcherFocusPending && !busy && !passwords.busy
+                && !credentials.visible && !certificateDialog.opened && !compactError.visible
+                && !disconnectDialog.visible && !aboutDialog.visible && !masterDialog.visible) {
+            if (optionsExpanded) tabs.currentIndex = 0
+            const computerBox = optionsExpanded ? computer : compactComputer
+            computerBox.contentItem.forceActiveFocus()
+            launcherFocusPending = false
+        }
     }
     onActiveChanged: if (active && connectedView) Qt.callLater(function() {
         // Activation may arrive between a toolbar button's press and release.
@@ -228,10 +238,16 @@ Kirigami.ApplicationWindow {
         saveLayout()
         restoringLayout = true
         optionsExpanded = !optionsExpanded
+        if (optionsExpanded) tabs.currentIndex = 0
         applyWindowLimits()
         width = optionsExpanded ? expandedWidth : compactWidth
         height = optionsExpanded ? expandedHeight : compactHeight
-        Qt.callLater(function() { restoringLayout = false; saveLayout(); if (!optionsExpanded) compactComputer.forceActiveFocus() })
+        Qt.callLater(function() {
+            restoringLayout = false
+            saveLayout()
+            const computerBox = optionsExpanded ? computer : compactComputer
+            computerBox.contentItem.forceActiveFocus()
+        })
     }
     // Wayland may deliver the old fullscreen configure after showNormal().
     // Keep the content-sized launcher fitted when that late resize arrives.
@@ -242,12 +258,15 @@ Kirigami.ApplicationWindow {
         const saved = rdp.windowState
         optionsExpanded = saved.expanded === true
         applyWindowLimits()
-        tabs.currentIndex = Math.max(0, Math.min(Number(saved.tab), tabs.count - 1))
+        tabs.currentIndex = 0
         width = optionsExpanded ? expandedWidth : compactWidth
         height = optionsExpanded ? expandedHeight : compactHeight
         Qt.callLater(function() {
             restoringLayout = false
-            if (!optionsExpanded) compactComputer.forceActiveFocus()
+            // Focus the editor, not just the ComboBox outline, so the first
+            // keystroke and Enter work without clicking inside the field.
+            const computerBox = optionsExpanded ? computer : compactComputer
+            computerBox.contentItem.forceActiveFocus()
             passwords.startup()
             credentialsStarted = true
             startLaunchedConnection()
@@ -361,6 +380,8 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
+        property bool windowPopup: removableConnections
+        property var popupOwnerWindow: combo.Window.window
         readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
         FontMetrics { id: popupFontMetrics; font: combo.font }
@@ -455,7 +476,26 @@ Kirigami.ApplicationWindow {
             y: combo.height + 4
             width: combo.width
             padding: 6
-            popupType: Popup.Window
+            // A child popup overlays the interface and can cross its window edge.
+            popupType: combo.windowPopup ? Popup.Window : Popup.Item
+            property var leasedWindow: null
+            function releaseWindow() {
+                const owner = leasedWindow
+                leasedWindow = null
+                if (owner) {
+                    owner.childPopupCount = Math.max(0, owner.childPopupCount - 1)
+                    owner.recheckOutsideFocus()
+                }
+            }
+            onAboutToShow: {
+                const owner = combo.popupOwnerWindow
+                if (owner && owner.childPopupCount !== undefined) {
+                    leasedWindow = owner
+                    owner.childPopupCount += 1
+                }
+            }
+            onClosed: releaseWindow()
+            Component.onDestruction: releaseWindow()
             focus: true
             implicitHeight: Math.min(combo.count * combo.popupRowHeight,
                                      combo.removableConnections ? 4 * combo.popupRowHeight : 260,
@@ -465,6 +505,7 @@ Kirigami.ApplicationWindow {
                 id: popupContent
                 ListView {
                     id: popupList
+                    objectName: combo.objectName + "PopupList"
                     anchors.fill: parent
                     anchors.rightMargin: popupScrollBar.visible ? popupScrollBar.width + 6 : 0
                     clip: true
@@ -600,12 +641,12 @@ Kirigami.ApplicationWindow {
             function onRecentChanged() { Qt.callLater(function() { box.editText = rdp.config.computer }) }
         }
         Label {
-            x: box.contentItem.x + 4
+            x: box.contentItem.x + box.contentItem.leftPadding
             y: box.contentItem.y
-            width: box.contentItem.width - 8
+            width: box.contentItem.width - box.contentItem.leftPadding - box.contentItem.rightPadding
             height: box.contentItem.height
             visible: box.editText.length === 0
-            text: qsTr("Example: computer.fabrikam.com")
+            text: qsTr("fluff-pc, 192.168.1.10, example.com")
             color: Kirigami.Theme.disabledTextColor
             font: box.font
             verticalAlignment: Text.AlignVCenter
@@ -651,7 +692,7 @@ Kirigami.ApplicationWindow {
         implicitHeight: Math.max(40, implicitContentHeight + topPadding + bottomPadding)
         leftPadding: 8; rightPadding: 8
         topPadding: 10; bottomPadding: 10
-        leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
+        leftInset: 2; rightInset: 2; topInset: 0; bottomInset: 0
         contentItem: Label {
             text: tab.text
             font.family: tab.font.family
@@ -684,14 +725,12 @@ Kirigami.ApplicationWindow {
     component UsernameRow: RowLayout {
         id: usernameRow
         property string fieldName
-        property bool alignWithFieldText: false
         Layout.fillWidth: true
         spacing: Kirigami.Units.largeSpacing
         Label {
             objectName: fieldName + "SavedName"
             visible: rdp.usernameSaved
             text: rdp.config.domain ? rdp.config.domain + "\\" + rdp.config.username : rdp.config.username
-            leftPadding: usernameRow.alignWithFieldText ? 12 : 0
             Layout.minimumWidth: 0
             Layout.maximumWidth: Math.max(0, usernameRow.width - usernameChange.implicitWidth - usernameRow.spacing * 2)
             elide: Text.ElideMiddle
@@ -781,6 +820,7 @@ Kirigami.ApplicationWindow {
         function onStateChanged() {
             if (rdp.state === "idle" && !root.connectedView) root.launcherBeforeSession = null
             if (rdp.state === "connecting" && !root.connectedView) root.rememberLauncher()
+            if (rdp.state === "connecting") root.launcherFocusPending = false
             if (root.disconnectPending && rdp.state === "idle") { root.disconnectPending = false; Qt.quit(); return }
             if (rdp.state === "connected") { certificateDialog.close(); credentials.close(); password.text = "" }
             if (rdp.state === "connected" && !root.connectedView) {
@@ -792,6 +832,7 @@ Kirigami.ApplicationWindow {
                 Qt.callLater(root.restoreRemoteFocus)
             }
             if (rdp.state === "error" || rdp.state === "disconnected") {
+                root.launcherFocusPending = true
                 quickSettings.close()
                 infoDialog.close()
                 disconnectDialog.close()
@@ -809,6 +850,7 @@ Kirigami.ApplicationWindow {
                     password.forceActiveFocus()
                 }
                 else if (rdp.state === "error" && !root.optionsExpanded) compactError.open()
+                Qt.callLater(root.restoreRemoteFocus)
             }
         }
     }
@@ -924,7 +966,7 @@ Kirigami.ApplicationWindow {
                         Label { text: qsTr("Logon settings"); font.pixelSize: 18; font.weight: Font.DemiBold }
                         GridLayout {
                             columns: 2
-                            columnSpacing: Kirigami.Units.largeSpacing * 2
+                            columnSpacing: Kirigami.Units.largeSpacing
                             rowSpacing: Kirigami.Units.largeSpacing
                             Layout.fillWidth: true
                             Label {
@@ -941,7 +983,6 @@ Kirigami.ApplicationWindow {
                             }
                             UsernameRow {
                                 fieldName: "usernameField"
-                                alignWithFieldText: true
                             }
                             Label {
                                 text: qsTr("Domain:")
@@ -1033,6 +1074,7 @@ Kirigami.ApplicationWindow {
                 }
             }
             SettingPage {
+                objectName: "resourcesScrollView"
                 ColumnLayout {
                     width: root.width - root.pageMargin * 2
                     x: root.pageMargin
@@ -1045,12 +1087,12 @@ Kirigami.ApplicationWindow {
                             anchors.fill: parent
                             Label { text: qsTr("Remote audio playback:") }
                             AppCombo {
+                                objectName: "audioPlaybackMode"
                                 Layout.fillWidth: true
                                 model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                                 currentIndex: Number(rdp.config.audio)
                                 onActivated: rdp.setOption("audio", currentIndex)
                             }
-                            OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
                         }
                     }
                     AppGroup {
@@ -1058,22 +1100,46 @@ Kirigami.ApplicationWindow {
                         Layout.fillWidth: true
                         ColumnLayout {
                             anchors.fill: parent
-                            RowLayout {
+                            GridLayout {
+                                columns: 2
+                                columnSpacing: Kirigami.Units.largeSpacing
                                 OptionCheck { text: qsTr("Clipboard"); optionKey: "clipboard" }
                                 OptionCheck { objectName: "forwardShortcuts"; text: qsTr("Forward Keyboard Shortcuts"); optionKey: "keyboardMode"; checked: rdp.config.keyboardMode !== "0" }
-                            }
-                            RowLayout {
                                 OptionCheck { text: qsTr("Printers"); optionKey: "printers" }
                                 OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
+                                OptionCheck { objectName: "microphoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
+                                OptionCheck {
+                                    objectName: "cameraSharing"
+                                    text: qsTr("Cameras")
+                                    optionKey: "camera"
+                                    enabled: false
+                                    ToolTip.text: qsTr("Camera passthrough is not ready yet.")
+                                    ToolTip.visible: hovered
+                                }
                             }
-                            Label { text: qsTr("Shared folder:") }
                             RowLayout {
                                 Layout.fillWidth: true
-                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
-                                AppButton { icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: folderDialog.open() }
-                                AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
+                                Layout.topMargin: 6
+                                Label { text: qsTr("Shared folder:") }
+                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
+                                AppToolButton {
+                                    id: removeSharedFolder
+                                    objectName: "removeSharedFolderButton"
+                                    enabled: rdp.config.shareFolder.length > 0
+                                    Accessible.name: qsTr("Stop sharing this folder")
+                                    contentItem: Kirigami.Icon {
+                                        source: "dialog-close"
+                                        isMask: true
+                                        implicitWidth: 20; implicitHeight: 20
+                                        color: removeSharedFolder.enabled ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                                        Accessible.ignored: true
+                                    }
+                                    onClicked: rdp.setOption("shareFolder", "")
+                                    ToolTip.text: qsTr("Stop sharing this folder")
+                                    ToolTip.visible: hovered
+                                }
+                                AppButton { objectName: "browseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = root; folderDialog.open() } }
                             }
-                            Note { text: qsTr("The folder appears as Shared on the remote computer. Availability of printers, smart cards, and audio depends on the remote computer.") }
                         }
                     }
                 }
@@ -1391,6 +1457,7 @@ Kirigami.ApplicationWindow {
         id: fittedWindow
         required property var dialog
         property bool keepOpenForChildWindow: false
+        property int childPopupCount: 0
         property bool closeOnFocusLoss: true
         property bool rejectOnDismiss: false
         property bool dragStarted: false
@@ -1423,6 +1490,13 @@ Kirigami.ApplicationWindow {
         function openForDialog() {
             outsideClose.stop()
             hadFocus = false
+            const projection = sessionDisplays.fullscreen
+                ? sessionDisplays.views[sessionDisplays.barScreen] : null
+            const owner = (dialog === quickSettings || dialog === infoDialog) && projection
+                ? projection.window : root
+            transientParent = owner
+            screen = owner.screen
+            fitContent()
             show()
             requestActivate()
         }
@@ -1432,16 +1506,21 @@ Kirigami.ApplicationWindow {
         onHeightChanged: Qt.callLater(fitContent)
         onFittedWidthChanged: Qt.callLater(fitContent)
         onFittedHeightChanged: Qt.callLater(fitContent)
+        function recheckOutsideFocus() {
+            if (closeOnFocusLoss && hadFocus && dialog.opened && !active
+                    && !keepOpenForChildWindow && childPopupCount === 0 && visibility !== Window.Minimized)
+                outsideClose.restart()
+        }
         onActiveChanged: {
             if (active) { hadFocus = true; outsideClose.stop() }
-            else if (closeOnFocusLoss && hadFocus && dialog.opened && !keepOpenForChildWindow && visibility !== Window.Minimized)
-                outsideClose.restart()
+            else recheckOutsideFocus()
         }
         Timer {
             id: outsideClose
             interval: 50
             onTriggered: if (fittedWindow.closeOnFocusLoss && !fittedWindow.active && fittedWindow.dialog.opened
-                && !fittedWindow.keepOpenForChildWindow && fittedWindow.visibility !== Window.Minimized)
+                && !fittedWindow.keepOpenForChildWindow && fittedWindow.childPopupCount === 0
+                && fittedWindow.visibility !== Window.Minimized)
                 fittedWindow.dismissDialog()
         }
         onClosing: function(event) { event.accepted = false; dismissDialog() }
@@ -1518,7 +1597,7 @@ Kirigami.ApplicationWindow {
         parent: root.contentItem
         anchors.fill: parent
         z: 1000
-        visible: quickSettings.opened && !folderDialog.visible
+        visible: quickSettings.opened && !folderDialog.visible && quickWindow.childPopupCount === 0
         acceptedButtons: Qt.AllButtons
         onPressed: quickSettings.close()
     }
@@ -1540,7 +1619,9 @@ Kirigami.ApplicationWindow {
         bottomPadding: 0
         spacing: 0
         modal: false
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        // Outside clicks are handled by the session surfaces and focus timer.
+        // Changing this policy while a child popup opens disrupts its mouse grab.
+        closePolicy: Popup.CloseOnEscape
         preferredWidth: -1
         maximumWidth: Screen.desktopAvailableWidth - 32
         maximumHeight: Screen.desktopAvailableHeight - 64
@@ -1589,6 +1670,7 @@ Kirigami.ApplicationWindow {
             }
             Item {
                 id: quickPages
+                objectName: "quickSettingsPages"
                 readonly property int currentIndex: quickTabs.currentIndex
                 enabled: rdp.state === "connected"
                 Layout.fillWidth: true
@@ -1682,6 +1764,7 @@ Kirigami.ApplicationWindow {
                 }
                 SettingPage {
                     id: quickResourcesPage
+                    objectName: "quickResourcesScrollView"
                     anchors.fill: parent
                     visible: quickPages.currentIndex === 1
                     contentHeight: quickResourcesContent.implicitHeight
@@ -1705,24 +1788,84 @@ Kirigami.ApplicationWindow {
                         Note { visible: !rdp.sessionCapabilities.clipboard; text: qsTr("Clipboard sharing is unavailable on this server.") }
                         Kirigami.Separator { Layout.fillWidth: true; color: root.borderColor }
                         Note { text: qsTr("Device and audio changes apply when you restart the session.") }
-                        RowLayout {
+                        GridLayout {
+                            columns: 2
+                            columnSpacing: Kirigami.Units.largeSpacing
                             OptionCheck { objectName: "quickPrinters"; text: qsTr("Printers"); optionKey: "printers" }
                             OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
+                            OptionCheck { objectName: "quickMicrophoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
+                            OptionCheck {
+                                objectName: "quickCameraSharing"
+                                text: qsTr("Cameras")
+                                optionKey: "camera"
+                                enabled: false
+                                ToolTip.text: qsTr("Camera passthrough is not ready yet.")
+                                ToolTip.visible: hovered
+                            }
                         }
                         Label { text: qsTr("Remote audio playback:") }
-                        AppCombo {
+                        AppButton {
+                            id: quickAudioMode
+                            objectName: "quickAudioPlaybackMode"
                             Layout.fillWidth: true
-                            model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
-                            currentIndex: Number(rdp.config.audio)
-                            onActivated: rdp.setOption("audio", currentIndex)
+                            readonly property var model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
+                            readonly property int count: model.length
+                            readonly property real popupRowHeight: 40
+                            property alias popup: playbackMenu
+                            contentItem: RowLayout {
+                                spacing: 12
+                                Label { Layout.fillWidth: true; text: quickAudioMode.model[Number(rdp.config.audio)]; color: root.textColor; elide: Text.ElideRight }
+                                Kirigami.Icon { source: "arrow-down"; isMask: true; color: root.textColor; implicitWidth: 16; implicitHeight: 16 }
+                            }
+                            onClicked: if (playbackMenu.visible) playbackMenu.close(); else playbackMenu.open()
+                            Basic.Menu {
+                                id: playbackMenu
+                                objectName: "quickAudioPlaybackModePopup"
+                                y: quickAudioMode.height + 4
+                                width: quickAudioMode.width
+                                padding: 6
+                                popupType: Popup.Window
+                                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                                onAboutToShow: { quickWindow.childPopupCount += 1; currentIndex = Number(rdp.config.audio) }
+                                onClosed: { quickWindow.childPopupCount = Math.max(0, quickWindow.childPopupCount - 1); quickWindow.requestActivate() }
+                                background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
+                                component PlaybackItem: MenuItem {
+                                    required property int audioMode
+                                    text: quickAudioMode.model[audioMode]
+                                    implicitHeight: quickAudioMode.popupRowHeight
+                                    contentItem: Label { text: parent.text; color: root.textColor; verticalAlignment: Text.AlignVCenter }
+                                    background: Rectangle { radius: root.cornerRadius; color: parent.highlighted || parent.hovered ? root.hoverColor : "transparent" }
+                                    onTriggered: rdp.setOption("audio", audioMode)
+                                }
+                                PlaybackItem { audioMode: 0 }
+                                PlaybackItem { audioMode: 1 }
+                                PlaybackItem { audioMode: 2 }
+                            }
                         }
-                        OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
-                        Label { text: qsTr("Shared folder:") }
+                        Label {
+                            Layout.topMargin: 6
+                            text: qsTr("Shared folder:")
+                        }
                         RowLayout {
                             Layout.fillWidth: true
-                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
-                            AppButton { objectName: "quickBrowseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: folderDialog.open() }
-                            AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
+                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
+                            AppToolButton {
+                                id: quickRemoveSharedFolder
+                                objectName: "quickRemoveSharedFolderButton"
+                                enabled: rdp.config.shareFolder.length > 0
+                                Accessible.name: qsTr("Stop sharing this folder")
+                                contentItem: Kirigami.Icon {
+                                    source: "dialog-close"
+                                    isMask: true
+                                    implicitWidth: 20; implicitHeight: 20
+                                    color: quickRemoveSharedFolder.enabled ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                                    Accessible.ignored: true
+                                }
+                                onClicked: rdp.setOption("shareFolder", "")
+                                ToolTip.text: qsTr("Stop sharing this folder")
+                                ToolTip.visible: hovered
+                            }
+                            AppButton { objectName: "quickBrowseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = quickWindow; folderDialog.open() } }
                         }
                     }
                 }
@@ -1762,6 +1905,47 @@ Kirigami.ApplicationWindow {
             }
         }
     }
+    component AppBusyIndicator: Basic.BusyIndicator {
+        id: indicator
+        implicitWidth: 32
+        implicitHeight: 32
+        padding: 0
+        property double rotationStartedMs: 0
+        property double lastRotationMs: 0
+        contentItem: Kirigami.Icon {
+            id: loadingIcon
+            objectName: indicator.objectName + "Icon"
+            source: "process-working-symbolic"
+            smooth: true
+            visible: indicator.running
+        }
+        Timer {
+            // Limit this decoration independently of the remote desktop's
+            // refresh rate. Missed updates advance by time, without a burst.
+            interval: 17
+            repeat: true
+            running: indicator.running && indicator.visible
+                && indicator.Window.visibility !== Window.Hidden
+                && indicator.Window.visibility !== Window.Minimized
+                && Kirigami.Units.longDuration > 1
+            onRunningChanged: if (running) {
+                indicator.rotationStartedMs = Date.now()
+                indicator.lastRotationMs = indicator.rotationStartedMs
+                loadingIcon.rotation = 0
+            }
+            onTriggered: {
+                const now = Date.now()
+                if (now < indicator.lastRotationMs) {
+                    indicator.rotationStartedMs = now
+                    indicator.lastRotationMs = now
+                    return
+                }
+                if (now - indicator.lastRotationMs < 1000 / 60) return
+                indicator.lastRotationMs = now
+                loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 2000) * 0.18
+            }
+        }
+    }
     AppDialog {
         id: progress
         objectName: "connectionProgressDialog"
@@ -1796,7 +1980,8 @@ Kirigami.ApplicationWindow {
             spacing: Kirigami.Units.largeSpacing
             RowLayout {
                 spacing: Kirigami.Units.largeSpacing
-                BusyIndicator {
+                AppBusyIndicator {
+                    objectName: "connectionLoadingGear"
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 32
                     running: root.busy || passwords.busy
@@ -2019,7 +2204,7 @@ Kirigami.ApplicationWindow {
             }
             RowLayout {
                 visible: passwords.deriving
-                BusyIndicator { running: passwords.deriving }
+                AppBusyIndicator { objectName: "vaultLoadingGear"; running: passwords.deriving }
                 Label { text: qsTr("Unlocking remembered passwords…") }
             }
         }
@@ -2081,6 +2266,7 @@ Kirigami.ApplicationWindow {
     }
     AppDialog {
         id: walletError
+        objectName: "vaultErrorDialog"
         anchors.centerIn: parent
         preferredWidth: Kirigami.Units.gridUnit * 25
         title: qsTr("Password storage")
@@ -2392,7 +2578,6 @@ Kirigami.ApplicationWindow {
                 Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
             Label { visible: !rdp.networkQuality.measuredByRdp && rdp.config.gateway.length > 0; text: qsTr("Ping measured to the gateway"); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: rdp.networkQuality.bandwidthKbps > 0; text: qsTr("Available bandwidth: %1 Mbps").arg((rdp.networkQuality.bandwidthKbps / 1000).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
         }
     }
     AppDialog {
@@ -2455,5 +2640,5 @@ Kirigami.ApplicationWindow {
     }
     FileDialog { id: openDialog; title: qsTr("Open connection settings"); nameFilters: [qsTr("Remote Desktop files (*.rdp)")]; onAccepted: rdp.openProfile(selectedFile) }
     FileDialog { id: saveDialog; title: qsTr("Save connection settings"); nameFilters: [qsTr("Remote Desktop files (*.rdp)")]; fileMode: FileDialog.SaveFile; defaultSuffix: "rdp"; onAccepted: rdp.saveProfile(selectedFile) }
-    FolderDialog { id: folderDialog; title: qsTr("Choose a folder to share"); onAccepted: rdp.setSharedFolder(selectedFolder) }
+    FolderDialog { id: folderDialog; objectName: "sharedFolderDialog"; parentWindow: root; title: qsTr("Choose a folder to share"); onAccepted: rdp.setSharedFolder(selectedFolder) }
 }

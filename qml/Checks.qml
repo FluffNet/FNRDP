@@ -172,12 +172,22 @@ Item {
             checkMulti();
         else if (has("--check-display-projection"))
             checkStableProjection();
+        else if (has("--check-bar-dialog-monitors"))
+            checkBarDialogMonitors();
         else if (has("--check-scrolling"))
             checkScrolling();
         else if (has("--check-saved-login"))
             checkSavedLogin();
         else if (has("--check-connection-controls"))
             checkControls();
+        else if (has("--check-launcher-enter"))
+            checkLauncherEnter();
+        else if (has("--check-launcher-return"))
+            checkLauncherReturn();
+        else if (has("--check-loading-animation"))
+            checkLoadingAnimation();
+        else if (has("--check-playback-popup"))
+            checkPlaybackPopup();
         else if (has("--check-history"))
             checkHistory();
         else if (has("--check-preflight")) {
@@ -467,6 +477,140 @@ Item {
             });
         });
     }
+    function checkLauncherEnter() {
+        if (arg("--check-launcher-enter") === "toggle") window.toggleOptions();
+        after(300, function () {
+            until(function () { return !passwords.busy; }, function () {
+                const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
+                require(box.contentItem.activeFocus, "Fresh launcher did not focus the computer editor");
+                require(window.activeFocusItem === box.contentItem, "Keyboard input does not reach the computer editor");
+                qtBridge.key(window.activeFocusItem, Qt.Key_A, 38, true, Qt.ControlModifier);
+                qtBridge.key(window.activeFocusItem, Qt.Key_A, 38, false, Qt.ControlModifier);
+                require(box.contentItem.selectedText === box.editText, "Keyboard selection did not reach the computer text");
+                const key = arg("--check-launcher-enter") === "keypad" ? Qt.Key_Enter : Qt.Key_Return;
+                qtBridge.key(window.activeFocusItem, key, 36, true);
+                qtBridge.key(window.activeFocusItem, key, 36, false);
+                require(rdp.state === "connecting" || rdp.state === "error" || credentialRequested,
+                    "Enter did not attempt a connection");
+                done(0);
+            });
+        });
+    }
+    function checkLauncherReturn() {
+        const cases = [
+            { expanded: false, cancel: false }, { expanded: true, cancel: false },
+            { expanded: false, cancel: true }, { expanded: true, cancel: true }
+        ];
+        function run(index) {
+            if (index === cases.length) { done(0); return; }
+            const test = cases[index];
+            if (window.optionsExpanded !== test.expanded) window.toggleOptions();
+            find("settingsTabs").currentIndex = test.expanded ? 4 : 0;
+            rdp.setOption("computer", "127.0.0.1:9");
+            rdp.setOption("username", "launcher-focus-fixture");
+            rdp.setOption("reconnect", "0");
+            after(300, function () {
+                rdp.connectToHost("", false, false);
+                // Exercise restoration from the session scene, without
+                // authenticating to or displacing a real desktop session.
+                window.connectedView = true;
+                if (test.cancel) rdp.disconnectFromHost();
+                until(function () { return rdp.state === "error" || rdp.state === "disconnected"; }, function () {
+                    after(350, function () {
+                        const error = find("connectionErrorDialog");
+                        if (error.opened) {
+                            require(window.launcherFocusPending, "Launcher focus was consumed before the error dialog closed");
+                            error.close();
+                        }
+                        after(350, function () {
+                            const box = find(test.expanded ? "computerField" : "compactComputerField");
+                            require(!window.connectedView && !window.launcherFocusPending, "Launcher focus was not restored");
+                            require(box.contentItem.activeFocus && window.activeFocusItem === box.contentItem,
+                                "Returned launcher did not focus the Computer text editor");
+                            require(!test.expanded || find("settingsTabs").currentIndex === 0,
+                                "Computer editor remained on a hidden settings page");
+                            qtBridge.key(box.contentItem, Qt.Key_A, 38, true, Qt.ControlModifier);
+                            qtBridge.key(box.contentItem, Qt.Key_A, 38, false, Qt.ControlModifier);
+                            require(box.contentItem.selectedText === box.editText, "Returned editor did not receive keyboard selection");
+                            console.log("PASS launcher return", JSON.stringify(test));
+                            run(index + 1);
+                        });
+                    });
+                });
+            });
+        }
+        until(function () { return !passwords.busy; }, function () { run(0); });
+    }
+    function checkLoadingAnimation() {
+        const gear = find("connectionLoadingGear"), icon = find("connectionLoadingGearIcon");
+        const progress = find("connectionProgressDialog"), originalScreen = window.screen;
+        let samples = [], collecting = false;
+        function record() {
+            if (collecting) samples.push({ time: gear.lastRotationMs, observed: Date.now(), angle: icon.rotation });
+        }
+        icon.rotationChanged.connect(record);
+        window.connectedView = true;
+        gear.running = true;
+        progress.open();
+        after(250, function () {
+            require(gear.visible && progress.visible, "Loading gear is not visible");
+            collecting = true;
+            after(700, function () {
+                if (Qt.application.screens.length > 1) window.screen = Qt.application.screens[1];
+            });
+            after(1400, function () {
+                // A busy UI must skip obsolete frames, never replay them.
+                const start = Date.now();
+                while (Date.now() - start < 125) {}
+            });
+            after(2800, function () {
+                collecting = false;
+                require(samples.length > 20, "Loading gear did not animate");
+                let travel = 0, shortest = Infinity;
+                for (let i = 1; i < samples.length; ++i) {
+                    const elapsed = samples[i].time - samples[i - 1].time;
+                    shortest = Math.min(shortest, elapsed);
+                    require(elapsed >= 17, "Loading gear exceeded 60 updates per second: " + elapsed + "ms");
+                    const recent = samples.filter(sample => sample.observed <= samples[i].observed
+                        && sample.observed > samples[i].observed - 1000);
+                    require(recent.length <= 60, "Loading gear exceeded 60 displayed updates in one second");
+                    travel += (samples[i].angle - samples[i - 1].angle + 360) % 360;
+                }
+                const span = samples[samples.length - 1].time - samples[0].time;
+                require(Math.abs(travel - span * 0.18) < 1, "Loading gear did not keep a two-second revolution");
+                console.log("PASS loading cadence:", samples.length, "updates in", span, "ms; shortest interval", shortest, "ms");
+                window.hide();
+                after(150, function () {
+                    const paused = icon.rotation;
+                    after(200, function () {
+                        require(window.visibility === Window.Hidden, "Test window did not hide");
+                        require(icon.rotation === paused, "Hidden window's loading gear kept animating");
+                        window.showNormal();
+                        after(250, function () {
+                            require(icon.rotation > 0 && icon.rotation < 90, "Restored loading gear raced through missed frames");
+                            gear.running = false;
+                            const stopped = icon.rotation;
+                            after(150, function () {
+                                require(icon.rotation === stopped, "Stopped loading gear kept animating");
+                                gear.running = true;
+                                progress.close();
+                                after(250, function () {
+                                    require(!gear.visible, "Closed dialog retained a visible loading gear");
+                                    const hidden = icon.rotation;
+                                    after(150, function () {
+                                        require(icon.rotation === hidden, "Hidden loading gear kept animating");
+                                        icon.rotationChanged.disconnect(record);
+                                        window.screen = originalScreen;
+                                        done(0);
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
     function checkControls() {
         rdp.setOption("computer", "[2001:db8:abcd:1234:5678:9abc:def0:1234]:3390");
         const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
@@ -483,6 +627,81 @@ Item {
                 });
             });
         });
+    }
+    function checkPlaybackPopup() {
+        const dialog = find("quickSettingsDialog"), mode = find("quickAudioPlaybackMode");
+        window.connectedView = true;
+        // Exercise the real dialog and its input while remaining offline.
+        find("quickSettingsTabs").enabled = true;
+        find("quickSettingsTabs").currentIndex = 1;
+        find("quickSettingsPages").enabled = true;
+        const previous = rdp.config.audio;
+        let checks = 0;
+        function openChoices() {
+            if (has("--native-playback-input")) {
+                const point = mode.mapToGlobal(Qt.point(mode.width / 2, mode.height / 2));
+                console.log("PLAYBACK_CLICK", Math.round(point.x), Math.round(point.y));
+            } else click(mode.objectName);
+        }
+        function open() {
+            dialog.open();
+            after(350, function () {
+                const selectorPosition = mode.mapToGlobal(Qt.point(0, 0));
+                openChoices();
+                after(700, function () {
+                    require(dialog.opened && mode.popup.opened, "Playback choices closed immediately after opening: dialog="
+                        + dialog.opened + " popup=" + mode.popup.opened + " children=" + find("quickSettingsWindow").childPopupCount);
+                    require(mode.popup.contentItem.mapToItem(mode, Qt.point(0, 0)).y >= mode.height,
+                        "Playback choices opened above selector: offset=" + mode.popup.contentItem.mapToItem(mode, Qt.point(0, 0)).y
+                        + " selectorHeight=" + mode.height + " popupY=" + mode.popup.y + " popupHeight=" + mode.popup.height
+                        + " windowHeight=" + find("quickSettingsWindow").height);
+                    require(mode.popup.popupType === Popup.Window,
+                        "Playback choices must be able to extend beyond Quick Settings");
+                    require(mode.popup.contentItem.height >= mode.count * mode.popupRowHeight,
+                        "Playback choices were constrained by the Quick Settings bounds");
+                    const openedPosition = mode.mapToGlobal(Qt.point(0, 0));
+                    require(Math.abs(openedPosition.x - selectorPosition.x) < 2
+                        && Math.abs(openedPosition.y - selectorPosition.y) < 2,
+                        "Opening playback choices moved the controls");
+                    if (checks === 0 && has("--playback-screenshot"))
+                        capture(find("quickSettingsWindow"), arg("--playback-screenshot"));
+                    click(mode.objectName);
+                    require(dialog.opened && !mode.popup.visible,
+                        "Clicking the playback button again did not close its list");
+                    click(mode.objectName);
+                    require(mode.popup.visible, "Playback list did not reopen after toggle-close");
+                    const choice = mode.popup.itemAt(1);
+                    require(choice && choice.visible, "Playback choice is not visible");
+                    qtBridge.click(choice);
+                    after(250, function () {
+                        require(dialog.opened && !mode.popup.opened, "Playback selection changed the wrong popup: dialog="
+                            + dialog.opened + " list=" + mode.popup.opened + " audio=" + rdp.config.audio);
+                        require(rdp.config.audio === "1", "Playback selection did not reach the settings");
+                        openChoices();
+                        after(200, function () {
+                            const focus = mode.popup.contentItem.Window.window.activeFocusItem;
+                            qtBridge.key(focus, Qt.Key_Escape, 9, true, 0, true);
+                            qtBridge.key(focus, Qt.Key_Escape, 9, false, 0, true);
+                            after(200, function () {
+                                require(dialog.opened && !mode.popup.opened, "Escape changed the wrong popup: dialog="
+                                    + dialog.opened + " list=" + mode.popup.opened);
+                                dialog.close();
+                                checks += 1;
+                                if (checks < Qt.application.screens.length) {
+                                    window.screen = Qt.application.screens[checks];
+                                    after(200, open);
+                                } else {
+                                    rdp.setOption("audio", previous);
+                                    console.log("PASS playback list selection and Escape on", checks, "monitors");
+                                    done(0);
+                                }
+                            });
+                        });
+                    });
+                });
+            });
+        }
+        open();
     }
     function checkSavedLogin() {
         const host = rdp.config.computer, user = rdp.config.username, domain = rdp.config.domain;
@@ -524,34 +743,39 @@ Item {
         window.optionsExpanded = true;
         window.applyWindowLimits();
         find("settingsTabs").currentIndex = 2;
-        window.minimumHeight = 400;
-        window.maximumHeight = 400;
-        window.height = 400;
+        // Let the launcher's queued initial fit finish before intentionally
+        // constraining this disposable test window to exercise overflow.
         after(500, function () {
-            const scroll = find("settingsScrollView").contentItem;
-            require(scroll.interactive && scroll.contentHeight > scroll.height, "No overflowing interactive view");
-            scroll.contentY = 0;
-            qtBridge.wheel(scroll, 0, -120, false);
-            after(400, function () {
-                require(scroll.contentY > 0, "Wheel scrolling failed");
-                const first = scroll.contentY;
-                qtBridge.wheel(scroll, 0, 30, true);
+            window.restoringLayout = true;
+            window.minimumHeight = 400;
+            window.maximumHeight = 400;
+            window.height = 400;
+            after(500, function () {
+                const scroll = find("resourcesScrollView").contentItem;
+                require(scroll.interactive && scroll.contentHeight > scroll.height, "No overflowing interactive view: window=" + window.height + ", view=" + scroll.height + ", content=" + scroll.contentHeight + ", interactive=" + scroll.interactive);
+                scroll.contentY = 0;
+                qtBridge.wheel(scroll, 0, -120, false);
                 after(400, function () {
-                    require(scroll.contentY < first, "Touchpad direction failed");
-                    qtBridge.wheel(scroll, 0, 2000, true);
-                    after(500, function () {
-                        require(Math.abs(scroll.contentY) < 1, "Upper bound failed");
-                        const start = scroll.mapToItem(window.contentItem, 8, scroll.height * 0.8);
-                        qtBridge.touch(window, 0, start);
-                        after(50, function () {
-                            qtBridge.touch(window, 1, Qt.point(start.x, start.y - 20));
+                    require(scroll.contentY > 0, "Wheel scrolling failed");
+                    const first = scroll.contentY;
+                    qtBridge.wheel(scroll, 0, 30, true);
+                    after(400, function () {
+                        require(scroll.contentY < first, "Touchpad direction failed");
+                        qtBridge.wheel(scroll, 0, 2000, true);
+                        after(500, function () {
+                            require(Math.abs(scroll.contentY) < 1, "Upper bound failed");
+                            const start = scroll.mapToItem(window.contentItem, 8, scroll.height * 0.8);
+                            qtBridge.touch(window, 0, start);
                             after(50, function () {
-                                qtBridge.touch(window, 1, Qt.point(start.x, start.y - 60));
+                                qtBridge.touch(window, 1, Qt.point(start.x, start.y - 20));
                                 after(50, function () {
-                                    qtBridge.touch(window, 2, Qt.point(start.x, start.y - 60));
-                                    after(700, function () {
-                                        require(scroll.contentY > 0 && scroll.contentY <= scroll.contentHeight - scroll.height + 1, "Native touch/bounds failed");
-                                        done(0);
+                                    qtBridge.touch(window, 1, Qt.point(start.x, start.y - 60));
+                                    after(50, function () {
+                                        qtBridge.touch(window, 2, Qt.point(start.x, start.y - 60));
+                                        after(700, function () {
+                                            require(scroll.contentY > 0 && scroll.contentY <= scroll.contentHeight - scroll.height + 1, "Native touch/bounds failed");
+                                            done(0);
+                                        });
                                     });
                                 });
                             });
@@ -680,6 +904,7 @@ Item {
             const about = find("aboutButton"), position = about.mapToGlobal(about.width / 2, about.height / 2);
             const surface = find("remoteSurface"), viewport = surface.viewport;
             return { clipboard: qtBridge.clipboard, state: rdp.state,
+                vault: { busy: passwords.busy, message: passwords.message, warningVisible: find("vaultErrorDialog").opened },
                 connectionProgressVisible: window.connectionProgressVisible,
                 waitingDialog: {
                     visible: find("connectionProgressDialog").visible,
@@ -699,6 +924,8 @@ Item {
                 projections: displays.views.map(function (view) {
                     const crop = view.item.viewport;
                     return { screen: view.name, x: crop.x, y: crop.y, width: crop.width, height: crop.height,
+                        windowScreen: view.window.screen.name, windowWidth: view.window.width,
+                        windowHeight: view.window.height, windowScale: displayPlatform.pixelRatio(view.window),
                         visibility: view.window.visibility, visible: view.window.visible, active: view.window.active,
                         barVisible: view.item.barVisible, barPaintVisible: view.item.barPaintVisible,
                         waitingTintVisible: view.window === window ? find("connectionProgressDialog").visible : view.window.waitingTintVisible };
@@ -707,6 +934,7 @@ Item {
                 mouseCapture: displays.mouseCapture, graphics: window.graphicsStatus,
                 graphicsDetailsVisible: find("fnrdpGraphicsDetails").visible,
                 windowActive: window.active, remoteFocused: find("remoteSurface").activeFocus,
+                networkSessionFocused: displays.networkSessionFocused,
                 remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
                 fullscreen: window.visibility === Window.FullScreen,
                 monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
@@ -714,6 +942,7 @@ Item {
                 traffic: qtBridge.io({ op: "traffic-info" }).value,
                 trafficLabels: [find("downloadRateLabel").text, find("uploadRateLabel").text],
                 launcher: { expanded: window.optionsExpanded, tab: find("settingsTabs").currentIndex,
+                    computerFocused: find(window.optionsExpanded ? "computerField" : "compactComputerField").contentItem.activeFocus,
                     connectedView: window.connectedView, saved: window.launcherBeforeSession,
                     visibility: window.visibility, persisted: rdp.windowState,
                     minimumWidth: window.minimumWidth, maximumWidth: window.maximumWidth,
@@ -749,6 +978,8 @@ Item {
                     case "disconnect": rdp.disconnectFromHost(); break;
                     case "confirmation": rdp.setDisconnectConfirmation(command.enabled); break;
                     case "maximize": window.showMaximized(); break;
+                    case "minimize": window.showMinimized(); break;
+                    case "scroll": { const view = find(command.name).contentItem; view.contentY = Math.max(0, Math.min(Number(command.y), view.contentHeight - view.height)); break; }
                     case "tab": find("settingsTabs").currentIndex = command.index; break;
                     case "quick": find("quickSettingsDialog").open(); break;
                     case "info": find("connectionInformationDialog").open(); break;
@@ -844,6 +1075,8 @@ Item {
                         const candidate = dialog.contentItem.Window.window;
                         const nativeWindow = candidate !== window ? candidate : null;
                         result = { width: dialog.width, height: dialog.height, opened: dialog.opened, standaloneWindow: nativeWindow !== null,
+                            windowScreen: nativeWindow ? nativeWindow.screen.name : null,
+                            parentScreen: nativeWindow && nativeWindow.transientParent ? nativeWindow.transientParent.screen.name : null,
                             windowX: nativeWindow ? nativeWindow.x : null, windowY: nativeWindow ? nativeWindow.y : null,
                             windowActive: nativeWindow ? nativeWindow.active : false, focused: dialog.activeFocus,
                             windowFlags: nativeWindow ? nativeWindow.flags : null,
@@ -1006,6 +1239,42 @@ Item {
             });
         });
     }
+    function checkBarDialogMonitors() {
+        require(displays.hostMonitorCount >= 2, "Multiple outputs required");
+        rdp.setOption("useMultimon", "1");
+        window.connectedView = true;
+        displays.startFullscreen();
+        function dialogs(owner, complete) {
+            function show(name, next) {
+                const dialog = find(name);
+                dialog.open();
+                after(350, function () {
+                    const nativeWindow = dialog.contentItem.Window.window;
+                    require(nativeWindow !== window, "Settings did not open in their own window");
+                    require(nativeWindow.screen.name === owner.screen.name, "Settings opened on the wrong monitor");
+                    require(nativeWindow.transientParent === owner, "Settings retained the wrong monitor window as parent");
+                    dialog.close();
+                    after(100, next);
+                });
+            }
+            show("quickSettingsDialog", function () {
+                show("connectionInformationDialog", complete);
+            });
+        }
+        function monitor(index) {
+            if (index === displays.views.length) {
+                window.showNormal();
+                after(500, function () { dialogs(window, function () { done(0); }); });
+                return;
+            }
+            const target = displays.views[index], geometry = displayPlatform.screenGeometry(target.name);
+            const source = displays.views[displays.barScreen].item;
+            require(displays.moveBar(source, Qt.point(geometry.x + geometry.width / 2, geometry.y + 1), 0.5, 0, true), "Connection bar did not cross to the target monitor");
+            displays.finishBarMove();
+            after(200, function () { dialogs(target.window, function () { monitor(index + 1); }); });
+        }
+        after(900, function () { monitor(0); });
+    }
     function checkMulti() {
         const folder = arg("--check-multi-monitor");
         io({
@@ -1022,21 +1291,22 @@ Item {
             require(displays.fullscreen && displays.monitorCount === plan.monitors.length, "Fullscreen views differ from topology");
             for (let i = 0; i < displays.views.length; ++i) {
                 const view = displays.views[i], m = plan.monitors[i], g = displayPlatform.screenGeometry(m.name);
-                require(view.window.visibility === Window.FullScreen && view.window.width === g.width && view.window.height === g.height, "Wrong output geometry");
+                require(view.window.screen.name === m.name && view.window.visibility === Window.FullScreen && view.window.width === g.width && view.window.height === g.height, "Wrong output geometry");
                 require(plan.monitors.length === 1 ? view.item.viewport.width === 0 && view.item.viewport.height === 0
                     : view.item.viewport.x === m.x - plan.bounds.x && view.item.viewport.y === m.y - plan.bounds.y && view.item.viewport.width === m.width && view.item.viewport.height === m.height, "Wrong framebuffer crop");
-                require(view.item.barVisible === (i === 0), "Primary bar placement wrong");
+                require(view.item.barVisible === (view.window === window), "Primary bar placement wrong");
                 require(displays.remoteResolutions[i].width === m.width && displays.remoteResolutions[i].height === m.height,
                     "Quick settings used combined or logical dimensions for a monitor");
-                if (i > 0)
+                if (view.window !== window)
                     require((view.window.flags & Qt.Tool) === Qt.Tool && view.window.transientParent === window, "Ungrouped satellite");
                 capture(view.window, folder + "/" + m.name + ".png");
             }
-            const source = displays.views[0].item, target = displays.views[1], g = displayPlatform.screenGeometry(target.name), saved = rdp.connectionBarState;
+            const homeView = displays.views.find(view => view.window === window);
+            const source = homeView.item, target = displays.views.find(view => view !== homeView), g = displayPlatform.screenGeometry(target.name), saved = rdp.connectionBarState;
             require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Cross-output drag refused");
             require(source.barVisible && !source.barPaintVisible && target.item.barPaintVisible,
                 "Cross-output drag painted the old bar before release");
-            const home = displayPlatform.screenGeometry(displays.views[0].name);
+            const home = displayPlatform.screenGeometry(homeView.name);
             require(displays.moveBar(source, Qt.point(home.x + 1, home.y + home.height / 2), 0.5, 0, false), "Return drag refused");
             require(source.barPaintVisible && !target.item.barPaintVisible, "Return drag retained the other bar");
             require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Second crossing refused");
@@ -1239,6 +1509,15 @@ Item {
                             capture(dialog, out + "/resources-pending.png");
                             click("quickPrinters");
                             require(!rdp.reconnectRequired, "Reverted printer remained pending");
+                            const resources = find("quickResourcesScrollView").contentItem;
+                            resources.contentY = Math.max(0, Math.min(resources.contentHeight - resources.height,
+                                find("quickCameraSharing").mapToItem(resources.contentItem, 0, 0).y - 40));
+                            click("quickCameraSharing");
+                            require(rdp.reconnectRequired, "Camera negotiation missing");
+                            capture(dialog, out + "/camera-pending.png");
+                            click("quickCameraSharing");
+                            require(!rdp.reconnectRequired, "Reverted camera remained pending");
+                            resources.contentY = 0;
                             tabs.currentIndex = 2;
                             after(300, function () {
                                 capture(dialog, out + "/experience.png");

@@ -3,7 +3,7 @@ Description=FNRDP Remote Desktop for %i
 PartOf=fnrdp-host.service
 After=network.target systemd-user-sessions.service
 Wants=fnrdp-name.service
-Wants=fnrdp-router.service
+Requires=fnrdp-router.service
 After=fnrdp-router.service
 
 [Service]
@@ -17,6 +17,8 @@ LoadCredential=key:/etc/fnrdp-host/server.key
 LoadCredential=certificate:/etc/fnrdp-host/server.crt
 Restart=on-failure
 RestartSec=5
+# Bound graceful delivery/cleanup even if a peer stops responding.
+TimeoutStopSec=5
 UMask=0077
 # The regular-account PAM path uses the system unix_chkpwd helper.
 NoNewPrivileges=false

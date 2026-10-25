@@ -1,0 +1,66 @@
+{
+  "date": "2026-10-26",
+  "version": "2026.10-6",
+  "removedApplicationCaps": [
+    "host descriptor count (1000)",
+    "client descriptor count (10000)",
+    "client descriptor bytes (8 MiB)",
+    "host descriptor-response bytes (64 MiB)",
+    "host manifest bytes (1 MiB)",
+    "file-metadata JSON bytes (8 MiB)",
+    "client staging entries (2048)",
+    "client pinned staging handles (512)",
+    "client retained staged selections (128)",
+    "host retained incoming selections (128)",
+    "host pinned outgoing selections (8)",
+    "client locked selections (512)",
+    "host open streaming readers (64)",
+    "host pending streaming readers (64)",
+    "host clipboard event queue (16)"
+  ],
+  "retainedValidation": [
+    "safe relative paths and protocol file names",
+    "descriptor length/count consistency",
+    "checked protocol integer conversions",
+    "missing or zero size queries",
+    "transfer response length/offset checks",
+    "available filesystem capacity"
+  ],
+  "regression": {
+    "corePassed": 358,
+    "coreIgnored": 34,
+    "integrationPassed": 8,
+    "integrationIgnored": 1,
+    "hostDeclaredNonemptyFiles": 15001,
+    "descriptorBytesExceed": 8388608,
+    "sizeRequestsForDeclaredNonemptyFiles": 0,
+    "clientStagedFolders": 10001,
+    "clientStagedFiles": 600,
+    "clientStagedEntriesIncludingRoot": 10602,
+    "nativeViewManifestAbove1MiB": "passed",
+    "fileMetadataJSONAbove8MiB": "passed",
+    "malformedDescriptorLengthRejected": "passed",
+    "retainedStagedSelections": 131
+  },
+  "liveWindows11LargeSelection": "pending user test",
+  "deployment": {
+    "shy-pc": {
+      "verifiedFiles": 31,
+      "runningHostHashMatches": true
+    },
+    "dev VM": {
+      "verifiedFiles": 31,
+      "runningHostHashMatches": true
+    },
+    "test VM": {
+      "verifiedFiles": 34,
+      "runningHostHashMatches": true,
+      "retainedKwinAdapter": "bcc77b061cb03b780/main.qml",
+      "activeAccountHosts": 6
+    },
+    "Acer": "not updated in this follow-up"
+  },
+  "hostSha256": "e4762dfa8799559aa212707a7fe67e94489cb05e445c463b7ea8c44117ddf5b4",
+  "clientSha256": "4674f86d2805885978ed46efe77ca517eaf35a720746bdf5ab51c1e3f2626d30",
+  "clientsRestartedByAgent": false
+}

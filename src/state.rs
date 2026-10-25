@@ -51,6 +51,7 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("clipboard", "1"),
     ("audio", "0"),
     ("microphone", "0"),
+    ("camera", "0"),
     ("printers", "0"),
     ("smartcards", "0"),
     ("shareFolder", ""),
@@ -721,6 +722,7 @@ impl AppState {
 pub(crate) const RECONNECT_OPTIONS: &[&str] = &[
     "audio",
     "microphone",
+    "camera",
     "printers",
     "smartcards",
     "shareFolder",

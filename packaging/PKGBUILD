@@ -1,6 +1,6 @@
 pkgname=fnrdp
 pkgver=2026.10
-pkgrel=5
+pkgrel=6
 pkgdesc='Native remote desktop client and experimental host for Fluff Linux'
 arch=('x86_64' 'aarch64')
 url='https://github.com/FluffNet/FNRDP'
@@ -13,6 +13,7 @@ depends=('glibc' 'gcc-libs' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-wayland>
 depends+=('ffmpeg' 'gstreamer' 'gst-plugins-base' 'gst-plugin-pipewire' 'kcmutils' 'ki18n' 'kcoreaddons' 'kio' 'pam' 'polkit' 'libpulse' 'cups' 'ghostscript')
 depends+=('libxkbcommon' 'util-linux' 'libpipewire' 'libxcvt' 'libglvnd' 'mesa' 'libva')
 optdepends=('kwallet: system password wallet')
+optdepends+=('wpa_supplicant: focused-session Wi-Fi background scan coordination')
 makedepends=('rust>=1.85' 'cmake>=3.25' 'make' 'pkgconf' 'git')
 makedepends+=('extra-cmake-modules')
 source=('FNRDP::git+https://github.com/FluffNet/FNRDP.git')

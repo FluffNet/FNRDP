@@ -32,7 +32,9 @@ fn main() {
     );
     probe = probe.replace("int main(void)", "#include <pipewire/pipewire.h>\n#include <spa/buffer/meta.h>\n#include <spa/param/video/raw.h>\n#include <spa/param/format.h>\n#include <spa/param/buffers.h>\n#include <gst/gst.h>\n#include <gst/app/gstappsink.h>\n#include <gst/video/gstvideometa.h>\nint main(void)");
     probe = probe.replace("int main(void)", "#include <libavcodec/avcodec.h>\n#include <libxcvt/libxcvt.h>\n#include <libavutil/hwcontext.h>\n#include <libavutil/hwcontext_vaapi.h>\n#include <va/va_drmcommon.h>\n#include <libavutil/frame.h>\n#include <freerdp/transport_io.h>\n#include <freerdp/server/rdpgfx.h>\n#include <freerdp/codec/h264.h>\n#include <freerdp/session.h>\n#include <freerdp/peer.h>\n#include <freerdp/server/cliprdr.h>\n#include <freerdp/server/disp.h>\n#include <freerdp/server/rdpsnd.h>\n#include <freerdp/server/audin.h>\n#include <freerdp/server/rdpdr.h>\n#define FUSE_USE_VERSION 31\n#include <fuse3/fuse.h>\nint main(void)");
-    probe = probe.replace("int main(void)", "#include <freerdp/client/rdpsnd.h>\nint main(void)");
+    probe = probe.replace("int main(void)", "#include <libavcodec/bsf.h>\nint main(void)");
+    probe = probe.replace("int main(void)", "#include <freerdp/client/rdpsnd.h>\n#include <sys/socket.h>\n#include <sys/uio.h>\nint main(void)");
+    probe = probe.replace("int main(void)", "#include <freerdp/server/rdpecam.h>\n#include <freerdp/server/rdpecam-enumerator.h>\nint main(void)");
     for (c, _, fields) in &records {
         probe += &format!("printf(\"S %zu %zu\\n\", sizeof({c}), _Alignof({c}));\n");
         for (field, _) in fields {
@@ -43,6 +45,11 @@ fn main() {
     }
     let constants = "RDP_CLIENT_INTERFACE_VERSION FreeRDP_SelectedProtocol FreeRDP_NlaSecurity FreeRDP_ExtSecurity FreeRDP_TlsSecurity FreeRDP_Password FreeRDP_GatewayEnabled FreeRDP_GatewayPassword FreeRDP_CertificateName FreeRDP_TcpConnectTimeout FreeRDP_SoftwareGdi FreeRDP_UnicodeInput FreeRDP_CertificateCallbackPreferPEM FreeRDP_HasHorizontalWheel FreeRDP_AsyncUpdate FreeRDP_AsyncChannels FreeRDP_GatewayUseSameCredentials FreeRDP_DisableWallpaper FreeRDP_DisableFullWindowDrag FreeRDP_DisableMenuAnims FreeRDP_DisableThemes FreeRDP_AllowFontSmoothing FreeRDP_BitmapCachePersistEnabled FreeRDP_PerformanceFlags FreeRDP_UseMultimon FreeRDP_MonitorCount FreeRDP_DesktopWidth FreeRDP_DesktopHeight FreeRDP_DesktopScaleFactor FreeRDP_DeviceScaleFactor PIXEL_FORMAT_BGRX32 PIXEL_FORMAT_BGRA32 FREERDP_ERROR_AUTHENTICATION_FAILED FREERDP_ERROR_CONNECT_LOGON_FAILURE FREERDP_ERROR_CONNECT_WRONG_PASSWORD VERIFY_CERT_FLAG_FP_IS_PEM RDP_NETCHAR_RESULT_TYPE_BW_AVG_RTT RDP_NETCHAR_RESULT_TYPE_BASE_RTT_BW_AVG_RTT CB_CAN_LOCK_CLIPDATA CB_STREAM_FILECLIP_ENABLED CB_USE_LONG_FORMAT_NAMES CB_CAPS_VERSION_2 CB_CAPSTYPE_GENERAL CB_CLIP_CAPS CB_FORMAT_LIST CB_FORMAT_LIST_RESPONSE CB_FORMAT_DATA_REQUEST CB_FORMAT_DATA_RESPONSE CB_FILECONTENTS_RESPONSE CB_RESPONSE_OK CB_RESPONSE_FAIL ERROR_ACCESS_DENIED ERROR_INVALID_DATA PTR_FLAGS_MOVE PTR_FLAGS_DOWN PTR_FLAGS_BUTTON1 PTR_FLAGS_BUTTON2 PTR_FLAGS_BUTTON3 PTR_FLAGS_HWHEEL PTR_FLAGS_WHEEL PTR_FLAGS_WHEEL_NEGATIVE KBD_FLAGS_RELEASE RDP_SCANCODE_LCONTROL RDP_SCANCODE_LMENU RDP_SCANCODE_DELETE RDP_SCANCODE_LWIN RDP_SCANCODE_KEY_V WINPR_KEYCODE_TYPE_XKB WINPR_KBD_TYPE_IBM_ENHANCED PNG_FORMAT_BGRA PNG_IMAGE_VERSION";
     for name in constants.split_whitespace().chain([
+        "SPA_TYPE_Rectangle", "SPA_TYPE_Fraction", "SPA_FORMAT_VIDEO_size", "SPA_FORMAT_VIDEO_framerate",
+        "SPA_TYPE_OBJECT_ParamBuffers", "SPA_PARAM_Buffers", "SPA_PARAM_BUFFERS_buffers", "SPA_PARAM_BUFFERS_blocks", "SPA_PARAM_BUFFERS_size", "SPA_PARAM_BUFFERS_stride",
+        "PW_DIRECTION_OUTPUT", "PW_STREAM_FLAG_DRIVER", "PW_STREAM_FLAG_MAP_BUFFERS", "PW_STREAM_STATE_STREAMING",
+        "AV_CODEC_ID_H264",
+        "AVMEDIA_TYPE_VIDEO",
         "SPA_TYPE_Object",
         "SPA_TYPE_Id",
         "SPA_TYPE_Int",
@@ -105,6 +112,9 @@ fn main() {
         "WTSSessionId",
         "AV_PIX_FMT_YUV420P",
         "AV_PIX_FMT_NV12",
+        "AV_PIX_FMT_YUYV422",
+        "AV_PIX_FMT_BGR24",
+        "AV_PIX_FMT_BGR0",
         "AV_PIX_FMT_VAAPI",
         "AV_PIX_FMT_DRM_PRIME",
         "AV_HWDEVICE_TYPE_VAAPI",
@@ -116,6 +126,7 @@ fn main() {
         "VAEntrypointVLD",
         "GFX_PIXEL_FORMAT_XRGB_8888",
         "H264_CONTEXT_OPTION_RATECONTROL",
+        "H264_RATECONTROL_CQP",
         "H264_CONTEXT_OPTION_BITRATE",
         "H264_CONTEXT_OPTION_FRAMERATE",
         "H264_CONTEXT_OPTION_QP",
@@ -261,6 +272,7 @@ fn main() {
         "freerdp-server3",
         "avcodec",
         "avutil",
+        "swscale",
         "EGL",
         "GL",
         "gbm",

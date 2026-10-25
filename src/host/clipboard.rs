@@ -1,8 +1,11 @@
 //! Clipboard channel callbacks enqueue owned data. Wayland runs only on the peer thread.
 use super::desktop::clipboard::{Clipboard, Content};
 use super::*;
-use std::{collections::VecDeque, sync::Mutex};
-const LIMIT: usize = 64 * 1024 * 1024;
+use std::{
+    collections::{BTreeMap, VecDeque},
+    io::Write,
+    sync::Mutex,
+};
 enum Event {
     Acknowledged(bool),
     Formats(Vec<(u32, String)>),
@@ -16,6 +19,48 @@ enum Event {
 #[derive(Default)]
 struct Events {
     queue: VecDeque<Event>,
+}
+struct FileSource {
+    incoming: files::Incoming,
+    lock: Option<u32>,
+    touched: Instant,
+}
+struct Receiving {
+    request: file_view::ReadRequest,
+    size: u64,
+    offset: u64,
+    lock: Option<u32>,
+}
+fn requested_formats(formats: Vec<(u32, String)>) -> VecDeque<(u32, String)> {
+    let files = formats
+        .iter()
+        .any(|(_, name)| name == "FileGroupDescriptorW");
+    let png = formats.iter().any(|(_, name)| name == "PNG");
+    let mut formats: VecDeque<_> = formats
+        .into_iter()
+        .filter(|(id, name)| {
+            if files {
+                // Explorer may offer thumbnails/text alongside actual files. A
+                // failed file transfer must not silently become an image paste.
+                matches!(
+                    name.as_str(),
+                    "FileGroupDescriptorW" | crate::drop_protocol::REQUEST
+                )
+            } else {
+                *id == 13
+                    || (*id == 8 && !png)
+                    || matches!(name.as_str(), "PNG" | "HTML Format" | "Rich Text Format")
+            }
+        })
+        .collect();
+    if let Some(index) = formats
+        .iter()
+        .position(|(_, name)| name == crate::drop_protocol::REQUEST)
+    {
+        let request = formats.remove(index).unwrap();
+        formats.push_front(request);
+    }
+    formats
 }
 #[derive(Default)]
 struct RequestGate {
@@ -60,9 +105,7 @@ unsafe fn push(clip: *mut HostClip, event: Event) {
     unsafe {
         let q = &*(*clip).custom.cast::<Mutex<Events>>();
         if let Ok(mut q) = q.lock() {
-            if q.queue.len() < 16 {
-                q.queue.push_back(event);
-            }
+            q.queue.push_back(event);
         }
     }
 }
@@ -136,7 +179,6 @@ unsafe extern "C" fn response(clip: *mut HostClip, r: *const ClipResponse) -> u3
         }
         let n = (*r).common.dataLen as usize;
         let ok = (*r).common.msgFlags & CB_RESPONSE_OK as u16 != 0
-            && n <= LIMIT
             && (n == 0 || !(*r).requestedFormatData.is_null());
         let bytes = if ok && n > 0 {
             std::slice::from_raw_parts((*r).requestedFormatData, n).to_vec()
@@ -213,7 +255,16 @@ pub struct Channel {
     outgoing: files::Outgoing,
     pinned: std::collections::BTreeMap<u32, files::Outgoing>,
     cache: files::Cache,
+    view: Option<file_view::View>,
     incoming: Option<files::Incoming>,
+    incoming_current: bool,
+    sources: BTreeMap<String, FileSource>,
+    selected_source: Option<String>,
+    receive_queue: VecDeque<file_view::ReadRequest>,
+    receiving: Option<Receiving>,
+    range_requested: Option<(u32, u32, Instant)>,
+    source_cleanup: Instant,
+    progress: Option<file_progress::Job>,
     file_requested: Option<(u32, u32, Instant)>,
     stream: u32,
     remote_lock: Option<u32>,
@@ -259,6 +310,20 @@ impl Channel {
                 cliprdr_server_context_free(clip);
                 return Err("Cannot start clipboard channel".into());
             }
+            // Set up the read-only file view while the connection is still
+            // starting, before normal audio/video delivery. Copy must not wait
+            // for a user helper to start in the live presentation loop.
+            let view = if legacy {
+                None
+            } else {
+                match file_view::View::start(cache.path()) {
+                    Ok(view) => Some(view),
+                    Err(error) => {
+                        eprintln!("Clipboard streaming: {error}");
+                        None
+                    }
+                }
+            };
             Ok(Self {
                 clip,
                 _events: events,
@@ -275,7 +340,16 @@ impl Channel {
                 outgoing: Default::default(),
                 pinned: Default::default(),
                 cache,
+                view,
                 incoming: None,
+                incoming_current: false,
+                sources: BTreeMap::new(),
+                selected_source: None,
+                receive_queue: VecDeque::new(),
+                receiving: None,
+                range_requested: None,
+                source_cleanup: Instant::now(),
+                progress: None,
                 file_requested: None,
                 stream: 0,
                 remote_lock: None,
@@ -317,37 +391,26 @@ impl Channel {
                         self.ready_drop = None;
                         self.dirty = false;
                         self.attempts = 0;
-                        self.pending = formats
-                            .into_iter()
-                            .filter(|(id, name)| {
-                                matches!(*id, 13 | 8)
-                                    || matches!(
-                                        name.as_str(),
-                                        "PNG"
-                                            | "HTML Format"
-                                            | "Rich Text Format"
-                                            | "FileGroupDescriptorW"
-                                            | crate::drop_protocol::REQUEST
-                                    )
-                            })
-                            .collect();
-                        if let Some(index) = self
-                            .pending
-                            .iter()
-                            .position(|(_, name)| name == crate::drop_protocol::REQUEST)
-                        {
-                            let request = self.pending.remove(index).unwrap();
-                            self.pending.push_front(request);
-                        }
-                        // Prefer lossless PNG over DIB if both are offered.
-                        if self.pending.iter().any(|(_, name)| name == "PNG") {
-                            self.pending.retain(|(id, _)| *id != 8);
-                        }
+                        self.pending = requested_formats(formats);
+                        // Never let Paste read the previous generation while a
+                        // new file selection is still being retrieved.
+                        self.wayland.set(Content::new());
+                        self.local.clear();
                         self.remote.clear();
                         self.requests.changed();
-                        self.unlock_remote();
-                        self.incoming = None;
-                        self.file_requested = None;
+                        // A clipboard replacement must not tear down a file
+                        // source already being consumed by KIO. Its remote lock
+                        // pins the old generation until all ranges arrive.
+                        self.incoming_current = false;
+                        self.selected_source = None;
+                        if self.incoming.as_ref().is_some_and(|i| !i.reading()) {
+                            self.incoming = None;
+                        }
+                        if self.incoming.is_none() {
+                            self.unlock_remote();
+                            self.progress.take();
+                            self.file_requested = None;
+                        }
                         if self.pending.is_empty() {
                             self.wayland.set(Content::new());
                             self.local.clear();
@@ -370,6 +433,13 @@ impl Channel {
                         }
                     }
                     Event::Data(bytes, ok) => {
+                        if std::env::var_os("FNRDP_TRACE").is_some() {
+                            eprintln!(
+                                "Clipboard format response: {} bytes, success {ok}, pending {:?}",
+                                bytes.len(),
+                                self.requests.outstanding
+                            );
+                        }
                         if let Some((id, name)) = self.requests.complete() {
                             if ok {
                                 match (id, name.as_str()) {
@@ -406,8 +476,13 @@ impl Channel {
                                     (_, crate::drop_protocol::REQUEST) => {
                                         self.drop_point = crate::drop_protocol::decode(&bytes);
                                     }
-                                    (_, "FileGroupDescriptorW") => match self.cache.begin(&bytes) {
+                                    (_, "FileGroupDescriptorW") => match if self.view.is_none() {
+                                        Err("Private clipboard streaming is unavailable".into())
+                                    } else {
+                                        self.cache.begin_streaming(&bytes)
+                                    } {
                                         Ok(incoming) => {
+                                            self.incoming_current = true;
                                             self.incoming = Some(incoming);
                                         }
                                         Err(e) => {
@@ -417,7 +492,7 @@ impl Channel {
                                     },
                                     _ => {}
                                 }
-                            } else {
+                            } else if self.incoming.is_none() {
                                 self.unlock_remote();
                             }
                         }
@@ -457,25 +532,49 @@ impl Channel {
                     }
                     Event::FileData(id, bytes, ok) => {
                         if self
+                            .range_requested
+                            .is_some_and(|(stream, _, _)| stream == id)
+                        {
+                            let (_, expected, _) = self.range_requested.take().unwrap();
+                            if let Some(receiving) = &mut self.receiving {
+                                if receiving.request.active()
+                                    && ok
+                                    && !bytes.is_empty()
+                                    && bytes.len() <= expected as usize
+                                {
+                                    if receiving.request.file.write_all(&bytes).is_ok() {
+                                        receiving.offset += bytes.len() as u64;
+                                    } else {
+                                        receiving.request.finish(false);
+                                        self.receiving = None;
+                                    }
+                                } else {
+                                    receiving.request.finish(false);
+                                    self.receiving = None;
+                                }
+                            }
+                            continue;
+                        }
+                        if self
                             .file_requested
                             .is_some_and(|(stream, _, _)| stream == id)
                         {
                             let (_, expected, _) = self.file_requested.take().unwrap();
-                            if !ok
-                                || bytes.len() > expected as usize
-                                || self
-                                    .incoming
+                            let result = if !ok || bytes.len() > expected as usize {
+                                Err("The client rejected the file request or returned an invalid length".into())
+                            } else {
+                                self.incoming
                                     .as_mut()
-                                    .is_none_or(|incoming| incoming.append(&bytes).is_err())
-                            {
-                                self.incoming = None;
-                                self.unlock_remote();
-                                eprintln!("File clipboard download failed");
+                                    .ok_or_else(|| "File transfer no longer exists".to_string())
+                                    .and_then(|incoming| incoming.append(&bytes))
+                            };
+                            if let Err(error) = result {
+                                self.fail_files(&error);
                             }
                         }
                     }
                     Event::Lock(id) => {
-                        if !self.pinned.contains_key(&id) && self.pinned.len() < 8 {
+                        if !self.pinned.contains_key(&id) {
                             if let Ok(files) = self.outgoing.pin() {
                                 self.pinned.insert(id, files);
                             }
@@ -486,7 +585,13 @@ impl Channel {
                     }
                 }
             }
-            if !self.requests.waiting() {
+            if !self.requests.waiting()
+                && !(self.incoming.is_some()
+                    && self
+                        .pending
+                        .front()
+                        .is_some_and(|(_, name)| name == "FileGroupDescriptorW"))
+            {
                 if let Some(next) = self.pending.pop_front() {
                     // Lock before requesting descriptors: FreeRDP associates the
                     // descriptor snapshot with the currently selected lock ID.
@@ -506,6 +611,9 @@ impl Channel {
                     let mut r: ClipRequest = zero();
                     r.common.msgType = CB_FORMAT_DATA_REQUEST as u16;
                     r.requestedFormatId = next.0;
+                    if std::env::var_os("FNRDP_TRACE").is_some() {
+                        eprintln!("Clipboard requesting format {} ({})", next.0, next.1);
+                    }
                     self.requests.issue(next);
                     if let Some(send) = (*self.clip).ServerFormatDataRequest {
                         send(self.clip, &r);
@@ -516,52 +624,125 @@ impl Channel {
                 .file_requested
                 .is_some_and(|(_, _, at)| at.elapsed() > Duration::from_secs(60))
             {
-                self.file_requested = None;
-                self.incoming = None;
-                eprintln!("File clipboard download timed out");
-                self.unlock_remote();
+                self.fail_files("File clipboard download timed out");
             }
-            if self.file_requested.is_none() {
-                if let Some(incoming) = self.incoming.as_mut() {
-                    match incoming.next() {
-                        Ok(Some((index, offset, count))) => {
-                            self.stream = self.stream.wrapping_add(1);
-                            let mut r: FileRequest = zero();
-                            r.common.msgType = CB_FILECONTENTS_REQUEST as u16;
-                            r.streamId = self.stream;
-                            r.listIndex = index;
-                            r.dwFlags = 2;
-                            r.nPositionLow = offset as u32;
-                            r.nPositionHigh = (offset >> 32) as u32;
-                            r.cbRequested = count;
-                            if let Some(id) = self.remote_lock {
-                                r.haveClipDataId = 1;
-                                r.clipDataId = id;
+            if self
+                .incoming
+                .as_ref()
+                .is_some_and(|incoming| incoming.cancelled())
+                || self
+                    .progress
+                    .as_mut()
+                    .is_some_and(|progress| progress.cancelled())
+            {
+                self.fail_files("File transfer cancelled");
+            }
+            if let (Some(progress), Some(incoming)) = (&mut self.progress, &self.incoming) {
+                progress.update(incoming.progress());
+            }
+            'file_poll: {
+                if self.file_requested.is_none() {
+                    if let Some(incoming) = self.incoming.as_mut() {
+                        match incoming.next() {
+                            Ok(Some((index, flags, offset, count))) => {
+                                if self.incoming_current
+                                    && !self.remote.contains_key("text/uri-list")
+                                {
+                                    if let Some(uris) = self
+                                        .view
+                                        .as_ref()
+                                        .and_then(|view| incoming.streaming_uris(view.path()))
+                                    {
+                                        // The native destination consumes this view as
+                                        // network bytes arrive. Start a drop with the
+                                        // verified metadata, not a second cache-copy job.
+                                        if let Some(point) = self.drop_point.take() {
+                                            self.ready_drop = Some((point, uris.clone()));
+                                        }
+                                        self.remote.insert("text/uri-list".into(), uris);
+                                        self.wayland.set(self.remote.clone());
+                                        self.local = self.remote.clone();
+                                    }
+                                }
+                                // A normal file Copy offers metadata only. Download
+                                // bytes when a native application reads the view.
+                                if flags == 2
+                                    && self.view.is_some()
+                                    && incoming.streamable()
+                                    && !incoming.reading()
+                                    && self.drop_point.is_none()
+                                {
+                                    break 'file_poll;
+                                }
+                                // Native file managers already report the copy of
+                                // the streaming view, including its network wait.
+                                // Only eager transfers without that view need our job.
+                                if flags == 2 && self.view.is_none() && self.progress.is_none() {
+                                    self.progress = file_progress::Job::new();
+                                }
+                                self.stream = self.stream.wrapping_add(1);
+                                let mut r: FileRequest = zero();
+                                r.common.msgType = CB_FILECONTENTS_REQUEST as u16;
+                                r.streamId = self.stream;
+                                r.listIndex = index;
+                                r.dwFlags = flags;
+                                r.nPositionLow = offset as u32;
+                                r.nPositionHigh = (offset >> 32) as u32;
+                                r.cbRequested = count;
+                                if let Some(id) = self.remote_lock {
+                                    r.haveClipDataId = 1;
+                                    r.clipDataId = id;
+                                }
+                                self.file_requested = Some((self.stream, count, Instant::now()));
+                                if let Some(send) = (*self.clip).ServerFileContentsRequest {
+                                    send(self.clip, &r);
+                                }
                             }
-                            self.file_requested = Some((self.stream, count, Instant::now()));
-                            if let Some(send) = (*self.clip).ServerFileContentsRequest {
-                                send(self.clip, &r);
+                            Ok(None) => {
+                                let uris = self
+                                    .view
+                                    .as_ref()
+                                    .and_then(|view| incoming.streaming_uris(view.path()))
+                                    .unwrap_or_else(|| incoming.uris());
+                                if self.incoming_current {
+                                    if let Some(point) = self.drop_point.take() {
+                                        self.ready_drop = Some((point, uris.clone()));
+                                    }
+                                    self.remote.insert("text/uri-list".into(), uris);
+                                    self.wayland.set(self.remote.clone());
+                                    self.local = self.remote.clone();
+                                }
+                                if let Some(progress) = &mut self.progress {
+                                    progress.complete(incoming.progress());
+                                }
+                                if self.view.is_some() {
+                                    let incoming = self.incoming.take().unwrap();
+                                    let generation = incoming.generation();
+                                    if self.incoming_current {
+                                        self.selected_source = Some(generation.clone());
+                                    }
+                                    self.sources.insert(
+                                        generation,
+                                        FileSource {
+                                            incoming,
+                                            lock: self.remote_lock.take(),
+                                            touched: Instant::now(),
+                                        },
+                                    );
+                                } else {
+                                    self.incoming = None;
+                                    self.unlock_remote();
+                                }
+                                if let Some(mut progress) = self.progress.take() {
+                                    progress.finish("");
+                                }
                             }
-                        }
-                        Ok(None) => {
-                            let uris = incoming.uris();
-                            if let Some(point) = self.drop_point.take() {
-                                self.ready_drop = Some((point, uris.clone()));
-                            }
-                            self.remote.insert("text/uri-list".into(), uris);
-                            self.wayland.set(self.remote.clone());
-                            self.local = self.remote.clone();
-                            self.incoming = None;
-                            self.unlock_remote();
-                        }
-                        Err(e) => {
-                            eprintln!("File clipboard: {e}");
-                            self.incoming = None;
-                            self.unlock_remote();
+                            Err(e) => self.fail_files(&e),
                         }
                     }
                 }
             }
+            self.poll_streaming();
             if self.last_poll.elapsed() >= Duration::from_millis(250) {
                 self.last_poll = Instant::now();
                 if let Some(content) = self.wayland.poll() {
@@ -569,6 +750,7 @@ impl Channel {
                     // identical bytes. Its previous delayed source can be gone
                     // after reconnecting. Our own Wayland sources are skipped.
                     if !content.is_empty() || !self.local.is_empty() {
+                        self.selected_source = None;
                         self.local = content;
                         self.outgoing = Default::default();
                         if let Some(uris) = self.local.get("text/uri-list") {
@@ -605,12 +787,157 @@ impl Channel {
             }
         }
     }
+    fn poll_streaming(&mut self) {
+        if let Some(view) = &self.view {
+            for _ in 0..32 {
+                match view.request() {
+                    Ok(Some(request)) => {
+                        self.receive_queue.push_back(request);
+                    }
+                    Ok(None) => break,
+                    Err(error) => {
+                        eprintln!("Clipboard reader: {error}");
+                        break;
+                    }
+                }
+            }
+        }
+        // Release a closed reader's capability immediately. A late response
+        // keeps its old stream ID, so it cannot write into the next transfer.
+        if self.receiving.as_ref().is_some_and(|r| !r.request.active()) {
+            self.receiving = None;
+            self.range_requested = None;
+        }
+        if self
+            .range_requested
+            .is_some_and(|(_, _, at)| at.elapsed() > Duration::from_secs(60))
+        {
+            self.range_requested = None;
+            if let Some(receiving) = self.receiving.take() {
+                receiving.request.finish(false);
+            }
+        }
+        if self.range_requested.is_none() {
+            if self.receiving.as_ref().is_some_and(|r| r.offset == r.size) {
+                let receiving = self.receiving.take().unwrap();
+                let ok = receiving.request.file.sync_all().is_ok()
+                    && receiving
+                        .request
+                        .file
+                        .metadata()
+                        .is_ok_and(|m| m.len() == receiving.size);
+                receiving.request.finish(ok);
+            }
+            while self.receiving.is_none() {
+                let Some(request) = self.receive_queue.pop_front() else {
+                    break;
+                };
+                if !request.active() {
+                    continue;
+                }
+                let Some(source) = self.sources.get_mut(&request.generation) else {
+                    request.finish(false);
+                    continue;
+                };
+                let Some(size) = source.incoming.size(request.index) else {
+                    request.finish(false);
+                    continue;
+                };
+                source.touched = Instant::now();
+                self.receiving = Some(Receiving {
+                    request,
+                    size,
+                    offset: 0,
+                    lock: source.lock,
+                });
+            }
+            if let Some(receiving) = &self.receiving {
+                if receiving.size == 0 {
+                    receiving.request.finish(true);
+                    self.receiving = None;
+                    return;
+                }
+                self.stream = self.stream.wrapping_add(1);
+                let count = (receiving.size - receiving.offset).min(files::BLOCK as u64) as u32;
+                let mut request: FileRequest = zero();
+                request.common.msgType = CB_FILECONTENTS_REQUEST as u16;
+                request.streamId = self.stream;
+                request.listIndex = receiving.request.index;
+                request.dwFlags = 2;
+                request.nPositionLow = receiving.offset as u32;
+                request.nPositionHigh = (receiving.offset >> 32) as u32;
+                request.cbRequested = count;
+                if let Some(id) = receiving.lock {
+                    request.haveClipDataId = 1;
+                    request.clipDataId = id;
+                }
+                self.range_requested = Some((self.stream, count, Instant::now()));
+                unsafe {
+                    if !(*self.clip)
+                        .ServerFileContentsRequest
+                        .is_some_and(|send| send(self.clip, &request) == 0)
+                    {
+                        self.range_requested = None;
+                        if let Some(receiving) = self.receiving.take() {
+                            receiving.request.finish(false);
+                        }
+                    }
+                }
+            }
+        }
+        if self.source_cleanup.elapsed() > Duration::from_secs(1) {
+            self.source_cleanup = Instant::now();
+            let expired: Vec<_> = self
+                .sources
+                .iter_mut()
+                .filter_map(|(generation, source)| {
+                    if self.selected_source.as_ref() == Some(generation)
+                        || source.incoming.has_readers()
+                    {
+                        source.touched = Instant::now();
+                        None
+                    } else if source.touched.elapsed() > Duration::from_secs(120) {
+                        Some(generation.clone())
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            for generation in expired {
+                if let Some(source) = self.sources.remove(&generation) {
+                    unsafe {
+                        self.unlock_id(source.lock);
+                    }
+                }
+            }
+        }
+    }
+    fn fail_files(&mut self, error: &str) {
+        eprintln!("File clipboard: {error}");
+        self.incoming = None;
+        self.file_requested = None;
+        unsafe {
+            self.unlock_remote();
+        }
+        if let Some(mut progress) = self.progress.take() {
+            progress.finish(error);
+        }
+    }
+    pub fn owns_files(&mut self, uris: &[u8]) -> bool {
+        self.wayland.owns("text/uri-list", uris)
+    }
     pub fn take_native_drop(&mut self) -> Option<((i32, i32), Vec<u8>)> {
         self.ready_drop.take()
     }
     unsafe fn unlock_remote(&mut self) {
+        let id = self.remote_lock.take();
         unsafe {
-            if let Some(id) = self.remote_lock.take() {
+            self.unlock_id(id);
+        }
+    }
+    unsafe fn unlock_id(&mut self, id: Option<u32>) {
+        unsafe {
+            if let Some(id) = id {
                 let mut r: HostClipUnlock = zero();
                 r.common.msgType = 11;
                 r.common.dataLen = 4;
@@ -698,6 +1025,7 @@ impl Channel {
 }
 impl Drop for Channel {
     fn drop(&mut self) {
+        self.view.take();
         unsafe {
             if let Some(stop) = (*self.clip).Stop {
                 stop(self.clip);
@@ -735,6 +1063,18 @@ fn decode_html(bytes: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn files_cannot_fall_back_to_an_explorer_thumbnail_or_old_text() {
+        let formats = requested_formats(vec![
+            (13, "".into()),
+            (8, "".into()),
+            (0xc123, "PNG".into()),
+            (0xc124, "FileGroupDescriptorW".into()),
+        ]);
+        assert_eq!(formats, [(0xc124, "FileGroupDescriptorW".into())]);
+        let formats = requested_formats(vec![(8, "".into()), (0xc123, "PNG".into())]);
+        assert_eq!(formats, [(0xc123, "PNG".into())]);
+    }
     #[test]
     fn html_roundtrip() {
         let html = "<b>שלום 🐾</b>".as_bytes();

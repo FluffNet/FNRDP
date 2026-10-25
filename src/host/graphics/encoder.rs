@@ -1270,8 +1270,8 @@ mod tests {
         let mut av1 = Encoder::new_av1(w, h, 60.0).expect("Hardware AV1 required");
         let mut h264 = Encoder::with_backend(w, h, "h264_vaapi", 60.0).unwrap();
         let mut av1_decoder = crate::native_graphics::decoder::Decoder::new(w, h).unwrap();
-        let h264_decoder = H264(unsafe { h264_context_new(0) });
-        assert_ne!(unsafe { h264_context_reset(h264_decoder.0, w, h) }, 0);
+        let h264_decoder = H264 { context: unsafe { h264_context_new(0) }, invalidated: false, range: None };
+        assert_ne!(unsafe { h264_context_reset(h264_decoder.context, w, h) }, 0);
         let mut pixels = image.pixels;
         let mut decoded = vec![0; (w * h * 4) as usize];
         let mut bytes = [0usize; 2];
@@ -1289,7 +1289,7 @@ mod tests {
             assert!(
                 unsafe {
                     avc444_decompress(
-                        h264_decoder.0,
+                        h264_decoder.context,
                         0,
                         &region,
                         1,
@@ -1508,8 +1508,8 @@ mod tests {
                 "GPU conversion must initialize without fallback"
             );
         }
-        let decoder = H264(unsafe { h264_context_new(0) });
-        assert_ne!(unsafe { h264_context_reset(decoder.0, width, height) }, 0);
+        let decoder = H264 { context: unsafe { h264_context_new(0) }, invalidated: false, range: None };
+        assert_ne!(unsafe { h264_context_reset(decoder.context, width, height) }, 0);
         let region = HostRectangle {
             left: 0,
             top: 0,
@@ -1536,7 +1536,7 @@ mod tests {
             assert!(
                 unsafe {
                     avc444_decompress(
-                        decoder.0,
+                        decoder.context,
                         0,
                         &region,
                         1,
@@ -1570,9 +1570,9 @@ mod tests {
     fn moving_colors_roundtrip_without_chroma_trails_after_odd_resize() {
         for (width, height) in [(128u32, 96u32), (150, 98), (1350, 900)] {
             let mut encoder = Encoder::new(width, height, 60.0).expect("System libx264 required");
-            let decoder = H264(unsafe { h264_context_new(0) });
-            assert!(!decoder.0.is_null());
-            assert_ne!(unsafe { h264_context_reset(decoder.0, width, height) }, 0);
+            let decoder = H264 { context: unsafe { h264_context_new(0) }, invalidated: false, range: None };
+            assert!(!decoder.context.is_null());
+            assert_ne!(unsafe { h264_context_reset(decoder.context, width, height) }, 0);
             let region = HostRectangle {
                 left: 0,
                 top: 0,
@@ -1593,7 +1593,7 @@ mod tests {
                 assert!(
                     unsafe {
                         avc444_decompress(
-                            decoder.0,
+                            decoder.context,
                             0,
                             &region,
                             1,

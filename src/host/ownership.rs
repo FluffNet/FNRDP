@@ -9,6 +9,10 @@ use std::time::{Duration, Instant};
 pub struct Admissions(AtomicUsize);
 pub struct Permit(Arc<Admissions>);
 impl Admissions {
+    pub fn idle(&self) -> bool {
+        self.0.load(Ordering::Acquire) == 0
+    }
+
     pub fn enter(self: &Arc<Self>) -> Option<Permit> {
         let mut count = self.0.load(Ordering::Acquire);
         loop {
@@ -103,6 +107,18 @@ impl Drop for Lease<'_> {
 mod tests {
     use super::*;
     #[test]
+    fn shutdown_waits_until_every_peer_has_finished_cleanup() {
+        let admissions = Arc::new(Admissions::default());
+        assert!(admissions.idle());
+        let first = admissions.enter().unwrap();
+        let last = admissions.enter().unwrap();
+        assert!(!admissions.idle());
+        drop(first);
+        assert!(!admissions.idle());
+        drop(last);
+        assert!(admissions.idle());
+    }
+    #[test]
     fn bounded_pending_authentication_does_not_evict_the_desktop() {
         let admissions = Arc::new(Admissions::default());
         let desktop = Desktop::default();
@@ -144,6 +160,26 @@ mod tests {
             let replacement = next.join().unwrap();
             assert!(!replacement.stopped.load(Ordering::Acquire));
             drop(replacement);
+        });
+    }
+    #[test]
+    fn slow_previous_cleanup_can_finish_within_the_fifteen_second_handoff() {
+        let desktop = Desktop::default();
+        let stop = Arc::new(AtomicBool::new(false));
+        let owner = desktop.claim(stop.clone(), || true, Duration::from_secs(1)).unwrap();
+        std::thread::scope(|scope| {
+            let next = scope.spawn(|| desktop.claim(Arc::new(AtomicBool::new(false)), || true, Duration::from_secs(15)).unwrap());
+            let deadline = Instant::now() + Duration::from_secs(1);
+            while !stop.load(Ordering::Acquire) {
+                assert!(Instant::now() < deadline);
+                std::thread::yield_now();
+            }
+            // Acer's old transport needed nine seconds to release all desktop
+            // resources. It must retain exclusivity until that cleanup ends.
+            std::thread::sleep(Duration::from_secs(9));
+            assert!(!next.is_finished());
+            drop(owner);
+            drop(next.join().unwrap());
         });
     }
     #[test]

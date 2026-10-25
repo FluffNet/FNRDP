@@ -301,6 +301,14 @@ impl Inventory {
 }
 impl Drop for Inventory {
     fn drop(&mut self) {
+        super::routes::remember_remote_streams(
+            &self
+                .endpoints
+                .values()
+                .filter(|endpoint| endpoint.device.output)
+                .map(|endpoint| endpoint.name.clone())
+                .collect::<Vec<_>>(),
+        );
         for output in [false, true] {
             let current = pulse(&[if output {
                 "get-default-sink"
@@ -336,7 +344,12 @@ impl Drop for Inventory {
         }
     }
 }
-fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool, playback: bool) -> Result<(), String> {
+fn run(
+    channel: usize,
+    active: &AtomicBool,
+    stop: &AtomicBool,
+    playback: bool,
+) -> Result<(), String> {
     let mut devices = Inventory::new();
     send(channel, wire::HELLO, 0, &[])?;
     let mut at = Instant::now() - Duration::from_secs(2);
@@ -385,15 +398,22 @@ fn run(channel: usize, active: &AtomicBool, stop: &AtomicBool, playback: bool) -
             // Microphone capture still requires an application recording it.
             // Speaker playback never needs app enumeration to deliver PCM.
             let rows = pulse(&["--format=json", "list", "source-outputs"])
-                .ok().and_then(|s| J::parse(s.as_bytes()).ok());
+                .ok()
+                .and_then(|s| J::parse(s.as_bytes()).ok());
             let sources = pulse(&["--format=json", "list", "sources"])
-                .ok().and_then(|s| J::parse(s.as_bytes()).ok());
+                .ok()
+                .and_then(|s| J::parse(s.as_bytes()).ok());
             if let (Some(rows), Some(sources)) = (rows, sources) {
                 for e in devices.endpoints.values_mut().filter(|e| !e.device.output) {
-                    let used = sources.arr().iter().find(|s| s["name"].str() == e.name)
-                        .is_some_and(|s| rows.arr().iter().any(|r| {
-                            r["source"].int() == s["index"].int() && !r["corked"].bool()
-                        }));
+                    let used = sources
+                        .arr()
+                        .iter()
+                        .find(|s| s["name"].str() == e.name)
+                        .is_some_and(|s| {
+                            rows.arr().iter().any(|r| {
+                                r["source"].int() == s["index"].int() && !r["corked"].bool()
+                            })
+                        });
                     if used != e.active {
                         send(channel, wire::ACTIVE, e.device.id, &[used as u8])?;
                         e.active = used;

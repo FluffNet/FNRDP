@@ -1,15 +1,15 @@
-//! Bounded, unprivileged network measurements for peers without RDP autodetect.
+//! Bounded, unprivileged network measurements independent of graphics dispatch.
 use std::{
     net::{IpAddr, SocketAddr, TcpStream},
     sync::mpsc::{Receiver, SyncSender, sync_channel},
     time::{Duration, Instant},
 };
 
-type Reply = (SocketAddr, Instant, Option<i32>);
+type Reply = (SocketAddr, Instant, Option<i32>, bool);
 
 #[derive(Default)]
 pub struct Probe {
-    sender: Option<SyncSender<SocketAddr>>,
+    sender: Option<SyncSender<(SocketAddr, bool)>>,
     receiver: Option<Receiver<Reply>>,
     latest: Option<Reply>,
     pending: bool,
@@ -17,17 +17,19 @@ pub struct Probe {
     requested: Option<(SocketAddr, Instant)>,
 }
 impl Probe {
-    pub fn sample(&mut self, peer: SocketAddr) -> Option<i32> {
+    pub fn sample(&mut self, peer: SocketAddr, allow_handshake: bool) -> Option<i32> {
         if !self.started {
             self.started = true;
-            let (sender, requests) = sync_channel::<SocketAddr>(1);
+            let (sender, requests) = sync_channel::<(SocketAddr, bool)>(1);
             let (results, receiver) = sync_channel(1);
             if std::thread::Builder::new()
                 .name("fnrdp-ping".into())
                 .spawn(move || {
-                    while let Ok(peer) = requests.recv() {
-                        let value = echo(peer.ip()).or_else(|| handshake(peer));
-                        if results.send((peer, Instant::now(), value)).is_err() {
+                    while let Ok((peer, allow_handshake)) = requests.recv() {
+                        let mut value = echo(peer.ip());
+                        let used_handshake = value.is_none() && allow_handshake;
+                        if used_handshake { value = handshake(peer); }
+                        if results.send((peer, Instant::now(), value, used_handshake)).is_err() {
                             break;
                         }
                     }
@@ -53,16 +55,17 @@ impl Probe {
             && self
                 .sender
                 .as_ref()
-                .is_some_and(|s| s.try_send(peer).is_ok())
+                .is_some_and(|s| s.try_send((peer, allow_handshake)).is_ok())
         {
             self.pending = true;
             self.requested = Some((peer, Instant::now()));
         }
         self.latest
-            .filter(|(address, time, _)| {
+            .filter(|(address, time, _, used_handshake)| {
                 *address == peer && time.elapsed() < Duration::from_secs(12)
+                    && (allow_handshake || !used_handshake)
             })
-            .and_then(|(_, _, value)| value)
+            .and_then(|(_, _, value, _)| value)
     }
 }
 
@@ -195,16 +198,16 @@ mod tests {
         let peer = "192.0.2.1:3389".parse().unwrap();
         let mut probe = Probe {
             started: true,
-            latest: Some((peer, Instant::now(), Some(1))),
+            latest: Some((peer, Instant::now(), Some(1), false)),
             ..Probe::default()
         };
-        assert_eq!(probe.sample(peer), Some(1));
-        assert_eq!(probe.sample("192.0.2.2:3389".parse().unwrap()), None);
-        assert_eq!(probe.sample("192.0.2.1:3390".parse().unwrap()), None);
-        probe.latest = Some((peer, Instant::now() - Duration::from_secs(13), Some(1)));
-        assert_eq!(probe.sample(peer), None);
-        probe.latest = Some((peer, Instant::now(), None));
-        assert_eq!(probe.sample(peer), None);
+        assert_eq!(probe.sample(peer, true), Some(1));
+        assert_eq!(probe.sample("192.0.2.2:3389".parse().unwrap(), true), None);
+        assert_eq!(probe.sample("192.0.2.1:3390".parse().unwrap(), true), None);
+        probe.latest = Some((peer, Instant::now() - Duration::from_secs(13), Some(1), false));
+        assert_eq!(probe.sample(peer, true), None);
+        probe.latest = Some((peer, Instant::now(), None, false));
+        assert_eq!(probe.sample(peer, true), None);
     }
     #[test]
     fn fallback_handshake_sends_no_application_data_and_does_not_wait_for_it() {
@@ -233,16 +236,32 @@ mod tests {
             receiver: Some(receiver),
             ..Probe::default()
         };
-        assert_eq!(probe.sample(peer), None);
-        assert_eq!(requests.try_recv().unwrap(), peer);
-        results.send((peer, Instant::now(), Some(1))).unwrap();
+        assert_eq!(probe.sample(peer, true), None);
+        assert_eq!(requests.try_recv().unwrap(), (peer, true));
+        results.send((peer, Instant::now(), Some(1), false)).unwrap();
         for _ in 0..1000 {
-            assert_eq!(probe.sample(peer), Some(1));
+            assert_eq!(probe.sample(peer, true), Some(1));
             assert!(requests.try_recv().is_err());
         }
         probe.requested = Some((peer, Instant::now() - Duration::from_secs(6)));
-        assert_eq!(probe.sample(peer), Some(1));
-        assert_eq!(requests.try_recv().unwrap(), peer);
+        assert_eq!(probe.sample(peer, true), Some(1));
+        assert_eq!(requests.try_recv().unwrap(), (peer, true));
+    }
+    #[test]
+    fn rdp_peers_request_only_echo_and_reject_cached_handshake_results() {
+        let peer = "192.0.2.1:3389".parse().unwrap();
+        let (sender, requests) = sync_channel(1);
+        let (results, receiver) = sync_channel(1);
+        let mut probe = Probe {
+            started: true, sender: Some(sender), receiver: Some(receiver),
+            latest: Some((peer, Instant::now(), Some(40), true)),
+            ..Probe::default()
+        };
+        assert_eq!(probe.sample(peer, false), None);
+        assert_eq!(requests.try_recv().unwrap(), (peer, false));
+        results.send((peer, Instant::now(), Some(1), false)).unwrap();
+        assert_eq!(probe.sample(peer, false), Some(1));
+        assert!(requests.try_recv().is_err());
     }
     #[test]
     #[ignore = "requires permission for the system's unprivileged ping sockets"]

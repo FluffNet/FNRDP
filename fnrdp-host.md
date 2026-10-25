@@ -1,10 +1,216 @@
 # FNRDP Host test report - 2026-10-18
 
-Current development version is **2026.10-5 (draft)**. Branch: **revision/2026.10-5**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
+Current development version is **2026.10-6 (draft)**. Branch: **revision/2026.10-6**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
+
+## Exact desktop graphics and reusable regions - 2026-10-25
+
+Standard RDPGFX sessions now send suitable desktop regions losslessly and retain
+them in the client's standard bitmap cache. Returning to the same content uses
+SurfaceToCache/CacheToSurface operations instead of another lossy video picture.
+This removes persistent compression noise from flat backgrounds, borders and
+text together. Cache entries contain only pixels painted exactly, compare their
+full contents after hash lookup, belong to one connection and use at most
+768 slots / 12 MiB. The source comparison is bounded to 16 million pixels;
+larger layouts retain their existing video path.
+
+Photographs and sustained motion retain the predictive video encoder. After
+motion stops, one bounded settling pass restores suitable UI regions exactly.
+The classifier rejects blurred photographs and small noisy animations; it does
+not repeatedly send unchanged idle images. A resize/recovery recreates the
+surface state, and bitmap changes invalidate the tiled encoder's source-image
+comparison before video resumes. Native FNRDP graphics bypasses this mechanism.
+No audio, capture-rate, video-quality or transport-buffer policy changed.
+
+Windows 10's actual mstsc client received the same 1280 x 768 test pages from
+the unchanged fa13d4a host and the candidate, with audio disabled in both runs.
+Measurements below count host-to-client Ethernet bytes on the test link,
+including transport headers, rather than encoded payload alone. The 60-second
+sequence included tab changes, numeric/row updates, photographs and a gradient.
+
+| Measurement | Previous host | Candidate |
+| --- | ---: | ---: |
+| Mixed sequence, total | 876,966 bytes | 502,023 bytes |
+| Mixed sequence, average | 14.62 KB/s | 8.37 KB/s |
+| Repeat return to the table | 129,174 bytes | 13,374 bytes |
+| First new-tab page | 43,547 bytes | 48,881 bytes |
+| First changed table rows | 5,102 bytes | 24,436 bytes |
+| Return from those rows | 4,647 bytes | 776 bytes |
+| First photograph transition | 57,095 bytes | 184,987 bytes |
+| First gradient | 22,559 bytes | 97,392 bytes |
+
+KB is decimal. The mixed sequence used 43% fewer bytes and the repeated table
+return used 90% fewer. First-use exact updates can cost more, and predictive
+video history differs when intervening UI frames no longer enter the encoder.
+These results establish savings for this workload, not lower traffic for every
+page or parity with a matched Windows host. Detailed photographs remain lossy.
+
+The settled table received by mstsc matched every source RGB pixel, including
+after photo/video transitions. The previous host's final table had a mean
+absolute channel error of 3.09 and only 3.39% exact pixels. An emulated 150 ms
+RTT / 10 Mbit/s path and 160 rapid control changes recovered to the exact image
+without disconnection or codec fallback. The warmed-cache latency run is kept
+separately and is not used for the cold-cache improvement percentage.
+
+A standard FreeRDP client passed live resizing and two 750 x 850 output surfaces.
+The visible fixture on both outputs matched exactly after cached restoration;
+the native taskbar overlay was excluded. The harness used KWin's normal move to
+next screen action because Qt initially placed both fullscreen test windows on
+the first output. Native FNRDP H.264 software decoding stayed connected through
+60 telemetry samples, with a median 58.96 decoded fps during the 48 moving
+samples. A simultaneous 60-second, four-tone redirected-audio clip delivered
+14.98 / 14.98 / 14.98 / 14.96 seconds per section, with a maximum 20 ms detector
+gap. This does not measure physical display latency or subjective A/V sync.
+
+Screenshots, packet headers, recordings and detailed results are outside the
+repository. This initial pass did not cover Harry's actual VPN, Windows 11/macOS
+clients, physical GPU encoders or physical gaming feel. The follow-up below adds
+Windows 11 and macOS coverage; real VPN and hardware gaming remain separate.
+
+## Mixed video and desktop color follow-up - 2026-10-25
+
+Windows App on macOS exposed two additional transitions: video could skip pixels
+that an exact bitmap had repainted, and the software encoder's color conversion
+could disagree with the Mac decoder. System encoder history is now invalidated
+after exact updates. The Mac compatibility path uses rounded full-range BT.601
+samples with BT.709 primaries and an sRGB transfer function; other clients retain
+their existing conversion. The public FFmpeg metadata filter changes headers
+without re-encoding the pictures. The user confirmed consistent hover colors,
+no noticeable delayed Konsole brightening, and good YouTube playback.
+
+A moving preview previously repainted the whole surface through the lossy codec.
+Video pictures remain complete for prediction and packed chroma, while their
+destination metadata now limits repainting to changed desktop tiles. The real
+AVC444 v1/v2 decoder test covers 24 changing preview frames per version and checks
+every surrounding RGB pixel. A separate two-output decoder test keeps an
+untouched output exact after bitmap invalidation, then resumes its retained
+video history without repainting the other output. In live Windows 10, all 428,800 sampled surrounding
+pixels stayed unchanged while the preview encoded at 57.8-58.8 fps. The Mac user
+also confirmed that the surrounding buttons and colors look correct.
+
+The latest matched 60-second workload used 413,253 host-to-client Ethernet bytes
+(6.89 KB/s), compared with the original grain-report baseline's 876,966 bytes
+(14.62 KB/s), about 53% less. Both TCP and UDP are included; the initial TCP-only
+capture was discarded because graphics used encrypted UDP. The idle portion
+sent 398 bytes over 10.005 seconds. The visible settled table matched the source
+exactly across 448,000 RGB pixels, excluding client chrome, clipped areas and
+the Windows activation overlay. These are controlled VM results, not Harry's
+actual VPN or a Windows-to-Windows parity claim. Photographic video remains
+lossy. A fresh native headless FNRDP session stayed connected for all 30 samples,
+with median 59.95 decoded fps and zero queued updates. This pass does not measure
+physical presentation or A/V synchronization and changes no audio settings.
+
+Windows 11 stock mstsc then passed 12 forced video/static/hover cycles. All
+3,072 sampled pixels in each of three settled captures matched the palette
+exactly. Its active preview also left all 428,800 checked surrounding pixels
+unchanged. TLS/PAM sign-in used the existing test account and the user personally
+accepted the test host certificate warning.
+
+## Host certificate maintenance - 2026-10-25
+
+Manager startup and host enrollment check the built-in self-signed identity.
+Healthy certificates remain byte-for-byte identical. New certificates last
+3650 days, and certificates expiring within 30 days renew using the same key.
+A missing certificate is regenerated from its existing key. Legacy RDP retains
+its separate RSA 2048 key; ordinary TLS uses RSA 3072 for new identities.
+Private temporary directories and files use modes 0700 and 0600. Publication is
+atomic for a retained-key renewal, and a failed request preserves the old pair.
+
+Disposable OpenSSL tests verify long validity, unchanged healthy identities,
+same-key renewal, missing-certificate repair, permissions and failure cleanup.
+Renewal changes the certificate fingerprint, so a client can request a new trust
+decision. This does not bypass client validation, remove expiration from X.509,
+or renew periodically during an indefinitely running manager process.
+
+## Native playback selection after physical login - 2026-10-24
+
+The old host reproduced a native-output recovery failure on the test VM. Before
+Windows mstsc connected with Play on remote computer, loopback output 1 was the
+native selection. After PLM took over, the native sinks had been recreated with
+different names and playback fell back to output 0. The old teardown restored a
+saved sink name before releasing its raw ALSA nodes, and did not retain the
+native device identity or the application's original route. The exact reported
+hardware symptom where toggling the selected device could not move Firefox was
+not independently reproduced on the VM; ordinary VM output switching did work.
+
+Before preparing an authenticated remote desktop, the host now journals the
+native playback device, port and existing application routes in a private
+`native-playback.json` under its per-account state directory. Hardware identity
+includes the device bus/serial and PCM/profile rather than relying on a volatile
+PipeWire sink name. Remote-device playback preferences remain separate. The
+host records applications opened during physical RDP playback and releases its
+raw ALSA helper nodes before attempting native restoration.
+
+The existing bounded user audio-recovery helper restores the native selection
+and affected application streams only after PLM owns that account's physical
+seat and no RDP connection is active. It rechecks ownership before changing
+routes. A pending recovery survives reboot. If the saved device name was already
+restored but later became stale at boot, recovery checks the configured default;
+a different subsequent user selection is preserved. Healthy audio needs no
+PipeWire or browser restart. No encoding, decoding, PCM format, buffering or
+latency policy changed, and no dependencies or new permanent services were added.
+
+VM verification used native ALSA loopback outputs and simultaneous monitor
+recordings, not just the default-device label. Active-session PLM takeover,
+orderly mstsc disconnect, abrupt client exit, first RDP login after reboot, and
+physical-only login after a separate reboot passed. The physical-only startup
+had neither an active RDP session nor the previous `was-remote` runtime marker.
+Firefox video progressed and audio was measured only on the selected output;
+switching both ways and reopening the disposable browser also passed. A native
+FNRDP-to-FNRDP redirected-playback test delivered the expected tone to its
+negotiated client sink. The other test account's three audio-service PIDs were
+unchanged during the live handoff tests before the reboot checks.
+
+The full suite passed 314 unit tests and seven integration tests, strict
+all-target Clippy, the release build and CTest without compiler warnings/errors.
+Source-name recovery, different PCM devices, reused stream/process identities
+and preservation of later user choices have focused Rust tests. Screenshots and
+recordings are kept outside the repository. These VM results do not certify
+shy-pc's specific USB headset, HDMI device or driver behavior; no physical
+machines were used for this investigation.
+
+An initial Windows-to-dev-VM connection failed before audio setup with the
+dev compositor's output-configuration protocol mismatch. The audio host cases
+therefore used the second VM; the dev VM supplied the current build and native
+client. That separate display issue was not changed by this audio fix.
+
+## Host restart and upgrade lifecycle - 2026-10-24
+
+The 2026.10-6 worker handles SIGTERM/SIGINT as deliberate administrative
+session endings. Each peer sends `ERRINFO_RPC_INITIATED_DISCONNECT` (1), then
+closes and drains the RDP/TLS transport for at most two seconds. The worker
+stops accepting connections and waits for its peer cleanup before exiting.
+Intentional shutdown revokes reconnect grants; ordinary transport loss keeps
+its existing recovery policy. The worker unit has `TimeoutStopSec=5`, so systemd
+forcibly ends a stuck worker after five seconds. This limits connection shutdown;
+the subsequent stop helper and service startup are separate systemd operations.
+
+The public router is now a required, ordered dependency of discovery and account
+workers. The privileged guard/seat dependency chain remains required, while
+optional name discovery remains a `Wants` dependency. A packaging regression
+checks that every installed helper can be reached through startup dependencies,
+including the account drop-in; ordering or `PartOf` alone does not count.
+
+VM checks: the normal Windows 10 mstsc client connected with automatic reconnect
+enabled, authenticated and received a recovery cookie. Running the actual package
+upgrade hook delivered a deliberate server disconnect, closed mstsc without its
+retry counter, and restored discovery, router, seat, worker and guard services.
+The complete hook took 2.785 seconds. No new connection attempt appeared in the
+Windows event log during the following 90 seconds. A live FreeRDP client received
+server reason 1. An isolated systemd fixture verified adoption of newly installed
+helpers by an old active manager, independent worker startup, preservation of
+stopped state and enablement, and a forced stop of a SIGTERM-ignoring process in
+5.185 seconds including command overhead. A real NLA RDP client was then frozen
+with SIGSTOP, preventing all reads and acknowledgments. Its worker stopped
+successfully in 3.223 seconds while the client was still frozen; after SIGCONT,
+the client received administrative reason 1. These checks used only the VMs.
+
+The worker must be running this implementation to handle a stop gracefully;
+installing a new executable cannot change the signal handler of an older process
+already in memory. No graphics, audio buffering or channel policy changed here.
 
 ## Plasma desktop handoff fixes - 2026-10-22
 
-The 2026.10-5 draft fixes desktop icons disappearing when a second RDP monitor replaces existing Plasma views, and secondary taskbars losing their pinned launcher lists. The panel adapter preserves typed launcher/tray lists instead of importing comma-separated strings into a live StringList setting. Icons are re-registered after the bounded output/panel transition, with manual positioning suspended only during that refresh so Plasma does not reset their saved coordinates.
+The 2026.10-5 release fixed desktop icons disappearing when a second RDP monitor replaces existing Plasma views, and secondary taskbars losing their pinned launcher lists. The panel adapter preserves typed launcher/tray lists instead of importing comma-separated strings into a live StringList setting. Icons are re-registered after the bounded output/panel transition, with manual positioning suspended only during that refresh so Plasma does not reset their saved coordinates.
 
 Native and RDP icon positions have separate per-account recovery snapshots. Physical return restores native resolution maps and sort preferences, while new files remain in the same desktop directory. Reconnecting restores RDP positions and Plasma's retained secondary-screen association. Native icon recovery runs as a bounded user helper and checks physical ownership before writing; it does not hold up PLM authentication. A stale saved activity is repaired before creating the remote desktop, without switching an existing valid activity.
 
@@ -761,7 +967,7 @@ The final Release native pair passed mounted-filesystem tests for 5 GiB size, re
 
 Windows mstsc uses standard MS-RDPEFS. Its path does not expose Unix ownership/ACL/xattr APIs or symlink/hard-link creation. Windows has no standard GETLK query equivalent; full POSIX/NTFS parity is not claimed. Special files, NTFS alternate streams and complete platform-specific metadata remain unsupported. Directory replies remain bounded to 100000 entries/16 MiB, and names must fit the destination filesystem.
 
-Clipboard file-count/metadata bounds remain: 1000 host descriptors, validated relative names and bounded client alias handles. Host incoming files are staged fully before publishing URLs. Clipboard links are not preserved as links. Print limits are separate and unchanged.
+The 2026.10-6 follow-up removes fixed clipboard file-count, descriptor-byte, staging-entry, pinned-handle and retained-selection caps in both client and host. Incoming host selections publish metadata before streaming contents on demand. Relative paths remain validated, and protocol integer ranges and available system resources still apply. Clipboard links are not preserved as links. Print limits are separate and unchanged.
 
 ![Native filesystem checks and 5 GiB clipboard hash](docs/images/host-large-files-2026-10-17/native-filesystem.png)
 
@@ -872,7 +1078,7 @@ The reverse-direction injected drag source did not produce a reliable real local
 | Client startup while its own console is locked | A test run retained old launcher-sized geometry until restoring and re-entering fullscreen after unlock. Track as client/Qt/Wayland resume work; normal unlocked windowed/fullscreen resize tests pass. |
 | Resize latency | First output/capture replacement can take several seconds, with an earlier run near 10 seconds. Warm changes are quicker. No reconnect is needed, but instantaneous resizing is not claimed. |
 | Per-monitor DPI, rotation and physical hardware | Pixel dimensions at 100% and 150% client scale checked. Mixed-DPI physical monitors, portrait hotplug and remote application DPI changes are not fully validated. |
-| Clipboard file limits and lifetime | No fixed 512 MiB file or 1 GiB cache ceiling. Six clipboard directions passed 5 GiB full-file hash checks. Disk capacity, descriptor/handle counts and names remain bounded. Files edited during copying are not immutable snapshots. Host incoming files stage completely before publication. |
+| Clipboard file limits and lifetime | No fixed 512 MiB file or 1 GiB cache ceiling. Six clipboard directions passed 5 GiB full-file hash checks. There are no fixed application caps on file counts or file-list metadata bytes; disk capacity, system resources, protocol ranges and valid names still apply. Files edited during copying are not immutable snapshots. Host incoming files stream on demand after metadata publication. |
 | Password changes | The NLA NT verifier is enrolled separately from PAM. Re-enroll after an account-password change. |
 | Authentication extensions | Local NTLM-based NLA only. No Kerberos/AD, Extended NLA, Remote Credential Guard or Windows Hello implementation. |
 | Physical audio hardware | Native FNRDP and mstsc microphone signal tests pass. No physical microphone, speaker, Bluetooth or hotplug validation. Playback uses PCM rather than a compressed codec. |
@@ -964,3 +1170,115 @@ Earlier takeover and rich-text photos remain under `docs/images/host-takeover-20
 - The live Windows host monitor probe passed four layouts with the final Linux sources.
 
 Build with the system dependencies documented in README, then run `make fakeroot`. Installing the staged files does not enroll a user or expose an unauthenticated host. Use the Remote Desktop KCM to enroll and enable hosting. Windows users connect with ordinary mstsc and use clipboard Copy/Paste for files.
+
+## Clipboard transfer reliability - 2026.10-6 draft
+
+The host now treats a streamed file selection as files even when Explorer also
+advertises text or preview-image formats. It clears the previous selection while
+retrieving the new descriptors, uses declared nonzero sizes for streaming and
+queries missing or zero sizes before publishing file metadata, rejects inconsistent
+metadata and invalid or empty ranges, and verifies the completed cache size.
+A format failure must not silently paste an old image or a thumbnail under a
+file's name. Ordinary pixel/image clipboard offers retain the PNG/DIB path.
+
+The 2026-10-26 file-selection follow-up also removes the former 1,000 host
+entry and 10,000 client entry limits, plus file-list byte, staging and retained
+selection caps. The 15,001-file descriptor regression exceeds 8 MiB, publishes
+metadata without size queries, and still rejects malformed descriptor lengths.
+The client regression validates and stages 10,001 folders plus 600 files.
+
+The 2026-10-26 follow-up removes one serial size request per nonempty file
+when the source supplies FD_FILESIZE, including Windows and FNRDP senders.
+The regression with 100 declared nonempty files publishes metadata without
+any size requests. Missing sizes still require requests, and declared zero
+sizes are checked so a false empty descriptor cannot silently create an empty
+native copy. Live Windows 11 paste timing remains a physical test.
+
+A same-user, read-only FUSE view lets native KIO copies start while bytes are
+arriving. Reads wait for the requested bytes; interruption, transfer failure or
+controller death returns an error instead of premature EOF. File payloads are
+requested when an application reads the offered files, not merely when Copy is
+pressed. The view starts during connection setup, reuses the packaged `fuse3`
+dependency, and is removed with its session. No Windows companion is installed.
+The destination application owns a single native copy job for streamed pastes
+and drops, including the time spent receiving network bytes. Its expanded details
+show current filenames, source/destination, byte/file totals, speed, average speed,
+a graph, remaining time, pause and cancellation. FNRDP does not publish a duplicate
+receive job for that copy. Only the eager fallback without a streaming view uses
+a separate FNRDP job, with the same icon name as the installed FNRDP client.
+The view remains read-only but reports ordinary owner permissions so copied files
+and folders remain writable. A pasted generation stays pinned while its
+source is renamed or the clipboard is replaced.
+
+FNRDP's native drop extension still creates a real Wayland drag at the requested
+position. A rejected drag, helper failure or timeout can fall back once to Paste
+at that position. Before sending Paste, the host verifies that its exact original
+file offer still owns the clipboard. A newer selection cancels the fallback.
+Disconnect cancels the operation rather than replaying it later.
+
+File streaming remains on the static `cliprdr` channel over TCP. TLS sessions
+protect those bytes independently of graphics-channel UDP migration. Standard
+MS-RDPECLIP does not carry a source SHA-256 field, so this change does not claim
+an automatic peer-provided SHA-256 verification protocol. Size/range/error checks
+run in production; the following tests independently compared full source and
+destination SHA-256 values and lengths.
+
+VM-only validation on 2026-10-24:
+
+- Windows 10 MSTSC to the Fluff host: six real 7z archives, from 90 bytes to
+  209,715,435 bytes, copied in groups and matched exactly. All six received
+  archives passed Windows 7-Zip under Wine. The received 200 MiB archive also
+  opened and passed Test in the actual 7-Zip File Manager.
+- A 209,715,200-byte executable-data fixture, archive and PNG passed Windows 10
+  MSTSC to Fluff with expanded native progress. The executable fixture is a
+  Windows 7-Zip PE with deterministic padding, transferred as data only; it is
+  not the reported Zoiper download. The supplied Zoiper download endpoint
+  redirected to a different download page during this run.
+- Native FNRDP to Windows 10 and Windows 11: grouped files matched after a source
+  was renamed and the clipboard replaced during copying. Return copies through
+  native KDE file-copy jobs matched again, including both 200 MiB Windows 11
+  archives and the Windows 10 executable fixture.
+- Native FNRDP to Fluff: grouped archives/image files and reverse copies matched.
+  A 416 MiB archive group completed after a source rename and clipboard change.
+  The real Wayland drop reached Dolphin at the requested position. Deliberate
+  drag rejection and helper exit both exercised the Paste fallback; replacement
+  of the clipboard before fallback left the destination empty.
+- Windows image pixels pasted directly into native LibreOffice Draw. The saved
+  document's embedded image matched every decoded source pixel, 256 x 160.
+  Native FNRDP pixels pasted into Draw and Windows 10/11 Paint; their copied-back
+  selections returned as 160 x 96 pixels, with no file URLs.
+- Cancel during an active 600 MiB group stopped the stream and left no partial
+  destination file. Killing an isolated clipboard controller while a native read
+  was blocked released the reader and unmounted its view in 0.030 seconds.
+- A final mixed group with a true empty file, 200 MiB executable, archive and PNG
+  matched every size and full SHA-256 after all sizes were checked before offering
+  file URLs. No payload bytes were downloaded before Paste. A false zero-size
+  descriptor is rejected before native applications can treat it as an empty file.
+- The exact rev5 system-FreeRDP pinned-generation regression passed again,
+  including source rename, repeated locks and independent overlapping locks.
+- Plain MSTSC Explorer-to-session drag sent no file offer or drop coordinates
+  to the Fluff host. The same Windows 10 to Windows 11 drag transferred nothing;
+  clipboard paste of the same archive succeeded with matching size and SHA-256.
+  No host-only implementation can reconstruct a gesture/file which this client
+  did not transmit. Do not represent this as working MSTSC drag-and-drop, or
+  paste an unrelated old clipboard selection as a guessed fallback.
+
+Photos and complete test manifests are kept outside the application repository.
+The release build and strict all-target Clippy check are clean. The full Rust
+suite passed 306 unit tests and seven integration tests; environment-dependent
+live fixtures remain explicitly opt-in. Audio and graphics implementations were
+not changed by this clipboard work.
+
+Single-job progress follow-up:
+
+- Standard Windows 10 MSTSC to Fluff copied a four-file 800 MiB group and an
+  eight-file 1.6 GiB group with one native copy notification. Expanded live
+  screenshots show the current filename, bytes, graph, speed, average speed and
+  ETA. All twelve destination sizes and SHA-256 hashes match the Windows sources.
+- Native FNRDP drag-and-drop offered the verified file view before downloading
+  the payload; choosing Copy Here streamed the 200 MiB archive through one native
+  copy job, with matching final size and SHA-256.
+- Cancel on the sole native copy notification stopped the streamed drop and left
+  its destination empty. A final Windows file-and-nested-folder paste matched
+  all three hashes; destination files and folders accepted owner writes, while
+  opening the virtual source for writing failed with EROFS.

@@ -1,7 +1,8 @@
 [Unit]
 Description=FNRDP Remote Desktop account discovery
 After=systemd-user-sessions.service fnrdp-router.service
-Wants=fnrdp-router.service fnrdp-name.service
+Requires=fnrdp-router.service
+Wants=fnrdp-name.service
 
 [Service]
 Type=simple

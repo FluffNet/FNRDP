@@ -589,8 +589,10 @@ impl Runtime<'_> {
             }
             (*this).traffic.sample(std::time::Instant::now(), sent, received);
             let mut value = Runtime::policy(this, "network-sample", [("tcp", tcp.clone())]);
-            if !value["measuredByRdp"].bool()
-                && let Some(latency) = peer.and_then(|peer| (*this).ping.sample(peer))
+            // RDP response callbacks can wait behind host graphics work. Prefer
+            // independent echo timing; retain RDP when echo is blocked, without
+            // opening extra probe connections to an autodetect-capable server.
+            if let Some(latency) = peer.and_then(|peer| (*this).ping.sample(peer, !value["measuredByRdp"].bool()))
             {
                 value = Runtime::policy(this, "network-sample", [("tcp", tcp), ("pingMs", latency.into())]);
             }

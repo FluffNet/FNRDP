@@ -75,6 +75,19 @@ impl Surfaces {
     pub fn len(&self) -> usize {
         self.entries.len()
     }
+    pub fn regions(&self) -> Vec<(u16, u32, u32, u32, u32)> {
+        self.entries
+            .iter()
+            .enumerate()
+            .map(|(i, s)| ((i + 1) as u16, s.rect.x, s.rect.y, s.rect.w, s.rect.h))
+            .collect()
+    }
+    pub fn invalidate_video(&mut self) {
+        // Exact bitmap updates changed the displayed pixels without changing
+        // codec reference pictures. The next video update must repaint even
+        // if its source happens to match the last encoded video frame.
+        for entry in &mut self.entries { entry.initialized = false; }
+    }
     pub fn gpu_conversion(&self) -> bool {
         self.entries.iter().all(|s| s.encoder.gpu_conversion())
     }
@@ -249,12 +262,18 @@ impl Surfaces {
         h: u32,
         damage: (u32, u32, u32, u32),
         mode: Mode,
+        regions: &[desktop::Rect],
     ) -> Option<Vec<EncodedOutput>> {
         if pixels.len() != (w as usize).checked_mul(h as usize)?.checked_mul(4)? {
             return None;
         }
         let mut pending = Vec::new();
         for (index, surface) in self.entries.iter_mut().enumerate() {
+            // Bitmap invalidation may have marked every encoder uninitialized.
+            // Do not advance or repaint an untouched output's video history.
+            if !regions.is_empty() && !regions.iter().any(|r| usize::from(r.surface) == index + 1) {
+                continue;
+            }
             let r = surface.rect;
             if surface.pixels.len() != (r.w*r.h*4) as usize {
                 surface.pixels.resize((r.w*r.h*4) as usize,0);surface.initialized=false;
@@ -311,7 +330,7 @@ impl Surfaces {
     ) -> Option<Option<u64>> {
         let (w, h) = size;
         let mode = Mode::for_codec(native.codec);
-        let pending = self.encode(pixels, w, h, damage, mode)?;
+        let pending = self.encode(pixels, w, h, damage, mode, &[])?;
         self.send_encoded(pending, size, id, generation, native)
     }
     pub fn cached_desktop(&self, w: u32, h: u32) -> Option<Vec<u8>> {
@@ -436,7 +455,7 @@ impl Surfaces {
     }
     pub unsafe fn send_compat_outputs(&mut self,context:*mut HostGfx,captures:&mut Vec<crate::host::desktop::CapturedOutput>,redraw:bool,mode:Mode,start:&HostGfxStart)->Option<Option<u64>> {
         let pending=self.encode_outputs(captures,redraw,mode)?;
-        unsafe{self.send_compat_encoded(context,pending,mode,start)}
+        unsafe{self.send_compat_encoded(context,pending,mode,start,&[])}
     }
     fn send_encoded(
         &mut self,
@@ -487,11 +506,12 @@ impl Surfaces {
         damage: (u32, u32, u32, u32),
         mode: Mode,
         start: &HostGfxStart,
+        regions: &[desktop::Rect],
     ) -> Option<Option<u64>> {
-        let pending = self.encode(pixels, w, h, damage, mode)?;
-        unsafe{self.send_compat_encoded(context,pending,mode,start)}
+        let pending = self.encode(pixels, w, h, damage, mode, regions)?;
+        unsafe{self.send_compat_encoded(context,pending,mode,start,regions)}
     }
-    unsafe fn send_compat_encoded(&mut self,context:*mut HostGfx,pending:Vec<EncodedOutput>,mode:Mode,start:&HostGfxStart)->Option<Option<u64>> {
+    unsafe fn send_compat_encoded(&mut self,context:*mut HostGfx,pending:Vec<EncodedOutput>,mode:Mode,start:&HostGfxStart,regions:&[desktop::Rect])->Option<Option<u64>> {
         if pending.is_empty() {
             return Some(None);
         }
@@ -544,7 +564,7 @@ impl Surfaces {
                     avc444.cbAvc420EncodedBitstream1 = 14 + avc444.bitstream[0].length;
                     command.extra = (&mut avc444 as *mut HostAvc444).cast();
                 }
-                if !send_picture(context, &command, &avc444) {
+                if !send_picture_regions(context, &command, &avc444, regions) {
                     return None;
                 }
                 bytes += streams.iter().map(|s| s.len() as u64).sum::<u64>();
@@ -585,8 +605,8 @@ mod tests {
     unsafe extern "C" fn created(context: *mut HostGfx, pdu: *const HostGfxCreate) -> u32 {
         unsafe {
             let p = &*pdu;
-            let decoder = H264(h264_context_new(0));
-            if h264_context_reset(decoder.0, p.width.into(), p.height.into()) == 0 {
+            let decoder = H264 { context: h264_context_new(0), invalidated: false, range: None };
+            if h264_context_reset(decoder.context, p.width.into(), p.height.into()) == 0 {
                 return 13;
             }
             receiver(context).images.insert(
@@ -665,7 +685,7 @@ mod tests {
             let image = state.images.get_mut(&(c.surfaceId as u16)).unwrap();
             let s = &a.bitstream[0];
             if avc444_decompress(
-                image.decoder.0,
+                image.decoder.context,
                 a.LC,
                 s.meta.regionRects,
                 s.meta.numRegionRects,
@@ -757,6 +777,7 @@ mod tests {
                             (0, 0, w, h),
                             Mode::Avc444v2,
                             &start,
+                            &[],
                         )
                     }
                     .unwrap()
@@ -797,6 +818,7 @@ mod tests {
                             (0, 0, w, h),
                             Mode::Avc444v2,
                             &start,
+                            &[],
                         )
                     },
                     Some(None)
@@ -812,6 +834,156 @@ mod tests {
     fn monitor_images_decode_independently_in_one_atomic_frame() {
         roundtrip(false);
     }
+    #[test]
+    fn preview_on_one_output_preserves_exact_pixels_and_history_on_the_other() {
+        let (w, h) = (512u32, 256u32);
+        let monitors = [
+            HostGfxMonitor {
+                left: 0,
+                top: 0,
+                right: 255,
+                bottom: 255,
+                flags: 1,
+            },
+            HostGfxMonitor {
+                left: 256,
+                top: 0,
+                right: 511,
+                bottom: 255,
+                flags: 0,
+            },
+        ];
+        let mut state = Receiver::default();
+        let mut context: HostGfx = zero();
+        context.custom = (&mut state as *mut Receiver).cast();
+        context.CreateSurface = Some(created);
+        context.MapSurfaceToOutput = Some(mapped);
+        context.SolidFill = Some(filled);
+        context.StartFrame = Some(begun);
+        context.EndFrame = Some(ended);
+        context.SurfaceCommand = Some(picture);
+        let mut surfaces = unsafe { Surfaces::new(&mut context, &monitors, w, h, 60.0) }.unwrap();
+        let mut pixels = [100, 120, 140, 255].repeat((w * h) as usize);
+        let start = HostGfxStart {
+            timestamp: 0,
+            frameId: 1,
+        };
+        assert!(
+            unsafe {
+                surfaces.send(
+                    &mut context,
+                    &pixels,
+                    w,
+                    h,
+                    (0, 0, w, h),
+                    Mode::Avc444v2,
+                    &start,
+                    &[],
+                )
+            }
+            .unwrap()
+            .is_some()
+        );
+        // An intervening exact bitmap changes the second output without a
+        // video picture. The next preview belongs only to the first output.
+        for y in 0..h {
+            for x in 256..w {
+                let at = ((y * w + x) * 4) as usize;
+                pixels[at..at + 4].copy_from_slice(&[211, 197, 153, 255]);
+            }
+        }
+        state.images.get_mut(&2).unwrap().pixels = [211, 197, 153, 255].repeat((256 * h) as usize);
+        let untouched = state.images[&2].pixels.clone();
+        surfaces.invalidate_video();
+        let now = Instant::now();
+        let mut desktop = desktop::Desktop::new(w, h, &surfaces.regions()).unwrap();
+        assert!(matches!(
+            desktop.plan(&pixels, now),
+            Some(desktop::Plan::Updates(_))
+        ));
+        for frame in 2..=8 {
+            for y in 0..h {
+                for x in 0..256 {
+                    let at = ((y * w + x) * 4) as usize;
+                    pixels[at..at + 3].copy_from_slice(&[
+                        (x * 3 + frame * 13) as u8,
+                        (y * 7 + frame * 11) as u8,
+                        (x ^ y ^ frame) as u8,
+                    ]);
+                }
+            }
+            let Some(desktop::Plan::Video(regions)) =
+                desktop.plan(&pixels, now + Duration::from_millis(u64::from(frame) * 16))
+            else {
+                panic!()
+            };
+            assert!(regions.iter().all(|r| r.surface == 1));
+            state.events.clear();
+            assert!(
+                unsafe {
+                    surfaces.send(
+                        &mut context,
+                        &pixels,
+                        w,
+                        h,
+                        (0, 0, w, h),
+                        Mode::Avc444v2,
+                        &HostGfxStart {
+                            timestamp: 0,
+                            frameId: frame,
+                        },
+                        &regions,
+                    )
+                }
+                .unwrap()
+                .is_some()
+            );
+            assert!(
+                !state
+                    .events
+                    .iter()
+                    .any(|&(op, id)| (op == 1 || op == 2) && id == 2)
+            );
+            assert_eq!(state.images[&2].pixels, untouched);
+        }
+        // When motion finally reaches that output its retained predictive
+        // history must still decode, without disturbing the first output.
+        let first = state.images[&1].pixels.clone();
+        for y in 0..h {
+            for x in 256..w {
+                let at = ((y * w + x) * 4) as usize;
+                pixels[at..at + 3].copy_from_slice(&[(x * 3) as u8, (y * 7) as u8, (x ^ y) as u8]);
+            }
+        }
+        let Some(desktop::Plan::Video(regions)) =
+            desktop.plan(&pixels, now + Duration::from_millis(160))
+        else {
+            panic!()
+        };
+        assert!(regions.iter().all(|r| r.surface == 2));
+        assert!(
+            unsafe {
+                surfaces.send(
+                    &mut context,
+                    &pixels,
+                    w,
+                    h,
+                    (0, 0, w, h),
+                    Mode::Avc444v2,
+                    &HostGfxStart {
+                        timestamp: 0,
+                        frameId: 9,
+                    },
+                    &regions,
+                )
+            }
+            .unwrap()
+            .is_some()
+        );
+        assert_eq!(state.images[&1].pixels, first);
+        assert_ne!(state.images[&2].pixels, untouched);
+    }
+
     #[test]
     #[ignore = "requires an accessible VA-API or NVENC encoder for both full-size monitors"]
     fn hardware_wide_and_portrait_monitors_preserve_colors_and_frame_boundaries() {

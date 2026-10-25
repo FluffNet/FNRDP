@@ -2,7 +2,7 @@
 use super::abi::*;
 use crate::{
     files::{
-        Aliases, Images, MAX_DESCRIPTORS, MAX_ENTRIES, Staging, incoming_uris, local_uris,
+        Aliases, Images, Staging, incoming_uris, local_uris,
         valid_relative,
     },
     json::J,
@@ -91,9 +91,6 @@ impl Files {
         unsafe {
             if self.locked.contains(&request.clipDataId) {
                 return 0;
-            }
-            if self.locked.len() >= 512 {
-                return ERROR_ACCESS_DENIED;
             }
             let result = self
                 .lock_callback
@@ -206,12 +203,15 @@ impl Files {
     }
     unsafe fn pack(&mut self, uris: &str) -> Vec<u8> {
         unsafe {
+            let Ok(uri_length) = u32::try_from(uris.len()) else {
+                return vec![];
+            };
             ClipboardEmpty(self.local);
             let uri = ClipboardGetFormatId(self.local, c"text/uri-list".as_ptr());
             let descriptor = ClipboardGetFormatId(self.local, c"FileGroupDescriptorW".as_ptr());
             if uri == 0
                 || descriptor == 0
-                || ClipboardSetData(self.local, uri, uris.as_ptr().cast(), uris.len() as u32) == 0
+                || ClipboardSetData(self.local, uri, uris.as_ptr().cast(), uri_length) == 0
             {
                 return vec![];
             }
@@ -233,7 +233,6 @@ impl Files {
             free(array.cast());
             let result = if rc == 0
                 && !packed.is_null()
-                && size as usize <= MAX_DESCRIPTORS
                 // Unlocked peers use stream zero. While locks are held,
                 // only their callback may bind a stream: updating the last
                 // lock here would overwrite an older paste in progress.
@@ -260,7 +259,7 @@ impl Files {
                     eprintln!("File clipboard: {message}");
                 }
             };
-            if !self.receive_available() || data.len() > MAX_DESCRIPTORS {
+            if !self.receive_available() || u32::try_from(data.len()).is_err() {
                 return vec![];
             }
             let mut array = ptr::null_mut();
@@ -272,7 +271,7 @@ impl Files {
                 free(array.cast());
                 return vec![];
             }
-            let mut valid = count > 0 && count as usize <= MAX_ENTRIES;
+            let mut valid = count > 0;
             let mut names = Vec::new();
             if valid {
                 for f in std::slice::from_raw_parts(array, count as usize) {

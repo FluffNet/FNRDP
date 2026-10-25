@@ -15,10 +15,11 @@ use std::{
     },
     time::Instant,
 };
-mod native;
 pub(super) mod local;
+mod native;
 pub(crate) mod physical;
 mod recovery;
+pub(crate) mod routes;
 mod silence;
 pub use recovery::recover;
 
@@ -265,6 +266,9 @@ impl Devices {
 }
 impl Drop for Devices {
     fn drop(&mut self) {
+        if self.output {
+            routes::remember_remote_streams(std::slice::from_ref(&self.name));
+        }
         let current = pulse(&[if self.output {
             "get-default-sink"
         } else {
@@ -429,9 +433,10 @@ impl Channel {
         }
         // A client can disable playback. Failure to open that optional channel
         // must not stop desktop, clipboard, or microphone negotiation.
-        c.sound_open = playback && (*c.sound)
-            .Initialize
-            .is_some_and(|init| init(c.sound, 0) == 0);
+        c.sound_open = playback
+            && (*c.sound)
+                .Initialize
+                .is_some_and(|init| init(c.sound, 0) == 0);
         if !c.sound_open {
             eprintln!("Client did not enable audio playback");
         }
