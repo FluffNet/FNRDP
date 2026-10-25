@@ -1119,7 +1119,10 @@ Kirigami.ApplicationWindow {
                                 AppButton { objectName: "browseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = root; folderDialog.open() } }
                                 AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
                             }
-                            Note { text: qsTr("The folder appears as Shared on the remote computer. Availability of printers, smart cards, and audio depends on the remote computer.") }
+                            Note {
+                                Layout.topMargin: Kirigami.Units.smallSpacing
+                                text: qsTr("The folder appears as Shared on the remote computer. Availability of printers, smart cards, audio, and cameras depends on the remote computer.")
+                            }
                         }
                     }
                 }
