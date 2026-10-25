@@ -1110,12 +1110,28 @@ Kirigami.ApplicationWindow {
                                 OptionCheck { objectName: "microphoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
                                 OptionCheck { objectName: "cameraSharing"; text: qsTr("Cameras"); optionKey: "camera" }
                             }
-                            Label { text: qsTr("Shared folder:") }
                             RowLayout {
                                 Layout.fillWidth: true
+                                Layout.topMargin: 6
+                                Label { text: qsTr("Shared folder:") }
                                 OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
+                                AppToolButton {
+                                    id: removeSharedFolder
+                                    objectName: "removeSharedFolderButton"
+                                    enabled: rdp.config.shareFolder.length > 0
+                                    Accessible.name: qsTr("Stop sharing this folder")
+                                    contentItem: Kirigami.Icon {
+                                        source: "dialog-close"
+                                        isMask: true
+                                        implicitWidth: 20; implicitHeight: 20
+                                        color: removeSharedFolder.enabled ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                                        Accessible.ignored: true
+                                    }
+                                    onClicked: rdp.setOption("shareFolder", "")
+                                    ToolTip.text: qsTr("Stop sharing this folder")
+                                    ToolTip.visible: hovered
+                                }
                                 AppButton { objectName: "browseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = root; folderDialog.open() } }
-                                AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
                             }
                         }
                     }
