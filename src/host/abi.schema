@@ -177,6 +177,21 @@ RdpgfxServerContext|HostGfx
  SurfaceCommand|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxCommand)->u32>
  EndFrame|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxEnd)->u32>
  SolidFill|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxFill)->u32>
+ SurfaceToCache|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxStore)->u32>
+ CacheToSurface|Option<unsafe extern "C" fn(*mut HostGfx,*const HostGfxRestore)->u32>
+RDPGFX_SURFACE_TO_CACHE_PDU|HostGfxStore
+ surfaceId|u16
+ cacheKey|u64
+ cacheSlot|u16
+ rectSrc|HostRectangle
+RDPGFX_CACHE_TO_SURFACE_PDU|HostGfxRestore
+ cacheSlot|u16
+ surfaceId|u16
+ destPtsCount|u16
+ destPts|*mut HostGfxPoint
+RDPGFX_POINT16|HostGfxPoint
+ x|u16
+ y|u16
 RDPGFX_SOLID_FILL_PDU|HostGfxFill
  surfaceId|u16
  fillPixel|HostGfxColor

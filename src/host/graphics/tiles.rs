@@ -75,6 +75,19 @@ impl Surfaces {
     pub fn len(&self) -> usize {
         self.entries.len()
     }
+    pub fn regions(&self) -> Vec<(u16, u32, u32, u32, u32)> {
+        self.entries
+            .iter()
+            .enumerate()
+            .map(|(i, s)| ((i + 1) as u16, s.rect.x, s.rect.y, s.rect.w, s.rect.h))
+            .collect()
+    }
+    pub fn invalidate_video(&mut self) {
+        // Exact bitmap updates changed the displayed pixels without changing
+        // codec reference pictures. The next video update must repaint even
+        // if its source happens to match the last encoded video frame.
+        for entry in &mut self.entries { entry.initialized = false; }
+    }
     pub fn gpu_conversion(&self) -> bool {
         self.entries.iter().all(|s| s.encoder.gpu_conversion())
     }

@@ -1,6 +1,7 @@
 //! RDPGFX surfaces, H.264 encoding and bounded frame flow control. All callbacks
 //! run on the peer thread through the system FreeRDP server's public polling API.
 use super::*;
+mod desktop;
 mod encoder;
 pub(crate) mod gpu;
 mod tiles;
@@ -390,6 +391,7 @@ pub struct Channel {
     mean_encode_ms: f64,
     encode_samples: u32,
     tiles: Option<tiles::Surfaces>,
+    desktop: Option<desktop::Desktop>,
 }
 impl Channel {
     pub fn pending_outputs(&self) -> bool { self.state.mode.is_some_and(Mode::native) && self.tiles.as_ref().is_some_and(tiles::Surfaces::pending) }
@@ -546,6 +548,7 @@ impl Channel {
                 mean_encode_ms: 0.0,
                 encode_samples: 0,
                 tiles: None,
+                desktop: None,
             }))
         }
     }
@@ -666,6 +669,14 @@ impl Channel {
                 self.progress = Instant::now();
                 return Ok(true);
             }
+            if self.state.flow.available()
+                && self
+                    .desktop
+                    .as_mut()
+                    .is_some_and(|desktop| desktop.due(Instant::now()))
+            {
+                return Ok(true);
+            }
             Ok(!active && self.active())
         }
     }
@@ -690,6 +701,7 @@ impl Channel {
                 }
             }
             self.tiles = None;
+            self.desktop = None;
             let settings = (*(*context).rdpcontext).settings;
             let count = freerdp_settings_get_uint32(settings, FreeRDP_MonitorCount).min(8);
             let mut monitors = Vec::new();
@@ -787,6 +799,7 @@ impl Channel {
                 );
                 self.native_epoch = self.native_epoch.wrapping_add(1);
                 self.tiles = Some(surfaces);
+                self.prepare_desktop(w, h);
                 self.realtime = None;
                 self.surface = Some((w, h));
                 self.reset_surface = false;
@@ -833,6 +846,7 @@ impl Channel {
             }
             self.surface = Some((w, h));
             self.reset_surface = false;
+            self.prepare_desktop(w, h);
             eprintln!(
                 "Graphics surface ready: {w}x{h}, {}",
                 self.state.mode.unwrap().name()
@@ -840,10 +854,50 @@ impl Channel {
             true
         }
     }
+    fn prepare_desktop(&mut self, w: u32, h: u32) {
+        self.desktop = if self.state.mode.is_some_and(Mode::native)
+            || std::env::var("FNRDP_HOST_DESKTOP_GRAPHICS").as_deref() == Ok("0")
+        {
+            None
+        } else {
+            let regions = self.tiles.as_ref().map_or_else(
+                || vec![(1, 0, 0, w, h)],
+                tiles::Surfaces::regions,
+            );
+            desktop::Desktop::new(w, h, &regions)
+        };
+    }
     pub fn send(&mut self, pixels: &[u8], w: u32, h: u32, region: (u32, u32, u32, u32)) -> bool {
         unsafe {
             if !self.surface(w, h) {
                 return false;
+            }
+            if let Some(desktop) = &mut self.desktop {
+                let started = Instant::now();
+                match desktop.plan(pixels, started) {
+                    Some(desktop::Plan::Updates(ops)) => {
+                        if ops.is_empty() {
+                            return true;
+                        }
+                        let mode = self.state.mode.unwrap();
+                        let frame = self.state.flow.sent.wrapping_add(1);
+                        let start = HostGfxStart {
+                            timestamp: utc_timestamp(
+                                std::time::SystemTime::now()
+                                    .duration_since(std::time::UNIX_EPOCH)
+                                    .map_or(0, |t| t.as_millis() as u64),
+                            ),
+                            frameId: frame,
+                        };
+                        let result = desktop::send(self.context, &ops, &start).map(Some);
+                        if let Some(tiles) = &mut self.tiles {
+                            tiles.invalidate_video();
+                        }
+                        return self.finish_tiles(result, mode, frame, started.elapsed());
+                    }
+                    Some(desktop::Plan::Video) => {}
+                    None => return false,
+                }
             }
             if self.tiles.is_some() {
                 return self.send_tiles(pixels, w, h, region);

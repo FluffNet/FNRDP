@@ -2,6 +2,69 @@
 
 Current development version is **2026.10-6 (draft)**. Branch: **revision/2026.10-6**. This is an experimental host with working client interoperability, not yet a complete KRDP replacement. Earlier results below were recorded with 2026.10-2; the printer/filesystem retest is described separately.
 
+## Exact desktop graphics and reusable regions - 2026-10-25
+
+Standard RDPGFX sessions now send suitable desktop regions losslessly and retain
+them in the client's standard bitmap cache. Returning to the same content uses
+SurfaceToCache/CacheToSurface operations instead of another lossy video picture.
+This removes persistent compression noise from flat backgrounds, borders and
+text together. Cache entries contain only pixels painted exactly, compare their
+full contents after hash lookup, belong to one connection and use at most
+768 slots / 12 MiB. The source comparison is bounded to 16 million pixels;
+larger layouts retain their existing video path.
+
+Photographs and sustained motion retain the predictive video encoder. After
+motion stops, one bounded settling pass restores suitable UI regions exactly.
+The classifier rejects blurred photographs and small noisy animations; it does
+not repeatedly send unchanged idle images. A resize/recovery recreates the
+surface state, and bitmap changes invalidate the tiled encoder's source-image
+comparison before video resumes. Native FNRDP graphics bypasses this mechanism.
+No audio, capture-rate, video-quality or transport-buffer policy changed.
+
+Windows 10's actual mstsc client received the same 1280 x 768 test pages from
+the unchanged fa13d4a host and the candidate, with audio disabled in both runs.
+Measurements below count host-to-client Ethernet bytes on the test link,
+including transport headers, rather than encoded payload alone. The 60-second
+sequence included tab changes, numeric/row updates, photographs and a gradient.
+
+| Measurement | Previous host | Candidate |
+| --- | ---: | ---: |
+| Mixed sequence, total | 876,966 bytes | 502,023 bytes |
+| Mixed sequence, average | 14.62 KB/s | 8.37 KB/s |
+| Repeat return to the table | 129,174 bytes | 13,374 bytes |
+| First new-tab page | 43,547 bytes | 48,881 bytes |
+| First changed table rows | 5,102 bytes | 24,436 bytes |
+| Return from those rows | 4,647 bytes | 776 bytes |
+| First photograph transition | 57,095 bytes | 184,987 bytes |
+| First gradient | 22,559 bytes | 97,392 bytes |
+
+KB is decimal. The mixed sequence used 43% fewer bytes and the repeated table
+return used 90% fewer. First-use exact updates can cost more, and predictive
+video history differs when intervening UI frames no longer enter the encoder.
+These results establish savings for this workload, not lower traffic for every
+page or parity with a matched Windows host. Detailed photographs remain lossy.
+
+The settled table received by mstsc matched every source RGB pixel, including
+after photo/video transitions. The previous host's final table had a mean
+absolute channel error of 3.09 and only 3.39% exact pixels. An emulated 150 ms
+RTT / 10 Mbit/s path and 160 rapid control changes recovered to the exact image
+without disconnection or codec fallback. The warmed-cache latency run is kept
+separately and is not used for the cold-cache improvement percentage.
+
+A standard FreeRDP client passed live resizing and two 750 x 850 output surfaces.
+The visible fixture on both outputs matched exactly after cached restoration;
+the native taskbar overlay was excluded. The harness used KWin's normal move to
+next screen action because Qt initially placed both fullscreen test windows on
+the first output. Native FNRDP H.264 software decoding stayed connected through
+60 telemetry samples, with a median 58.96 decoded fps during the 48 moving
+samples. A simultaneous 60-second, four-tone redirected-audio clip delivered
+14.98 / 14.98 / 14.98 / 14.96 seconds per section, with a maximum 20 ms detector
+gap. This does not measure physical display latency or subjective A/V sync.
+
+Screenshots, packet headers, recordings and detailed results are outside the
+repository. Harry's actual VPN, Windows 11/macOS clients, physical GPU encoders,
+large photographic workloads and physical gaming feel need follow-up coverage.
+
 ## Native playback selection after physical login - 2026-10-24
 
 The old host reproduced a native-output recovery failure on the test VM. Before
