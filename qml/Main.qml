@@ -380,6 +380,7 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
+        property var popupOwnerWindow: combo.Window.window
         readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
         FontMetrics { id: popupFontMetrics; font: combo.font }
@@ -474,9 +475,9 @@ Kirigami.ApplicationWindow {
             y: combo.height + 4
             width: combo.width
             padding: 6
-            // Ordinary launcher choices fit inside the window. History and
-            // session dialogs need a native popup beyond their window bounds.
-            popupType: combo.removableConnections || combo.Window.window !== root ? Popup.Window : Popup.Item
+            // Use the same in-window choices in the launcher and Quick Settings.
+            // Only connection history needs a separate native popup.
+            popupType: combo.removableConnections ? Popup.Window : Popup.Item
             property var leasedWindow: null
             function releaseWindow() {
                 const owner = leasedWindow
@@ -487,7 +488,7 @@ Kirigami.ApplicationWindow {
                 }
             }
             onAboutToShow: {
-                const owner = combo.Window.window
+                const owner = combo.popupOwnerWindow
                 if (owner && owner.childPopupCount !== undefined) {
                     leasedWindow = owner
                     owner.childPopupCount += 1
@@ -1590,7 +1591,7 @@ Kirigami.ApplicationWindow {
         parent: root.contentItem
         anchors.fill: parent
         z: 1000
-        visible: quickSettings.opened && !folderDialog.visible
+        visible: quickSettings.opened && !folderDialog.visible && quickWindow.childPopupCount === 0
         acceptedButtons: Qt.AllButtons
         onPressed: quickSettings.close()
     }
@@ -1790,17 +1791,34 @@ Kirigami.ApplicationWindow {
                         Label { text: qsTr("Remote audio playback:") }
                         AppCombo {
                             objectName: "quickAudioPlaybackMode"
+                            popupOwnerWindow: quickWindow
                             Layout.fillWidth: true
                             model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                             currentIndex: Number(rdp.config.audio)
                             onActivated: rdp.setOption("audio", currentIndex)
                         }
-                        Label { text: qsTr("Shared folder:") }
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.topMargin: 6
+                            Label { text: qsTr("Shared folder:") }
                             OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("Click Browse to select a folder to share") }
+                            AppToolButton {
+                                id: quickRemoveSharedFolder
+                                objectName: "quickRemoveSharedFolderButton"
+                                enabled: rdp.config.shareFolder.length > 0
+                                Accessible.name: qsTr("Stop sharing this folder")
+                                contentItem: Kirigami.Icon {
+                                    source: "dialog-close"
+                                    isMask: true
+                                    implicitWidth: 20; implicitHeight: 20
+                                    color: quickRemoveSharedFolder.enabled ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                                    Accessible.ignored: true
+                                }
+                                onClicked: rdp.setOption("shareFolder", "")
+                                ToolTip.text: qsTr("Stop sharing this folder")
+                                ToolTip.visible: hovered
+                            }
                             AppButton { objectName: "quickBrowseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = quickWindow; folderDialog.open() } }
-                            AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
                         }
                     }
                 }
