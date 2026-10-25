@@ -782,7 +782,9 @@ impl Session {
                                 // A cold host may still be creating and locking
                                 // its desktop. Do not tear down that first logon
                                 // before its image and reconnect grant can arrive.
-                                && now().duration_since(started) >= Duration::from_secs(15)
+                                // Allow the old transport's bounded handoff
+                                // and this desktop's first picture separately.
+                                && now().duration_since(started) >= Duration::from_secs(30)
                             {
                                 if reconnect_enabled && image_retries < 2 && !self.stopped() {
                                     image_retries += 1;
@@ -1613,6 +1615,9 @@ mod tests {
                 0,
                 10,
             ),
+            // A slow dual-monitor host can still be preparing its first
+            // picture after fifteen seconds. Do not replace that login.
+            (1, true, false, false, false, false, 1, "disconnected", 0, 20),
             (2, true, false, false, false, false, 2, "disconnected", 0, 0),
             (3, true, false, false, false, false, 3, "disconnected", 0, 0),
             (0, true, false, false, false, false, 3, "error", 0, 0),

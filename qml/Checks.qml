@@ -186,6 +186,8 @@ Item {
             checkLauncherReturn();
         else if (has("--check-loading-animation"))
             checkLoadingAnimation();
+        else if (has("--check-playback-popup"))
+            checkPlaybackPopup();
         else if (has("--check-history"))
             checkHistory();
         else if (has("--check-preflight")) {
@@ -625,6 +627,56 @@ Item {
                 });
             });
         });
+    }
+    function checkPlaybackPopup() {
+        const dialog = find("quickSettingsDialog"), mode = find("quickAudioPlaybackMode");
+        window.connectedView = true;
+        // Exercise the real dialog and its input while remaining offline.
+        find("quickSettingsTabs").enabled = true;
+        find("quickSettingsTabs").currentIndex = 1;
+        find("quickSettingsPages").enabled = true;
+        const previous = rdp.config.audio;
+        let checks = 0;
+        function open() {
+            dialog.open();
+            after(350, function () {
+                click(mode.objectName);
+                after(700, function () {
+                    require(dialog.opened && mode.popup.opened, "Playback choices closed immediately after opening");
+                    if (checks === 0 && has("--playback-screenshot"))
+                        capture(find("quickSettingsWindow"), arg("--playback-screenshot"));
+                    const choice = find("quickAudioPlaybackModePopupList").itemAtIndex(1);
+                    require(choice && choice.visible, "Playback choice is not visible");
+                    qtBridge.click(choice);
+                    after(250, function () {
+                        require(dialog.opened && !mode.popup.opened, "Playback selection changed the wrong popup: dialog="
+                            + dialog.opened + " list=" + mode.popup.opened + " audio=" + rdp.config.audio);
+                        require(rdp.config.audio === "1", "Playback selection did not reach the settings");
+                        click(mode.objectName);
+                        after(200, function () {
+                            const focus = mode.popup.contentItem.Window.window.activeFocusItem;
+                            qtBridge.key(focus, Qt.Key_Escape, 9, true, 0, true);
+                            qtBridge.key(focus, Qt.Key_Escape, 9, false, 0, true);
+                            after(200, function () {
+                                require(dialog.opened && !mode.popup.opened, "Escape changed the wrong popup: dialog="
+                                    + dialog.opened + " list=" + mode.popup.opened);
+                                dialog.close();
+                                checks += 1;
+                                if (checks < Qt.application.screens.length) {
+                                    window.screen = Qt.application.screens[checks];
+                                    after(200, open);
+                                } else {
+                                    rdp.setOption("audio", previous);
+                                    console.log("PASS playback list selection and Escape on", checks, "monitors");
+                                    done(0);
+                                }
+                            });
+                        });
+                    });
+                });
+            });
+        }
+        open();
     }
     function checkSavedLogin() {
         const host = rdp.config.computer, user = rdp.config.username, domain = rdp.config.domain;

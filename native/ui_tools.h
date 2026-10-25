@@ -21,7 +21,7 @@ public:
     Q_INVOKABLE QString framebuffer(Backend *backend);
     Q_INVOKABLE void touch(QQuickWindow *window,int kind,QPointF point);
     Q_INVOKABLE void click(QQuickItem *item);
-    Q_INVOKABLE void key(QQuickItem *item,int key,quint32 scan,bool down,int modifiers=0);
+    Q_INVOKABLE void key(QQuickItem *item,int key,quint32 scan,bool down,int modifiers=0,bool throughWindow=false);
     Q_INVOKABLE void mouse(QQuickWindow *window,int kind,QPointF point,int buttons=0);
     Q_INVOKABLE void wheel(QQuickItem *item,int x,int y,bool pixel=false);
     Q_INVOKABLE bool drop(QQuickItem *item,QString path);

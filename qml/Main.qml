@@ -468,7 +468,9 @@ Kirigami.ApplicationWindow {
             y: combo.height + 4
             width: combo.width
             padding: 6
-            popupType: Popup.Window
+            // Dialog lists share their owner's window and keyboard focus.
+            // Launcher history keeps its native popup beyond launcher bounds.
+            popupType: combo.Window.window === root ? Popup.Window : Popup.Item
             focus: true
             implicitHeight: Math.min(combo.count * combo.popupRowHeight,
                                      combo.removableConnections ? 4 * combo.popupRowHeight : 260,
@@ -478,6 +480,7 @@ Kirigami.ApplicationWindow {
                 id: popupContent
                 ListView {
                     id: popupList
+                    objectName: combo.objectName + "PopupList"
                     anchors.fill: parent
                     anchors.rightMargin: popupScrollBar.visible ? popupScrollBar.width + 6 : 0
                     clip: true
@@ -1062,12 +1065,12 @@ Kirigami.ApplicationWindow {
                             anchors.fill: parent
                             Label { text: qsTr("Remote audio playback:") }
                             AppCombo {
+                                objectName: "audioPlaybackMode"
                                 Layout.fillWidth: true
                                 model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                                 currentIndex: Number(rdp.config.audio)
                                 onActivated: rdp.setOption("audio", currentIndex)
                             }
-                            OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
                         }
                     }
                     AppGroup {
@@ -1079,11 +1082,14 @@ Kirigami.ApplicationWindow {
                                 OptionCheck { text: qsTr("Clipboard"); optionKey: "clipboard" }
                                 OptionCheck { objectName: "forwardShortcuts"; text: qsTr("Forward Keyboard Shortcuts"); optionKey: "keyboardMode"; checked: rdp.config.keyboardMode !== "0" }
                             }
-                            RowLayout {
+                            GridLayout {
+                                columns: 2
+                                columnSpacing: Kirigami.Units.largeSpacing
                                 OptionCheck { text: qsTr("Printers"); optionKey: "printers" }
                                 OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
+                                OptionCheck { objectName: "microphoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
+                                OptionCheck { objectName: "cameraSharing"; text: qsTr("Cameras"); optionKey: "camera" }
                             }
-                            OptionCheck { objectName: "cameraSharing"; text: qsTr("Passthrough this computer's cameras"); optionKey: "camera" }
                             Label { text: qsTr("Shared folder:") }
                             RowLayout {
                                 Layout.fillWidth: true
@@ -1614,6 +1620,7 @@ Kirigami.ApplicationWindow {
             }
             Item {
                 id: quickPages
+                objectName: "quickSettingsPages"
                 readonly property int currentIndex: quickTabs.currentIndex
                 enabled: rdp.state === "connected"
                 Layout.fillWidth: true
@@ -1731,19 +1738,22 @@ Kirigami.ApplicationWindow {
                         Note { visible: !rdp.sessionCapabilities.clipboard; text: qsTr("Clipboard sharing is unavailable on this server.") }
                         Kirigami.Separator { Layout.fillWidth: true; color: root.borderColor }
                         Note { text: qsTr("Device and audio changes apply when you restart the session.") }
-                        RowLayout {
+                        GridLayout {
+                            columns: 2
+                            columnSpacing: Kirigami.Units.largeSpacing
                             OptionCheck { objectName: "quickPrinters"; text: qsTr("Printers"); optionKey: "printers" }
                             OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
+                            OptionCheck { objectName: "quickMicrophoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
+                            OptionCheck { objectName: "quickCameraSharing"; text: qsTr("Cameras"); optionKey: "camera" }
                         }
                         Label { text: qsTr("Remote audio playback:") }
                         AppCombo {
+                            objectName: "quickAudioPlaybackMode"
                             Layout.fillWidth: true
                             model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                             currentIndex: Number(rdp.config.audio)
                             onActivated: rdp.setOption("audio", currentIndex)
                         }
-                        OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
-                        OptionCheck { objectName: "quickCameraSharing"; text: qsTr("Passthrough this computer's cameras"); optionKey: "camera" }
                         Label { text: qsTr("Shared folder:") }
                         RowLayout {
                             Layout.fillWidth: true

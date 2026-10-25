@@ -163,6 +163,26 @@ mod tests {
         });
     }
     #[test]
+    fn slow_previous_cleanup_can_finish_within_the_fifteen_second_handoff() {
+        let desktop = Desktop::default();
+        let stop = Arc::new(AtomicBool::new(false));
+        let owner = desktop.claim(stop.clone(), || true, Duration::from_secs(1)).unwrap();
+        std::thread::scope(|scope| {
+            let next = scope.spawn(|| desktop.claim(Arc::new(AtomicBool::new(false)), || true, Duration::from_secs(15)).unwrap());
+            let deadline = Instant::now() + Duration::from_secs(1);
+            while !stop.load(Ordering::Acquire) {
+                assert!(Instant::now() < deadline);
+                std::thread::yield_now();
+            }
+            // Acer's old transport needed nine seconds to release all desktop
+            // resources. It must retain exclusivity until that cleanup ends.
+            std::thread::sleep(Duration::from_secs(9));
+            assert!(!next.is_finished());
+            drop(owner);
+            drop(next.join().unwrap());
+        });
+    }
+    #[test]
     fn revoked_physical_generation_cannot_claim_or_evict() {
         let desktop = Desktop::default();
         let stop = Arc::new(AtomicBool::new(false));

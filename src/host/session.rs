@@ -61,7 +61,7 @@ fn login_screen_unit(operation: &str) -> Result<(), String> {
         "/usr/bin/timeout",
         &[
             "--signal=KILL",
-            "7",
+            "15",
             "/usr/bin/systemctl",
             "--user",
             &format!("--machine={user}@.host"),
@@ -72,7 +72,7 @@ fn login_screen_unit(operation: &str) -> Result<(), String> {
     .map(|_| ())
     .map_err(|error| {
         if error.is_empty() {
-            format!("The physical login screen could not {operation} within seven seconds")
+            format!("The physical login screen could not {operation} within fifteen seconds")
         } else {
             error
         }

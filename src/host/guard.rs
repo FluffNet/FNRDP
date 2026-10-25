@@ -90,12 +90,15 @@ pub(super) fn session_command(operation: &str, user_uid: u32) {
             .status();
     }
 }
-pub struct Login(UnixStream);
+pub struct Login {
+    stream: UnixStream,
+    prepared: bool,
+}
 impl Login {
     fn request(&mut self, operation: u8) -> Result<(), String> {
-        self.0.write_all(&[operation]).map_err(|e| e.to_string())?;
+        self.stream.write_all(&[operation]).map_err(|e| e.to_string())?;
         let mut reply = [0];
-        self.0.read_exact(&mut reply).map_err(|e| e.to_string())?;
+        self.stream.read_exact(&mut reply).map_err(|e| e.to_string())?;
         if reply == [1] {
             Ok(())
         } else {
@@ -103,7 +106,9 @@ impl Login {
         }
     }
     pub fn prepare(&mut self) -> Result<(), String> {
-        self.request(b'P')
+        self.request(b'P')?;
+        self.prepared = true;
+        Ok(())
     }
     pub fn ready(&mut self) -> Result<(), String> {
         self.request(b'R')
@@ -113,12 +118,16 @@ impl Login {
         self.request(b'A')
     }
     pub fn disconnected(&mut self, recover: bool) {
-        let _ = self.request(if recover { b'D' } else { b'L' });
+        // Authentication can succeed while a previous connection is still
+        // closing. That pending login has no desktop to lock or detach.
+        if self.prepared {
+            let _ = self.request(if recover { b'D' } else { b'L' });
+        }
     }
     pub fn cookie(&mut self) -> Result<reconnect::Cookie, String> {
         self.request(b'C')?;
         let mut bytes = crate::crypto::Secret(vec![0; 20]);
-        self.0.read_exact(&mut bytes.0).map_err(|e| e.to_string())?;
+        self.stream.read_exact(&mut bytes.0).map_err(|e| e.to_string())?;
         Ok(reconnect::Cookie {
             id: u32::from_le_bytes(bytes.0[..4].try_into().unwrap()),
             random: bytes.0[4..].try_into().unwrap(),
@@ -144,7 +153,7 @@ pub fn verify(user: &str, password: &str) -> Option<Login> {
         return None;
     }
     let mut reply = [0u8; 1];
-    (socket.read_exact(&mut reply).is_ok() && reply == [1]).then_some(Login(socket))
+    (socket.read_exact(&mut reply).is_ok() && reply == [1]).then_some(Login { stream: socket, prepared: false })
 }
 pub fn resume(user: &str, request: &reconnect::Request) -> Option<Login> {
     let mut socket = UnixStream::connect(format!("/run/fnrdp-host-auth-{user}/auth.sock")).ok()?;
@@ -160,7 +169,7 @@ pub fn resume(user: &str, request: &reconnect::Request) -> Option<Login> {
     crate::crypto::erase(&mut wire);
     sent.ok()?;
     let mut reply = [0];
-    (socket.read_exact(&mut reply).is_ok() && reply == [1]).then_some(Login(socket))
+    (socket.read_exact(&mut reply).is_ok() && reply == [1]).then_some(Login { stream: socket, prepared: false })
 }
 fn authenticate(
     mut stream: UnixStream,
@@ -462,5 +471,46 @@ pub fn run(user: &str) -> Result<(), String> {
             }
         }
         thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unprepared_login_does_not_send_a_desktop_disconnect() {
+        let (stream, mut broker) = UnixStream::pair().unwrap();
+        broker.set_nonblocking(true).unwrap();
+        let mut login = Login { stream, prepared: false };
+        login.disconnected(false);
+        login.disconnected(true);
+        let mut byte = [0];
+        assert_eq!(broker.read(&mut byte).unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
+    }
+
+    #[test]
+    fn only_successfully_prepared_logins_send_lock_or_recovery_requests() {
+        for (accepted, recover) in [(false, false), (true, false), (true, true)] {
+            let (stream, mut broker) = UnixStream::pair().unwrap();
+            let worker = thread::spawn(move || {
+                let mut operation = [0];
+                broker.read_exact(&mut operation).unwrap();
+                assert_eq!(operation, [b'P']);
+                broker.write_all(&[u8::from(accepted)]).unwrap();
+                if accepted {
+                    broker.read_exact(&mut operation).unwrap();
+                    assert_eq!(operation, [if recover { b'D' } else { b'L' }]);
+                    broker.write_all(&[1]).unwrap();
+                } else {
+                    assert_eq!(broker.read(&mut operation).unwrap(), 0);
+                }
+            });
+            let mut login = Login { stream, prepared: false };
+            assert_eq!(login.prepare().is_ok(), accepted);
+            login.disconnected(recover);
+            drop(login);
+            worker.join().unwrap();
+        }
     }
 }

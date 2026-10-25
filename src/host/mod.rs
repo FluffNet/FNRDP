@@ -557,11 +557,16 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 s.replaced.clone(),
                 || !STOPPING.load(Ordering::Acquire)
                     && PHYSICAL_TAKEOVER.load(Ordering::Acquire) == generation,
-                Duration::from_secs(8),
+                Duration::from_secs(15),
             ) {
                 Ok(lease) => s.ownership = Some(lease),
                 Err(error) => {
                     eprintln!("Authenticated desktop handover: {error}");
+                    // A busy or cancelled handover is a server refusal, not
+                    // a user logging off. Send the precise terminal reason.
+                    let rdp = (*(*peer).context.cast::<HostContext>()).rdp;
+                    freerdp_set_error_info(rdp, 7); // ERRINFO_SERVER_DENIED_CONNECTION
+                    freerdp_send_error_info(rdp);
                     return 0;
                 }
             }
