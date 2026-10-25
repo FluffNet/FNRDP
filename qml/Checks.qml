@@ -652,7 +652,13 @@ Item {
                     require(dialog.opened && mode.popup.opened, "Playback choices closed immediately after opening: dialog="
                         + dialog.opened + " popup=" + mode.popup.opened + " children=" + find("quickSettingsWindow").childPopupCount);
                     require(mode.popup.contentItem.mapToItem(mode, Qt.point(0, 0)).y >= mode.height,
-                        "Playback choices opened above their selector despite available screen space");
+                        "Playback choices opened above selector: offset=" + mode.popup.contentItem.mapToItem(mode, Qt.point(0, 0)).y
+                        + " selectorHeight=" + mode.height + " popupY=" + mode.popup.y + " popupHeight=" + mode.popup.height
+                        + " windowHeight=" + find("quickSettingsWindow").height);
+                    require(mode.popup.popupType === Popup.Item,
+                        "Playback choices must overlay the Quick Settings interface");
+                    require(mode.popup.contentItem.Window.window === find("quickSettingsWindow"),
+                        "Playback choices rendered in a separate window");
                     const openedPosition = mode.mapToGlobal(Qt.point(0, 0));
                     require(Math.abs(openedPosition.x - selectorPosition.x) < 2
                         && Math.abs(openedPosition.y - selectorPosition.y) < 2,

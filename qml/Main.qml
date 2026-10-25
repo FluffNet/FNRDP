@@ -380,7 +380,7 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
-        property bool popupBeyondWindow: false
+        property bool overlayInWindow: false
         property var popupOwnerWindow: combo.Window.window
         readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
@@ -471,15 +471,16 @@ Kirigami.ApplicationWindow {
             }
         }
         popup: Basic.Popup {
-            parent: combo.popupBeyondWindow ? combo.popupOwnerWindow.contentItem : combo
+            parent: combo.overlayInWindow ? combo.popupOwnerWindow.contentItem : combo
             objectName: combo.objectName + "Popup"
-            x: combo.popupBeyondWindow ? combo.mapToItem(parent, Qt.point(0, 0)).x : 0
-            y: (combo.popupBeyondWindow ? combo.mapToItem(parent, Qt.point(0, 0)).y : 0) + combo.height + 4
+            x: combo.overlayInWindow ? combo.mapToItem(parent, Qt.point(0, 0)).x : 0
+            y: (combo.overlayInWindow ? combo.mapToItem(parent, Qt.point(0, 0)).y : 0) + combo.height + 4
             width: combo.width
             padding: 6
-            // Native popups can extend downward past a small dialog's edge.
-            popupType: combo.removableConnections || combo.popupBeyondWindow ? Popup.Window : Popup.Item
+            // Settings choices overlay the interface; only history uses a window.
+            popupType: combo.removableConnections ? Popup.Window : Popup.Item
             property var leasedWindow: null
+            property real overlayTop: 0
             function releaseWindow() {
                 const owner = leasedWindow
                 leasedWindow = null
@@ -490,6 +491,12 @@ Kirigami.ApplicationWindow {
             }
             onAboutToShow: {
                 const owner = combo.popupOwnerWindow
+                if (combo.overlayInWindow) {
+                    const position = combo.mapToItem(owner.contentItem, Qt.point(0, combo.height + 4))
+                    overlayTop = position.y
+                    x = position.x
+                    y = position.y
+                }
                 if (owner && owner.childPopupCount !== undefined) {
                     leasedWindow = owner
                     owner.childPopupCount += 1
@@ -500,7 +507,10 @@ Kirigami.ApplicationWindow {
             focus: true
             implicitHeight: Math.min(combo.count * combo.popupRowHeight,
                                      combo.removableConnections ? 4 * combo.popupRowHeight : 260,
-                                     root.availableDesktopHeight - 24) + topPadding + bottomPadding
+                                     root.availableDesktopHeight - 24,
+                                     combo.overlayInWindow ? Math.max(combo.popupRowHeight,
+                                         combo.popupOwnerWindow.height - overlayTop - topPadding - bottomPadding - 12)
+                                         : root.availableDesktopHeight) + topPadding + bottomPadding
             background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
             contentItem: Item {
                 id: popupContent
@@ -1793,7 +1803,7 @@ Kirigami.ApplicationWindow {
                         AppCombo {
                             objectName: "quickAudioPlaybackMode"
                             popupOwnerWindow: quickWindow
-                            popupBeyondWindow: true
+                            overlayInWindow: true
                             Layout.fillWidth: true
                             model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                             currentIndex: Number(rdp.config.audio)
