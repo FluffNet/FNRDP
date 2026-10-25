@@ -1798,10 +1798,12 @@ Kirigami.ApplicationWindow {
                             currentIndex: Number(rdp.config.audio)
                             onActivated: rdp.setOption("audio", currentIndex)
                         }
+                        Label {
+                            Layout.topMargin: 6
+                            text: qsTr("Shared folder:")
+                        }
                         RowLayout {
                             Layout.fillWidth: true
-                            Layout.topMargin: 6
-                            Label { text: qsTr("Shared folder:") }
                             OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
                             AppToolButton {
                                 id: quickRemoveSharedFolder
