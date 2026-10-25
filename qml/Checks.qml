@@ -637,14 +637,26 @@ Item {
         find("quickSettingsPages").enabled = true;
         const previous = rdp.config.audio;
         let checks = 0;
+        function openChoices() {
+            if (has("--native-playback-input")) {
+                const point = mode.mapToGlobal(Qt.point(mode.width / 2, mode.height / 2));
+                console.log("PLAYBACK_CLICK", Math.round(point.x), Math.round(point.y));
+            } else click(mode.objectName);
+        }
         function open() {
             dialog.open();
             after(350, function () {
-                click(mode.objectName);
+                const selectorPosition = mode.mapToGlobal(Qt.point(0, 0));
+                openChoices();
                 after(700, function () {
-                    require(dialog.opened && mode.popup.opened, "Playback choices closed immediately after opening");
-                    require(mode.popup.popupType === Popup.Item,
-                        "Quick Settings playback choices differ from launcher choices");
+                    require(dialog.opened && mode.popup.opened, "Playback choices closed immediately after opening: dialog="
+                        + dialog.opened + " popup=" + mode.popup.opened + " children=" + find("quickSettingsWindow").childPopupCount);
+                    require(mode.popup.contentItem.mapToItem(mode, Qt.point(0, 0)).y >= mode.height,
+                        "Playback choices opened above their selector despite available screen space");
+                    const openedPosition = mode.mapToGlobal(Qt.point(0, 0));
+                    require(Math.abs(openedPosition.x - selectorPosition.x) < 2
+                        && Math.abs(openedPosition.y - selectorPosition.y) < 2,
+                        "Opening playback choices moved the controls");
                     if (checks === 0 && has("--playback-screenshot"))
                         capture(find("quickSettingsWindow"), arg("--playback-screenshot"));
                     const choice = find("quickAudioPlaybackModePopupList").itemAtIndex(1);
@@ -654,7 +666,7 @@ Item {
                         require(dialog.opened && !mode.popup.opened, "Playback selection changed the wrong popup: dialog="
                             + dialog.opened + " list=" + mode.popup.opened + " audio=" + rdp.config.audio);
                         require(rdp.config.audio === "1", "Playback selection did not reach the settings");
-                        click(mode.objectName);
+                        openChoices();
                         after(200, function () {
                             const focus = mode.popup.contentItem.Window.window.activeFocusItem;
                             qtBridge.key(focus, Qt.Key_Escape, 9, true, 0, true);

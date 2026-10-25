@@ -380,6 +380,7 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
+        property bool popupBeyondWindow: false
         property var popupOwnerWindow: combo.Window.window
         readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
@@ -470,14 +471,14 @@ Kirigami.ApplicationWindow {
             }
         }
         popup: Basic.Popup {
-            parent: combo
+            parent: combo.popupBeyondWindow ? combo.popupOwnerWindow.contentItem : combo
             objectName: combo.objectName + "Popup"
-            y: combo.height + 4
+            x: combo.popupBeyondWindow ? combo.mapToItem(parent, Qt.point(0, 0)).x : 0
+            y: (combo.popupBeyondWindow ? combo.mapToItem(parent, Qt.point(0, 0)).y : 0) + combo.height + 4
             width: combo.width
             padding: 6
-            // Use the same in-window choices in the launcher and Quick Settings.
-            // Only connection history needs a separate native popup.
-            popupType: combo.removableConnections ? Popup.Window : Popup.Item
+            // Native popups can extend downward past a small dialog's edge.
+            popupType: combo.removableConnections || combo.popupBeyondWindow ? Popup.Window : Popup.Item
             property var leasedWindow: null
             function releaseWindow() {
                 const owner = leasedWindow
@@ -1613,7 +1614,7 @@ Kirigami.ApplicationWindow {
         bottomPadding: 0
         spacing: 0
         modal: false
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        closePolicy: quickWindow.childPopupCount > 0 ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
         preferredWidth: -1
         maximumWidth: Screen.desktopAvailableWidth - 32
         maximumHeight: Screen.desktopAvailableHeight - 64
@@ -1792,6 +1793,7 @@ Kirigami.ApplicationWindow {
                         AppCombo {
                             objectName: "quickAudioPlaybackMode"
                             popupOwnerWindow: quickWindow
+                            popupBeyondWindow: true
                             Layout.fillWidth: true
                             model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                             currentIndex: Number(rdp.config.audio)
