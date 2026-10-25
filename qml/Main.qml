@@ -380,7 +380,7 @@ Kirigami.ApplicationWindow {
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
-        property bool overlayInWindow: false
+        property bool windowPopup: removableConnections
         property var popupOwnerWindow: combo.Window.window
         readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
@@ -471,14 +471,13 @@ Kirigami.ApplicationWindow {
             }
         }
         popup: Basic.Popup {
-            parent: combo.overlayInWindow ? combo.popupOwnerWindow.contentItem : combo
+            parent: combo
             objectName: combo.objectName + "Popup"
-            x: combo.overlayInWindow ? combo.mapToItem(parent, Qt.point(0, 0)).x : 0
-            y: (combo.overlayInWindow ? combo.mapToItem(parent, Qt.point(0, 0)).y : 0) + combo.height + 4
+            y: combo.height + 4
             width: combo.width
             padding: 6
             // A child popup overlays the interface and can cross its window edge.
-            popupType: combo.removableConnections || combo.overlayInWindow ? Popup.Window : Popup.Item
+            popupType: combo.windowPopup ? Popup.Window : Popup.Item
             property var leasedWindow: null
             function releaseWindow() {
                 const owner = leasedWindow
@@ -490,11 +489,6 @@ Kirigami.ApplicationWindow {
             }
             onAboutToShow: {
                 const owner = combo.popupOwnerWindow
-                if (combo.overlayInWindow) {
-                    const position = combo.mapToItem(owner.contentItem, Qt.point(0, combo.height + 4))
-                    x = position.x
-                    y = position.y
-                }
                 if (owner && owner.childPopupCount !== undefined) {
                     leasedWindow = owner
                     owner.childPopupCount += 1
@@ -1798,7 +1792,7 @@ Kirigami.ApplicationWindow {
                         AppCombo {
                             objectName: "quickAudioPlaybackMode"
                             popupOwnerWindow: quickWindow
-                            overlayInWindow: true
+                            windowPopup: true
                             Layout.fillWidth: true
                             model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
                             currentIndex: Number(rdp.config.audio)
