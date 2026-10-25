@@ -16,6 +16,25 @@ Network recovery restores fresh encrypted UDP negotiation in the native client. 
 
 Built-in host certificates are checked when the host manager starts or hosting is configured. New and renewed certificates last ten years; a certificate with less than 30 days remaining is renewed using the existing private key. Healthy certificates stay unchanged. A missing certificate is rebuilt from the retained key. Legacy RDP keeps its separate RSA 2048 identity. Renewal changes the certificate fingerprint and may require a fresh client trust decision. These are startup checks, not a background certificate authority or a change to client verification.
 
+## Focused-session Wi-Fi discovery
+
+While any connected FNRDP session window is focused, the optional on-demand
+`fnrdp-network.service` temporarily pauses wpa_supplicant background discovery on
+each connected Wi-Fi adapter. The launcher, unfocused or minimized sessions and
+disconnected adapters retain normal scanning. Explicit scans requested by the
+network settings UI are not blocked. No saved NetworkManager profiles change.
+
+The unprivileged client sends focus events over the local system bus. Adapter
+state and hotplug notifications drive reconciliation; steady five-second lease
+renewals do not query adapters or request scans. An owner disappearing restores
+its settings; a stale lease expires after 15 seconds. A root-private journal in
+`/run/fnrdp-network` also permits restoration after a helper crash. Originals are
+restored only for the same adapter and supplicant profile generation, without
+overwriting newer external settings. The helper activates independently of
+whether FNRDP hosting is enabled and exits after a minute without work. Systems
+without the helper or a supported supplicant continue connecting normally.
+See the [implementation and validation report](docs/wifi-session-focus-2026-10-25.md).
+
 ## Shared folders
 
 Choose a folder under **Local Resources > Shared folder** on the connecting computer, then connect or restart the connection. The remote session exposes it as **Shared**.

@@ -77,6 +77,10 @@ post_install() {
 }
 
 fnrdp_upgrade_host() {
+    # Refresh an already-running client helper without starting a disabled host
+    # or activating a network helper that has never been needed.
+    systemctl daemon-reload || return 1
+    systemctl try-restart fnrdp-network.service || return 1
     fnrdp_discovery=$(systemctl is-active fnrdp-host.service 2>/dev/null || true)
     fnrdp_units=$(systemctl list-units --type=service --state=active,activating,reloading --plain --no-legend 'fnrdp-host@*.service') || return 1
     fnrdp_running=$(printf '%s\n' "$fnrdp_units" | awk '{print $1}')
@@ -90,9 +94,7 @@ fnrdp_upgrade_host() {
         return $?
     fi
 
-    # Pacman has already replaced the unit files. Reload before stopping them
-    # so systemd uses the new shutdown limits without stale-unit warnings.
-    systemctl daemon-reload || return 1
+    # Unit files were reloaded above before stopping any owner.
     printf 'Restarting FNRDP host after upgrade; all inbound RDP connections will disconnect.\n'
     # Stop discovery first so it cannot recreate workers during the upgrade.
     # Unit names come only from systemd; splitting this whitespace list is intended.
@@ -121,6 +123,7 @@ post_remove() {
 
 pre_remove() {
     if [ -d /run/systemd/system ]; then
+        systemctl stop fnrdp-network.service || true
         systemctl disable --now fnrdp-host.service || true
         systemctl stop 'fnrdp-host@*.service' 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service fnrdp-name.service || true
     fi

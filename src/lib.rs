@@ -18,6 +18,7 @@ mod memory;
 mod microphone;
 mod monitors;
 mod native_graphics;
+mod network_focus;
 mod places;
 mod ping;
 mod pointer_lock;

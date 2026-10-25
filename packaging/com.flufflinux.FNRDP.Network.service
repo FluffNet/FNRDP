@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=com.flufflinux.FNRDP.Network
+Exec=/usr/bin/fnrdp-host --network-session
+User=root
+SystemdService=fnrdp-network.service

@@ -1,0 +1,28 @@
+[Unit]
+Description=FNRDP client Wi-Fi discovery coordination
+After=dbus.service
+
+[Service]
+Type=dbus
+BusName=com.flufflinux.FNRDP.Network
+ExecStart=/usr/bin/fnrdp-host --network-session
+ExecStopPost=/usr/bin/fnrdp-host --restore-network-scans
+RuntimeDirectory=fnrdp-network
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+TimeoutStopSec=5s
+Restart=on-failure
+RestartSec=1s
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitCORE=0

@@ -50,7 +50,7 @@ fn live_upgrade_pulls_new_helpers_and_bounds_an_unresponsive_worker() {
     let mut upgraded = Vec::new();
     for file in fs::read_dir(&root).unwrap().map(Result::unwrap) {
         let name = file.file_name().to_str().unwrap().to_string();
-        if !name.ends_with(".service") {
+        if !name.starts_with("fnrdp-") || !name.ends_with(".service") || name == "fnrdp-network.service" {
             continue;
         }
         let mut original = fs::read_to_string(file.path()).unwrap();

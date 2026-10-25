@@ -34,7 +34,7 @@ if [ "$1" = "$FNRDP_TEST_FAIL" ]; then exit 1; fi
 case "$1" in
  is-active) printf '%s\n' "$FNRDP_TEST_STATE"; [ "$FNRDP_TEST_STATE" = active ] ;;
  list-units) printf '%s' "$FNRDP_TEST_UNITS" ;;
- stop|start|daemon-reload) exit 0 ;;
+ stop|start|try-restart|daemon-reload) exit 0 ;;
  *) exit 99 ;;
 esac
 "#,
@@ -53,6 +53,7 @@ esac
         ("active", units, "stop"),
         ("active", units, "daemon-reload"),
         ("active", units, "start"),
+        ("active", units, "try-restart"),
     ] {
         fs::write(&log, "").unwrap();
         let output = Command::new("sh")
@@ -86,7 +87,10 @@ esac
             continue;
         }
         if state == "inactive" && workers.is_empty() {
-            assert!(!calls.contains("stop ") && !calls.contains("start "));
+            assert!(
+                !calls.lines().any(|line| line.starts_with("stop ") || line.starts_with("start "))
+            );
+            assert!(calls.contains("try-restart fnrdp-network.service"));
             assert!(calls.contains("daemon-reload"));
             continue;
         }
@@ -224,7 +228,7 @@ fn every_packaged_host_helper_is_pulled_in_when_the_host_starts() {
     let mut units = BTreeMap::new();
     for file in fs::read_dir(&packaging).unwrap().map(Result::unwrap) {
         let name = file.file_name().to_str().unwrap().to_string();
-        if name.ends_with(".service") {
+        if name.starts_with("fnrdp-") && name.ends_with(".service") && name != "fnrdp-network.service" {
             assert!(
                 cmake.contains(&format!("packaging/{name}")),
                 "Uninstalled unit: {name}"
@@ -292,5 +296,25 @@ fn every_packaged_host_helper_is_pulled_in_when_the_host_starts() {
                 "{unit}: missing {key}={required}"
             );
         }
+    }
+}
+
+#[test]
+fn client_network_service_activates_independently_and_preserves_crash_recovery() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let unit = fs::read_to_string(root.join("packaging/fnrdp-network.service")).unwrap();
+    assert!(!unit.contains("[Install]"));
+    assert!(!unit.contains("Requires=fnrdp-host") && !unit.contains("PartOf=fnrdp-host"));
+    assert!(unit.contains("Type=dbus") && unit.contains("BusName=com.flufflinux.FNRDP.Network"));
+    assert!(unit.contains("--restore-network-scans") && unit.contains("RuntimeDirectoryPreserve=yes"));
+    let activation = fs::read_to_string(root.join("packaging/com.flufflinux.FNRDP.Network.service")).unwrap();
+    assert!(activation.contains("SystemdService=fnrdp-network.service"));
+    let cmake = fs::read_to_string(root.join("CMakeLists.txt")).unwrap();
+    for name in [
+        "fnrdp-network.service",
+        "com.flufflinux.FNRDP.Network.service",
+        "com.flufflinux.FNRDP.Network.conf",
+    ] {
+        assert!(cmake.contains(&format!("packaging/{name}")));
     }
 }

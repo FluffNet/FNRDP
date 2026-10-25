@@ -23,6 +23,7 @@ depend = kirigami
 depend = qqc2-desktop-style
 depend = breeze-icons
 optdepend = kwallet: system password wallet
+optdepend = wpa_supplicant: focused-session Wi-Fi background scan coordination
 depend = kwayland
 depend = wayland
 depend = libkscreen

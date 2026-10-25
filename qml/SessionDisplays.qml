@@ -28,6 +28,11 @@ Item {
     property string projectionKey: ""
     property var shortcutStatus: ({ available: false, active: false })
     property var mouseCapture: ({active:false,requested:false,supported:false})
+    readonly property bool networkSessionFocused: primaryWindow.connectedView && rdp.state === "connected"
+        && !suspended && ((primaryWindow.active && primaryWindow.visibility !== Window.Minimized)
+            || views.some(view => view.window.active && view.window.visibility !== Window.Minimized))
+    onNetworkSessionFocusedChanged: qtBridge.io({op:"network-focus",enabled:networkSessionFocused})
+    Component.onCompleted: qtBridge.io({op:"network-focus",enabled:networkSessionFocused})
     function releaseMouse() {
         if (primaryView) primaryView.remoteSurface.releaseInput();
         for (const view of views) view.item.remoteSurface.releaseInput();
@@ -66,7 +71,10 @@ Item {
         function onConfigChanged() { manager.scheduleShortcuts(); }
         function onStateChanged() { manager.scheduleShortcuts(); if (rdp.state !== "connected") manager.releaseMouse(); }
     }
-    Component.onDestruction: qtBridge.io({ op: "shortcut-forwarding", enabled: false });
+    Component.onDestruction: {
+        qtBridge.io({op:"network-focus",enabled:false});
+        qtBridge.io({op:"shortcut-forwarding",enabled:false});
+    }
     signal layoutWarning(string message)
     onUseMultimonChanged: if (fullscreen) {
         primaryOnly = false;

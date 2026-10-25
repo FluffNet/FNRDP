@@ -1761,6 +1761,12 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| a == "--physical-seat") {
         return seat::run();
     }
+    if args.first().is_some_and(|a| a == "--network-session") {
+        return crate::network_focus::service::serve();
+    }
+    if args.first().is_some_and(|a| a == "--restore-network-scans") {
+        return crate::network_focus::service::restore();
+    }
     if args.first().is_some_and(|a| a == "--router") {
         return router::run();
     }
