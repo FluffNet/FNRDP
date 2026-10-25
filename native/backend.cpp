@@ -175,7 +175,7 @@ void Backend::connectToHost(QString password, bool remember, bool savedPassword)
     const auto screens=MonitorLayout::hostScreens();
     QJsonArray monitors;
     for(const auto &s:screens)monitors.append(QJsonObject{{"name",s.name},{"x",s.geometry.x()},{"y",s.geometry.y()},{"width",s.geometry.width()},{"height",s.geometry.height()},{"physicalWidth",s.physicalSize.width()},{"physicalHeight",s.physicalSize.height()},{"refreshRate",s.refreshRate},{"orientation",s.orientation},{"primary",s.primary},{"scale",s.pixelRatio}});
-    const auto plan=QJsonDocument(QJsonObject{{"screens",monitors},{"initial",true},{"options",QJsonObject::fromVariantMap(m_config)}}).toJson(QJsonDocument::Compact);
+    const auto plan=QJsonDocument(QJsonObject{{"screens",monitors},{"initial",true},{"options",QJsonObject::fromVariantMap(m_config)},{"preferredScreen",QGuiApplication::focusWindow() && QGuiApplication::focusWindow()->screen() ? QGuiApplication::focusWindow()->screen()->name() : QString()}}).toJson(QJsonDocument::Compact);
     const auto initialLayout=MonitorLayout::fromValue(rustObject(fnrdp_display_plan(plan.constData())));
     setMultiMonitorActive(initialLayout.monitors.size() > 1);
     m_session = new Session(m_config, std::move(password),

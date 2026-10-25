@@ -705,6 +705,8 @@ Item {
                 projections: displays.views.map(function (view) {
                     const crop = view.item.viewport;
                     return { screen: view.name, x: crop.x, y: crop.y, width: crop.width, height: crop.height,
+                        windowScreen: view.window.screen.name, windowWidth: view.window.width,
+                        windowHeight: view.window.height, windowScale: displayPlatform.pixelRatio(view.window),
                         visibility: view.window.visibility, visible: view.window.visible, active: view.window.active,
                         barVisible: view.item.barVisible, barPaintVisible: view.item.barPaintVisible,
                         waitingTintVisible: view.window === window ? find("connectionProgressDialog").visible : view.window.waitingTintVisible };
@@ -1031,21 +1033,22 @@ Item {
             require(displays.fullscreen && displays.monitorCount === plan.monitors.length, "Fullscreen views differ from topology");
             for (let i = 0; i < displays.views.length; ++i) {
                 const view = displays.views[i], m = plan.monitors[i], g = displayPlatform.screenGeometry(m.name);
-                require(view.window.visibility === Window.FullScreen && view.window.width === g.width && view.window.height === g.height, "Wrong output geometry");
+                require(view.window.screen.name === m.name && view.window.visibility === Window.FullScreen && view.window.width === g.width && view.window.height === g.height, "Wrong output geometry");
                 require(plan.monitors.length === 1 ? view.item.viewport.width === 0 && view.item.viewport.height === 0
                     : view.item.viewport.x === m.x - plan.bounds.x && view.item.viewport.y === m.y - plan.bounds.y && view.item.viewport.width === m.width && view.item.viewport.height === m.height, "Wrong framebuffer crop");
-                require(view.item.barVisible === (i === 0), "Primary bar placement wrong");
+                require(view.item.barVisible === (view.window === window), "Primary bar placement wrong");
                 require(displays.remoteResolutions[i].width === m.width && displays.remoteResolutions[i].height === m.height,
                     "Quick settings used combined or logical dimensions for a monitor");
-                if (i > 0)
+                if (view.window !== window)
                     require((view.window.flags & Qt.Tool) === Qt.Tool && view.window.transientParent === window, "Ungrouped satellite");
                 capture(view.window, folder + "/" + m.name + ".png");
             }
-            const source = displays.views[0].item, target = displays.views[1], g = displayPlatform.screenGeometry(target.name), saved = rdp.connectionBarState;
+            const homeView = displays.views.find(view => view.window === window);
+            const source = homeView.item, target = displays.views.find(view => view !== homeView), g = displayPlatform.screenGeometry(target.name), saved = rdp.connectionBarState;
             require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Cross-output drag refused");
             require(source.barVisible && !source.barPaintVisible && target.item.barPaintVisible,
                 "Cross-output drag painted the old bar before release");
-            const home = displayPlatform.screenGeometry(displays.views[0].name);
+            const home = displayPlatform.screenGeometry(homeView.name);
             require(displays.moveBar(source, Qt.point(home.x + 1, home.y + home.height / 2), 0.5, 0, false), "Return drag refused");
             require(source.barPaintVisible && !target.item.barPaintVisible, "Return drag retained the other bar");
             require(displays.moveBar(source, Qt.point(g.x + 1, g.y + g.height / 2), 0.5, 0, false), "Second crossing refused");

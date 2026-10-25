@@ -21,6 +21,7 @@ Item {
     property bool suspended: false
     property bool minimizePending: false
     property bool primaryOnly: false
+    property string singleScreenName: ""
     property bool moving: false
     property int barScreen: 0
     property bool useMultimon: rdp.config.useMultimon === "1"
@@ -77,6 +78,7 @@ Item {
     }
     signal layoutWarning(string message)
     onUseMultimonChanged: if (fullscreen) {
+        if (!useMultimon) singleScreenName = primaryWindow.screen.name;
         primaryOnly = false;
         rebuild();
     }
@@ -101,6 +103,7 @@ Item {
         projectionKey = "";
         lastWarning = "";
         primaryOnly = false;
+        singleScreenName = "";
         suspended = false;
         minimizePending = false;
         rdp.setMultiMonitorActive(false);
@@ -128,6 +131,7 @@ Item {
         if (primaryWindow.visibility === Window.FullScreen) {
             if (!fullscreen) {
                 primaryOnly = false;
+                singleScreenName = primaryWindow.screen.name;
                 rebuild();
             } else
                 for (const view of views)
@@ -149,7 +153,7 @@ Item {
         const layout = displayPlatform.plan(useMultimon, !!forcePrimary || primaryOnly, {
             connected: rdp.state === "connected", width: rdp.remoteWidth,
             height: rdp.remoteHeight, displayControl: !!rdp.sessionCapabilities.displayControl
-        });
+        }, singleScreenName || primaryWindow.screen.name);
         if (layout.warning && layout.warning !== lastWarning)
             layoutWarning(layout.warning);
         lastWarning = layout.warning || "";
@@ -165,13 +169,20 @@ Item {
             return;
         }
         clearSecondary();
+        if (layout.monitors.length === 1) singleScreenName = layout.monitors[0].name;
         projectionKey = key;
         fullscreen = true;
         const next = [];
+        // Keep the existing window on its current output. The RDP primary
+        // monitor can use a satellite; moving an already-fullscreen Wayland
+        // window between outputs can leave its native surface on the old one.
+        const currentScreen = primaryWindow.screen.name;
+        const mainScreen = layout.monitors.some(m => m.name === currentScreen)
+            ? currentScreen : layout.monitors[0].name;
         for (let i = 0; i < layout.monitors.length; ++i) {
             const m = layout.monitors[i];
             let window = primaryWindow, view = primaryView;
-            if (i > 0) {
+            if (m.name !== mainScreen) {
                 window = satelliteComponent.createObject(manager);
                 view = primaryWindow.sessionViewComponent.createObject(window.contentItem, {
                     width: Qt.binding(function () {
@@ -192,7 +203,7 @@ Item {
                 displayPlatform.satellite(window, primaryWindow);
             }
             if (!displayPlatform.place(window, m.name)) {
-                if (i > 0)
+                if (window !== primaryWindow)
                     window.destroy();
                 continue;
             }
@@ -201,8 +212,8 @@ Item {
             // Keep the monitor request below independent from this image crop.
             view.viewport = layout.wholeDesktop || layout.monitors.length === 1 ? Qt.rect(0, 0, 0, 0)
                 : Qt.rect(m.x - layout.bounds.x, m.y - layout.bounds.y, m.width, m.height);
-            view.barVisible = i === 0;
-            view.barPaintVisible = i === 0;
+            view.barVisible = window === primaryWindow;
+            view.barPaintVisible = window === primaryWindow;
             next.push({
                 window: window,
                 item: view,
@@ -212,6 +223,7 @@ Item {
                 window.showFullScreen();
         }
         views = next;
+        barScreen = Math.max(0, next.findIndex(view => view.window === primaryWindow));
         if (changed)
             rdp.saveConnectionBarState("top", 0.5, rdp.connectionBarState.width, true);
         primaryView.restoreBar(rdp.connectionBarState);
@@ -220,8 +232,9 @@ Item {
     }
     function startFullscreen() {
         suspended = false;
-        const layout = displayPlatform.plan(useMultimon, primaryOnly);
-        if (layout.monitors.length)
+        singleScreenName = primaryWindow.screen.name;
+        const layout = displayPlatform.plan(useMultimon, primaryOnly, {}, singleScreenName);
+        if (layout.monitors.length === 1)
             displayPlatform.place(primaryWindow, layout.monitors[0].name);
         primaryWindow.showFullScreen();
         visibilityTimer.restart();

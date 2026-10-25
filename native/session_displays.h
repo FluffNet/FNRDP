@@ -17,7 +17,7 @@ public:
     explicit DisplayPlatform(QObject *parent=nullptr);
     ~DisplayPlatform() override;
     QVariantList screens() const;int hostMonitorCount() const;
-    Q_INVOKABLE QVariantMap plan(bool all,bool primaryOnly=false,QVariantMap remote={}) const;
+    Q_INVOKABLE QVariantMap plan(bool all,bool primaryOnly=false,QVariantMap remote={},QString preferredScreen={}) const;
     Q_INVOKABLE QRect screenGeometry(QString name) const;
     Q_INVOKABLE double pixelRatio(QQuickWindow *window) const;
     Q_INVOKABLE void watchWindow(QQuickWindow *window);
