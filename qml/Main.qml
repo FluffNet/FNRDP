@@ -1108,7 +1108,14 @@ Kirigami.ApplicationWindow {
                                 OptionCheck { text: qsTr("Printers"); optionKey: "printers" }
                                 OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
                                 OptionCheck { objectName: "microphoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
-                                OptionCheck { objectName: "cameraSharing"; text: qsTr("Cameras"); optionKey: "camera" }
+                                OptionCheck {
+                                    objectName: "cameraSharing"
+                                    text: qsTr("Cameras")
+                                    optionKey: "camera"
+                                    enabled: false
+                                    ToolTip.text: qsTr("Camera passthrough is not ready yet.")
+                                    ToolTip.visible: hovered
+                                }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
@@ -1787,7 +1794,14 @@ Kirigami.ApplicationWindow {
                             OptionCheck { objectName: "quickPrinters"; text: qsTr("Printers"); optionKey: "printers" }
                             OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
                             OptionCheck { objectName: "quickMicrophoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
-                            OptionCheck { objectName: "quickCameraSharing"; text: qsTr("Cameras"); optionKey: "camera" }
+                            OptionCheck {
+                                objectName: "quickCameraSharing"
+                                text: qsTr("Cameras")
+                                optionKey: "camera"
+                                enabled: false
+                                ToolTip.text: qsTr("Camera passthrough is not ready yet.")
+                                ToolTip.visible: hovered
+                            }
                         }
                         Label { text: qsTr("Remote audio playback:") }
                         AppButton {
