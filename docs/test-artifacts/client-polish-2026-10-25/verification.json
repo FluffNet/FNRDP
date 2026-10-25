@@ -17,5 +17,17 @@
     "clientsRestartedByAgent": false
   },
   "clientSha256": "c2fea7a362ae2272f91b6b8b5adeaaa36e8a53190c81ee2370679925f47df5a1",
-  "hostSha256": "bb2442eb6af6e3c2ebb2d767d0e3d2ddbe4d92f9bf22f466f2a94697e0735d19"
+  "hostSha256": "bb2442eb6af6e3c2ebb2d767d0e3d2ddbe4d92f9bf22f466f2a94697e0735d19",
+  "testVmSync": {
+    "date": "2026-10-26",
+    "address": "192.168.0.24",
+    "version": "2026.10-6",
+    "hostAndClient": "same SHA-256 as Acer, shy-pc and dev VM",
+    "verifiedFiles": 34,
+    "kwin": "6.8.0-1",
+    "retainedAdapter": "bcc77b061cb03b780/main.qml",
+    "accountHostsActive": 6,
+    "legacyKrdp": "replaced by the FNRDP package",
+    "missingLibraryDependencies": false
+  }
 }
