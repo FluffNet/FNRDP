@@ -643,6 +643,8 @@ Item {
                 click(mode.objectName);
                 after(700, function () {
                     require(dialog.opened && mode.popup.opened, "Playback choices closed immediately after opening");
+                    require(mode.popup.contentItem.mapToItem(mode, Qt.point(0, 0)).y >= mode.height,
+                        "Playback choices opened above their selector despite available space");
                     if (checks === 0 && has("--playback-screenshot"))
                         capture(find("quickSettingsWindow"), arg("--playback-screenshot"));
                     const choice = find("quickAudioPlaybackModePopupList").itemAtIndex(1);

@@ -468,9 +468,27 @@ Kirigami.ApplicationWindow {
             y: combo.height + 4
             width: combo.width
             padding: 6
-            // Dialog lists share their owner's window and keyboard focus.
-            // Launcher history keeps its native popup beyond launcher bounds.
-            popupType: combo.Window.window === root ? Popup.Window : Popup.Item
+            // Ordinary launcher choices fit inside the window. History and
+            // session dialogs need a native popup beyond their window bounds.
+            popupType: combo.removableConnections || combo.Window.window !== root ? Popup.Window : Popup.Item
+            property var leasedWindow: null
+            function releaseWindow() {
+                const owner = leasedWindow
+                leasedWindow = null
+                if (owner) {
+                    owner.childPopupCount = Math.max(0, owner.childPopupCount - 1)
+                    owner.recheckOutsideFocus()
+                }
+            }
+            onAboutToShow: {
+                const owner = combo.Window.window
+                if (owner && owner.childPopupCount !== undefined) {
+                    leasedWindow = owner
+                    owner.childPopupCount += 1
+                }
+            }
+            onClosed: releaseWindow()
+            Component.onDestruction: releaseWindow()
             focus: true
             implicitHeight: Math.min(combo.count * combo.popupRowHeight,
                                      combo.removableConnections ? 4 * combo.popupRowHeight : 260,
@@ -1094,7 +1112,7 @@ Kirigami.ApplicationWindow {
                             RowLayout {
                                 Layout.fillWidth: true
                                 OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
-                                AppButton { icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: folderDialog.open() }
+                                AppButton { objectName: "browseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = root; folderDialog.open() } }
                                 AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
                             }
                             Note { text: qsTr("The folder appears as Shared on the remote computer. Availability of printers, smart cards, and audio depends on the remote computer.") }
@@ -1415,6 +1433,7 @@ Kirigami.ApplicationWindow {
         id: fittedWindow
         required property var dialog
         property bool keepOpenForChildWindow: false
+        property int childPopupCount: 0
         property bool closeOnFocusLoss: true
         property bool rejectOnDismiss: false
         property bool dragStarted: false
@@ -1463,16 +1482,21 @@ Kirigami.ApplicationWindow {
         onHeightChanged: Qt.callLater(fitContent)
         onFittedWidthChanged: Qt.callLater(fitContent)
         onFittedHeightChanged: Qt.callLater(fitContent)
+        function recheckOutsideFocus() {
+            if (closeOnFocusLoss && hadFocus && dialog.opened && !active
+                    && !keepOpenForChildWindow && childPopupCount === 0 && visibility !== Window.Minimized)
+                outsideClose.restart()
+        }
         onActiveChanged: {
             if (active) { hadFocus = true; outsideClose.stop() }
-            else if (closeOnFocusLoss && hadFocus && dialog.opened && !keepOpenForChildWindow && visibility !== Window.Minimized)
-                outsideClose.restart()
+            else recheckOutsideFocus()
         }
         Timer {
             id: outsideClose
             interval: 50
             onTriggered: if (fittedWindow.closeOnFocusLoss && !fittedWindow.active && fittedWindow.dialog.opened
-                && !fittedWindow.keepOpenForChildWindow && fittedWindow.visibility !== Window.Minimized)
+                && !fittedWindow.keepOpenForChildWindow && fittedWindow.childPopupCount === 0
+                && fittedWindow.visibility !== Window.Minimized)
                 fittedWindow.dismissDialog()
         }
         onClosing: function(event) { event.accepted = false; dismissDialog() }
@@ -1758,7 +1782,7 @@ Kirigami.ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
-                            AppButton { objectName: "quickBrowseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: folderDialog.open() }
+                            AppButton { objectName: "quickBrowseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = quickWindow; folderDialog.open() } }
                             AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
                         }
                     }
@@ -2534,5 +2558,5 @@ Kirigami.ApplicationWindow {
     }
     FileDialog { id: openDialog; title: qsTr("Open connection settings"); nameFilters: [qsTr("Remote Desktop files (*.rdp)")]; onAccepted: rdp.openProfile(selectedFile) }
     FileDialog { id: saveDialog; title: qsTr("Save connection settings"); nameFilters: [qsTr("Remote Desktop files (*.rdp)")]; fileMode: FileDialog.SaveFile; defaultSuffix: "rdp"; onAccepted: rdp.saveProfile(selectedFile) }
-    FolderDialog { id: folderDialog; title: qsTr("Choose a folder to share"); onAccepted: rdp.setSharedFolder(selectedFolder) }
+    FolderDialog { id: folderDialog; objectName: "sharedFolderDialog"; parentWindow: root; title: qsTr("Choose a folder to share"); onAccepted: rdp.setSharedFolder(selectedFolder) }
 }
