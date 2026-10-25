@@ -188,6 +188,9 @@ pub fn arguments(input: &str) -> Result<String, String> {
     if yes(&c, "microphone", false) {
         a.push("/microphone".into());
     }
+    if yes(&c, "camera", false) {
+        a.push("/dvc:rdpecam".into());
+    }
     if yes(&c, "printers", false) {
         a.push("/printer".into());
     }
@@ -317,6 +320,7 @@ pub fn export_profile(input: &str) -> Result<String, String> {
         let value = get(&c, key, default);
         lines.push(format!("{rdp}:{kind}:{value}\r\n"));
     }
+    lines.push(format!("camerastoredirect:s:{}\r\n", if yes(&c, "camera", false) { "*" } else { "" }));
     lines.push("enablecredsspsupport:i:1\r\n".into());
     lines.push("prompt for credentials:i:1\r\n".into());
     if !get(&c, "gateway", "").is_empty() {
@@ -335,6 +339,10 @@ pub fn import_profile(input: &str) -> Result<String, String> {
         let name = parts.next().unwrap_or("").trim().to_lowercase();
         let kind = parts.next().unwrap_or("");
         let value = parts.next().unwrap_or("").trim_end_matches('\r');
+        if name == "camerastoredirect" {
+            if kind != "s" || !matches!(value, "" | "*") { return Err("Only all-camera or disabled camera profiles are supported.".into()); }
+            c.insert("camera".into(), if value == "*" { "1" } else { "0" }.into());
+        }
         if let Some(&(_, key, expected, _)) = PROFILE.iter().find(|&&(rdp, ..)| rdp == name) {
             if kind != expected || value.contains(['\t', '\r', '\0']) {
                 return Err(format!("Invalid RDP property: {name}"));
@@ -401,6 +409,18 @@ pub unsafe extern "C" fn fnrdp_string_free(value: *mut c_char) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn camera_sharing_is_opt_in_and_profile_restrictions_never_broaden() {
+        assert!(!arguments("computer\tlocalhost\n").unwrap().contains("/dvc:rdpecam"));
+        assert!(arguments("computer\tlocalhost\ncamera\t1\n").unwrap().contains("/dvc:rdpecam"));
+        let profile = export_profile("computer\tlocalhost\ncamera\t1\n").unwrap();
+        assert!(profile.contains("camerastoredirect:s:*\r\n"));
+        assert_eq!(config(&import_profile(&profile).unwrap()).unwrap()["camera"], "1");
+        assert_eq!(config(&import_profile("full address:s:localhost\r\ncamerastoredirect:s:\r\n").unwrap()).unwrap()["camera"], "0");
+        for value in ["camerastoredirect:s:usb-selected-device\n", "camerastoredirect:i:1\n"] {
+            assert!(import_profile(value).is_err());
+        }
+    }
     #[test]
     fn multi_monitor_profile_and_display_channel() {
         let profile = export_profile("computer\tlocalhost\n").unwrap();

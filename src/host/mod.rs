@@ -1,6 +1,7 @@
 //! FNRDP Host. System FreeRDP handles the protocol; Rust owns all host policy.
 #![allow(unsafe_op_in_unsafe_fn)]
 mod audio;
+mod camera;
 mod auth;
 mod wallet_login;
 mod clipboard;
@@ -140,6 +141,7 @@ struct PeerState {
     native_drop: Option<native_drop::Relay>,
     display: Option<display::Channel>,
     audio: Option<audio::Channel>,
+    camera: Option<camera::Channel>,
     physical_audio: Option<audio::physical::Outputs>,
     interaction: Option<crate::interaction::Host>,
     refresh_preferences: Option<J>,
@@ -689,6 +691,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 eprintln!("Console protection: {e}");
                 return 0;
             }
+            if let Err(error) = login.physical_cameras() { eprintln!("Native cameras unavailable: {error}"); }
             if freerdp_settings_get_bool(settings, FreeRDP_RemoteConsoleAudio) != 0 {
                 match login.physical_playback().and_then(|()| audio::physical::Outputs::new()) {
                     Ok(outputs) => s.physical_audio = Some(outputs),
@@ -723,6 +726,10 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 Ok(channel) => s.audio = Some(channel),
                 Err(e) => eprintln!("Audio: {e}"),
             }
+        }
+        match camera::Channel::new(s.vcm, (*peer).context) {
+            Ok(channel) => s.camera = Some(channel),
+            Err(error) => eprintln!("Camera redirection: {error}"),
         }
         match devices::Channel::new(s.vcm, (*peer).context) {
             Ok(channel) => s.devices = Some(channel),
@@ -1251,6 +1258,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             native_drop: None,
             display: None,
             audio: None,
+            camera: None,
             physical_audio: None,
             interaction: None,
             refresh_preferences: None,
@@ -1535,6 +1543,9 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                         }
                     }
                 }
+                if let Some(camera) = &mut state.camera {
+                    camera.poll(WTSVirtualChannelManagerGetDrdynvcState(state.vcm) == 2);
+                }
                 if let Some(audio) = &mut state.audio {
                     audio.poll(WTSVirtualChannelManagerGetDrdynvcState(state.vcm) == 2);
                 }
@@ -1678,6 +1689,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
         state.signin.take();
         state.graphics.take();
         transport.take();
+        state.camera.take();
         state.audio.take();
         state.devices.take();
         state.display.take();
@@ -1745,6 +1757,9 @@ pub fn run() -> Result<(), String> {
     }
     if args.first().is_some_and(|a| a == "--cleanup-printers") {
         return devices::printing::cleanup(args.get(1).ok_or("Missing printer account")?);
+    }
+    if args.first().is_some_and(|a| a == "--cleanup-physical-cameras") {
+        return camera::access::cleanup(args.get(1).ok_or("Missing camera account")?);
     }
     if args.first().is_some_and(|a| a == "--cleanup-physical-audio") {
         return audio::physical::cleanup(args.get(1).ok_or("Missing audio account")?);

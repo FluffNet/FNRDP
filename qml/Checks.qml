@@ -524,34 +524,39 @@ Item {
         window.optionsExpanded = true;
         window.applyWindowLimits();
         find("settingsTabs").currentIndex = 2;
-        window.minimumHeight = 400;
-        window.maximumHeight = 400;
-        window.height = 400;
+        // Let the launcher's queued initial fit finish before intentionally
+        // constraining this disposable test window to exercise overflow.
         after(500, function () {
-            const scroll = find("settingsScrollView").contentItem;
-            require(scroll.interactive && scroll.contentHeight > scroll.height, "No overflowing interactive view");
-            scroll.contentY = 0;
-            qtBridge.wheel(scroll, 0, -120, false);
-            after(400, function () {
-                require(scroll.contentY > 0, "Wheel scrolling failed");
-                const first = scroll.contentY;
-                qtBridge.wheel(scroll, 0, 30, true);
+            window.restoringLayout = true;
+            window.minimumHeight = 400;
+            window.maximumHeight = 400;
+            window.height = 400;
+            after(500, function () {
+                const scroll = find("resourcesScrollView").contentItem;
+                require(scroll.interactive && scroll.contentHeight > scroll.height, "No overflowing interactive view: window=" + window.height + ", view=" + scroll.height + ", content=" + scroll.contentHeight + ", interactive=" + scroll.interactive);
+                scroll.contentY = 0;
+                qtBridge.wheel(scroll, 0, -120, false);
                 after(400, function () {
-                    require(scroll.contentY < first, "Touchpad direction failed");
-                    qtBridge.wheel(scroll, 0, 2000, true);
-                    after(500, function () {
-                        require(Math.abs(scroll.contentY) < 1, "Upper bound failed");
-                        const start = scroll.mapToItem(window.contentItem, 8, scroll.height * 0.8);
-                        qtBridge.touch(window, 0, start);
-                        after(50, function () {
-                            qtBridge.touch(window, 1, Qt.point(start.x, start.y - 20));
+                    require(scroll.contentY > 0, "Wheel scrolling failed");
+                    const first = scroll.contentY;
+                    qtBridge.wheel(scroll, 0, 30, true);
+                    after(400, function () {
+                        require(scroll.contentY < first, "Touchpad direction failed");
+                        qtBridge.wheel(scroll, 0, 2000, true);
+                        after(500, function () {
+                            require(Math.abs(scroll.contentY) < 1, "Upper bound failed");
+                            const start = scroll.mapToItem(window.contentItem, 8, scroll.height * 0.8);
+                            qtBridge.touch(window, 0, start);
                             after(50, function () {
-                                qtBridge.touch(window, 1, Qt.point(start.x, start.y - 60));
+                                qtBridge.touch(window, 1, Qt.point(start.x, start.y - 20));
                                 after(50, function () {
-                                    qtBridge.touch(window, 2, Qt.point(start.x, start.y - 60));
-                                    after(700, function () {
-                                        require(scroll.contentY > 0 && scroll.contentY <= scroll.contentHeight - scroll.height + 1, "Native touch/bounds failed");
-                                        done(0);
+                                    qtBridge.touch(window, 1, Qt.point(start.x, start.y - 60));
+                                    after(50, function () {
+                                        qtBridge.touch(window, 2, Qt.point(start.x, start.y - 60));
+                                        after(700, function () {
+                                            require(scroll.contentY > 0 && scroll.contentY <= scroll.contentHeight - scroll.height + 1, "Native touch/bounds failed");
+                                            done(0);
+                                        });
                                     });
                                 });
                             });
@@ -680,6 +685,7 @@ Item {
             const about = find("aboutButton"), position = about.mapToGlobal(about.width / 2, about.height / 2);
             const surface = find("remoteSurface"), viewport = surface.viewport;
             return { clipboard: qtBridge.clipboard, state: rdp.state,
+                vault: { busy: passwords.busy, message: passwords.message, warningVisible: find("vaultErrorDialog").opened },
                 connectionProgressVisible: window.connectionProgressVisible,
                 waitingDialog: {
                     visible: find("connectionProgressDialog").visible,
@@ -750,6 +756,8 @@ Item {
                     case "disconnect": rdp.disconnectFromHost(); break;
                     case "confirmation": rdp.setDisconnectConfirmation(command.enabled); break;
                     case "maximize": window.showMaximized(); break;
+                    case "minimize": window.showMinimized(); break;
+                    case "scroll": { const view = find(command.name).contentItem; view.contentY = Math.max(0, Math.min(Number(command.y), view.contentHeight - view.height)); break; }
                     case "tab": find("settingsTabs").currentIndex = command.index; break;
                     case "quick": find("quickSettingsDialog").open(); break;
                     case "info": find("connectionInformationDialog").open(); break;
@@ -1240,6 +1248,15 @@ Item {
                             capture(dialog, out + "/resources-pending.png");
                             click("quickPrinters");
                             require(!rdp.reconnectRequired, "Reverted printer remained pending");
+                            const resources = find("quickResourcesScrollView").contentItem;
+                            resources.contentY = Math.max(0, Math.min(resources.contentHeight - resources.height,
+                                find("quickCameraSharing").mapToItem(resources.contentItem, 0, 0).y - 40));
+                            click("quickCameraSharing");
+                            require(rdp.reconnectRequired, "Camera negotiation missing");
+                            capture(dialog, out + "/camera-pending.png");
+                            click("quickCameraSharing");
+                            require(!rdp.reconnectRequired, "Reverted camera remained pending");
+                            resources.contentY = 0;
                             tabs.currentIndex = 2;
                             after(300, function () {
                                 capture(dialog, out + "/experience.png");

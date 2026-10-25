@@ -36,12 +36,52 @@ pub fn load() -> Result<J, String> {
     }
     Ok(J::Object(BTreeMap::new()))
 }
+// Serialize this process's preference writes in arrival order. Without a queue,
+// one autosaving window can repeatedly reacquire the OS lock and starve another
+// window's disconnect save on slower disks. The OS lock still coordinates
+// other processes and retains its bounded contention timeout.
+struct PreferenceQueue {
+    next: u64,
+    serving: u64,
+}
+static PREFERENCE_QUEUE: (std::sync::Mutex<PreferenceQueue>, std::sync::Condvar) = (
+    std::sync::Mutex::new(PreferenceQueue {
+        next: 0,
+        serving: 0,
+    }),
+    std::sync::Condvar::new(),
+);
+struct PreferenceTurn;
+impl PreferenceTurn {
+    fn acquire() -> Self {
+        let (mutex, wake) = &PREFERENCE_QUEUE;
+        let mut queue = mutex.lock().unwrap_or_else(|e| e.into_inner());
+        let ticket = queue.next;
+        queue.next = queue.next.wrapping_add(1);
+        while ticket != queue.serving {
+            queue = wake.wait(queue).unwrap_or_else(|e| e.into_inner());
+        }
+        Self
+    }
+}
+impl Drop for PreferenceTurn {
+    fn drop(&mut self) {
+        let (mutex, wake) = &PREFERENCE_QUEUE;
+        let mut queue = mutex.lock().unwrap_or_else(|e| e.into_inner());
+        queue.serving = queue.serving.wrapping_add(1);
+        wake.notify_all();
+    }
+}
 pub fn save(value: &J) -> Result<(), String> {
-    let _lock = preferences_lock()?;
+    save_at(&path(), value)
+}
+fn save_at(location: &std::path::Path, value: &J) -> Result<(), String> {
+    let _turn = PreferenceTurn::acquire();
+    let _lock = preferences_lock_at(location)?;
     let mut values = value.map();
     // A running client may have loaded its preferences before the host KCM
     // changed authentication. Preserve the latest host settings on client saves.
-    if let Ok(bytes) = storage::read(&path(), 1024 * 1024) {
+    if let Ok(bytes) = storage::read(location, 1024 * 1024) {
         if let Ok(current) = decode(&String::from_utf8_lossy(&bytes)) {
             for (key, value) in current.map() {
                 if key.starts_with("host/") {
@@ -50,13 +90,16 @@ pub fn save(value: &J) -> Result<(), String> {
             }
         }
     }
-    storage::atomic_write(&path(), encode(&J::Object(values)).as_bytes(), true)
+    storage::atomic_write(location, encode(&J::Object(values)).as_bytes(), true)
 }
 pub fn save_host(mode: &str) -> Result<(), String> {
     if !matches!(mode, "tls" | "nla" | "legacy" | "off") {
         return Err("Invalid host authentication mode".into());
     }
+    // load() may migrate legacy preferences through save(). Complete that
+    // migration before entering the non-reentrant writer queue.
     let initial = load()?;
+    let _turn = PreferenceTurn::acquire();
     let _lock = preferences_lock()?;
     let mut values = match storage::read(&path(), 1024 * 1024) {
         Ok(bytes) => decode(&String::from_utf8_lossy(&bytes))?.map(),
@@ -69,10 +112,16 @@ pub fn save_host(mode: &str) -> Result<(), String> {
     storage::atomic_write(&path(), encode(&J::Object(values)).as_bytes(), true)
 }
 fn preferences_lock() -> Result<storage::Lock, String> {
-    let location = path();
+    preferences_lock_at(&path())
+}
+fn preferences_lock_at(location: &std::path::Path) -> Result<storage::Lock, String> {
     std::fs::create_dir_all(location.parent().ok_or("Invalid preferences path")?)
         .map_err(|e| e.to_string())?;
-    storage::Lock::acquire(&location)
+    storage::Lock::acquire_wait(
+        location,
+        "preferences",
+        std::time::Duration::from_millis(500),
+    )
 }
 fn unescape(text: &str) -> Vec<u8> {
     let mut result = Vec::new();
@@ -275,6 +324,94 @@ pub fn encode(value: &J) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn disconnect_preference_writes_wait_for_other_writers_and_preserve_host_settings() {
+        let dir = std::env::temp_dir().join(format!(
+            "fnrdp-preference-race-{}",
+            crate::crypto::hex(&crate::crypto::random::<8>().unwrap())
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("fnrdp.conf");
+        storage::atomic_write(&path, b"[host]\nenabled=true\nauthentication=tls\n", true).unwrap();
+        let held = storage::Lock::acquire(&path).unwrap();
+        let worker_path = path.clone();
+        let worker = std::thread::spawn(move || {
+            save_at(&worker_path, &J::obj([("options/computer", "vm".into())]))
+        });
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        drop(held);
+        worker.join().unwrap().unwrap();
+        let mut workers = vec![];
+        for writer in 0..8 {
+            let path = path.clone();
+            workers.push(std::thread::spawn(move || {
+                for i in 0..100 {
+                    save_at(
+                        &path,
+                        &J::obj([("options/computer", format!("vm-{writer}-{i}").into())]),
+                    )
+                    .unwrap();
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    let v = decode(&text).unwrap();
+                    assert_eq!(v["host/authentication"].str(), "tls");
+                    assert!(v["host/enabled"].bool());
+                }
+            }));
+        }
+        for worker in workers {
+            worker.join().unwrap();
+        }
+        let held = storage::Lock::acquire(&path).unwrap();
+        let started = std::time::Instant::now();
+        let error = save_at(&path, &J::Null).unwrap_err();
+        assert!(started.elapsed() >= std::time::Duration::from_millis(450));
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
+        assert!(error.contains("preferences"));
+        assert!(!error.contains("vault"));
+        drop(held);
+        assert!(save_at(&path, &J::Null).is_ok());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn host_save_migrates_legacy_preferences_without_nested_writer_deadlock() {
+        const CHILD: &str = "FNRDP_QA_HOST_MIGRATION";
+        if std::env::var_os(CHILD).is_some() {
+            save_host("tls").unwrap();
+            let value = load().unwrap();
+            assert!(value["host/enabled"].bool());
+            assert_eq!(value["host/authentication"].str(), "tls");
+            assert_eq!(value["options/computer"].str(), "legacy.example");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!(
+            "fnrdp-host-migration-{}",
+            crate::crypto::hex(&crate::crypto::random::<8>().unwrap())
+        ));
+        std::fs::create_dir_all(dir.join("FluffLinux")).unwrap();
+        std::fs::write(
+            dir.join("FluffLinux/FNRDP.conf"),
+            b"[options]\ncomputer=legacy.example\n",
+        )
+        .unwrap();
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "settings::tests::host_save_migrates_legacy_preferences_without_nested_writer_deadlock"])
+            .env(CHILD, "1").env("XDG_CONFIG_HOME", &dir)
+            .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
+        let started = std::time::Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if started.elapsed() > std::time::Duration::from_secs(3) {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("Legacy host migration deadlocked");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
+        assert!(status.success());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn roundtrip_preferences_accounts_and_unicode() {
         let v = J::obj([

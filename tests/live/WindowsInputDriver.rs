@@ -291,8 +291,14 @@ fn main() {
                 },
             });
         }
-        "text" => {
-            for code in args[1].encode_utf16() {
+        "text" | "text-stdin" => {
+            let mut protected = String::new();
+            let text = if args[0] == "text-stdin" {
+                use std::io::Read;
+                std::io::stdin().read_to_string(&mut protected).unwrap();
+                protected.trim_end_matches(['\r', '\n'])
+            } else { &args[1] };
+            for code in text.encode_utf16() {
                 key(0, code, 4);
                 key(0, code, 6);
             }

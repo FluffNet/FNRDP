@@ -114,6 +114,8 @@ struct pw_stream_events|PwCursorEvents
 struct pw_buffer|PwCursorBuffer
  buffer|*mut SpaCursorBuffer
 struct spa_buffer|SpaCursorBuffer
+ n_datas|u32
+ datas|*mut CameraSpaData
  n_metas|u32
  metas|*mut SpaCursorMeta
 struct spa_meta|SpaCursorMeta
@@ -619,3 +621,101 @@ IWTSVirtualChannelCallback|HostDvcCallback
 IDRDYNVC_ENTRY_POINTS|HostDvcEntry
  RegisterPlugin|Option<unsafe extern "C" fn(*mut HostDvcEntry,*const c_char,*mut HostDvcPlugin)->u32>
  GetRdpContext|Option<unsafe extern "C" fn(*mut HostDvcEntry)->*mut Context>
+struct spa_data|CameraSpaData
+ data|*mut u8
+ maxsize|u32
+ chunk|*mut CameraSpaChunk
+struct spa_chunk|CameraSpaChunk
+ offset|u32
+ size|u32
+ stride|i32
+CAM_SHARED_MSG_HEADER|CamHeader
+ Version|u8
+ MessageId|i32
+CAM_SELECT_VERSION_REQUEST|CamVersionRequest
+ Header|CamHeader
+CAM_SELECT_VERSION_RESPONSE|CamVersionResponse
+ Header|CamHeader
+CAM_DEVICE_ADDED_NOTIFICATION|CamAdded
+ DeviceName|*const u16
+ VirtualChannelName|*const c_char
+CAM_DEVICE_REMOVED_NOTIFICATION|CamRemoved
+ VirtualChannelName|*const c_char
+CAM_SUCCESS_RESPONSE|CamSuccess
+ Header|CamHeader
+CAM_ERROR_RESPONSE|CamError
+ ErrorCode|i32
+CAM_ACTIVATE_DEVICE_REQUEST|CamActivate
+ Header|CamHeader
+CAM_STREAM_LIST_REQUEST|CamStreamsRequest
+ Header|CamHeader
+CAM_STREAM_DESCRIPTION|CamStream
+ FrameSourceTypes|i32
+ StreamCategory|i32
+CAM_STREAM_LIST_RESPONSE|CamStreams
+ N_Descriptions|u8
+ StreamDescriptions|[CamStream;255]
+CAM_MEDIA_TYPE_LIST_REQUEST|CamTypesRequest
+ StreamIndex|u8
+CAM_MEDIA_TYPE_DESCRIPTION|CamType
+ Format|i32
+ Width|u32
+ Height|u32
+ FrameRateNumerator|u32
+ FrameRateDenominator|u32
+ PixelAspectRatioNumerator|u32
+ PixelAspectRatioDenominator|u32
+ Flags|i32
+CAM_MEDIA_TYPE_LIST_RESPONSE|CamTypes
+ N_Descriptions|usize
+ MediaTypeDescriptions|*const CamType
+CAM_START_STREAM_INFO|CamStartInfo
+ StreamIndex|u8
+ MediaTypeDescription|CamType
+CAM_START_STREAMS_REQUEST|CamStart
+ N_Infos|u8
+ StartStreamsInfo|[CamStartInfo;255]
+CAM_STOP_STREAMS_REQUEST|CamStop
+ Header|CamHeader
+CAM_SAMPLE_REQUEST|CamSampleRequest
+ StreamIndex|u8
+CAM_SAMPLE_RESPONSE|CamSample
+ StreamIndex|u8
+ SampleSize|usize
+ Sample|*const u8
+CAM_SAMPLE_ERROR_RESPONSE|CamSampleError
+ ErrorCode|i32
+CamDevEnumServerContext|CamEnumerator
+ ChannelHandle|Option<unsafe extern "C" fn(*mut CamEnumerator,*mut *mut c_void)->i32>
+ ChannelIdAssigned|Option<unsafe extern "C" fn(*mut CamEnumerator,u32)->i32>
+ userdata|*mut c_void
+ Initialize|Option<unsafe extern "C" fn(*mut CamEnumerator,i32)->u32>
+ Open|Option<unsafe extern "C" fn(*mut CamEnumerator)->u32>
+ Poll|Option<unsafe extern "C" fn(*mut CamEnumerator)->u32>
+ SelectVersionResponse|Option<unsafe extern "C" fn(*mut CamEnumerator,*const CamVersionResponse)->u32>
+ SelectVersionRequest|Option<unsafe extern "C" fn(*mut CamEnumerator,*const CamVersionRequest)->u32>
+ DeviceAddedNotification|Option<unsafe extern "C" fn(*mut CamEnumerator,*const CamAdded)->u32>
+ DeviceRemovedNotification|Option<unsafe extern "C" fn(*mut CamEnumerator,*const CamRemoved)->u32>
+ rdpcontext|*mut Context
+CameraDeviceServerContext|CamDevice
+ ChannelHandle|Option<unsafe extern "C" fn(*mut CamDevice,*mut *mut c_void)->i32>
+ userdata|*mut c_void
+ virtualChannelName|*mut c_char
+ protocolVersion|u8
+ Initialize|Option<unsafe extern "C" fn(*mut CamDevice,i32)->u32>
+ Open|Option<unsafe extern "C" fn(*mut CamDevice)->u32>
+ Poll|Option<unsafe extern "C" fn(*mut CamDevice)->u32>
+ ActivateDeviceRequest|Option<unsafe extern "C" fn(*mut CamDevice,*const CamActivate)->u32>
+ StreamListRequest|Option<unsafe extern "C" fn(*mut CamDevice,*const CamStreamsRequest)->u32>
+ MediaTypeListRequest|Option<unsafe extern "C" fn(*mut CamDevice,*const CamTypesRequest)->u32>
+ StartStreamsRequest|Option<unsafe extern "C" fn(*mut CamDevice,*const CamStart)->u32>
+ StopStreamsRequest|Option<unsafe extern "C" fn(*mut CamDevice,*const CamStop)->u32>
+ SampleRequest|Option<unsafe extern "C" fn(*mut CamDevice,*const CamSampleRequest)->u32>
+ ChannelIdAssigned|Option<unsafe extern "C" fn(*mut CamDevice,u32)->i32>
+ SuccessResponse|Option<unsafe extern "C" fn(*mut CamDevice,*const CamSuccess)->u32>
+ ErrorResponse|Option<unsafe extern "C" fn(*mut CamDevice,*const CamError)->u32>
+ StreamListResponse|Option<unsafe extern "C" fn(*mut CamDevice,*const CamStreams)->u32>
+ MediaTypeListResponse|Option<unsafe extern "C" fn(*mut CamDevice,*const CamTypes)->u32>
+ SampleResponse|Option<unsafe extern "C" fn(*mut CamDevice,*const CamSample)->u32>
+ SampleErrorResponse|Option<unsafe extern "C" fn(*mut CamDevice,*const CamSampleError)->u32>
+ rdpcontext|*mut Context

@@ -108,6 +108,7 @@ impl Login {
     pub fn ready(&mut self) -> Result<(), String> {
         self.request(b'R')
     }
+    pub fn physical_cameras(&mut self) -> Result<(), String> { self.request(b'V') }
     pub fn physical_playback(&mut self) -> Result<(), String> {
         self.request(b'A')
     }
@@ -168,6 +169,7 @@ fn authenticate(
     tickets: &Mutex<reconnect::Tickets>,
     wallet_epoch: &Arc<Mutex<u64>>,
     audio_access: &Arc<Mutex<super::audio::physical::AccessState>>,
+    camera_access: &Arc<Mutex<super::camera::access::AccessState>>,
 ) -> bool {
     let mut credentials = Credentials {
         pid: 0,
@@ -282,7 +284,17 @@ fn authenticate(
     let mut locked = false;
     let mut operation = [0];
     let mut physical_audio = None;
+    let mut physical_cameras = None;
     while stream.read_exact(&mut operation).is_ok() {
+        if operation[0] == b'V' && ready {
+            let result = if physical_cameras.is_none() {
+                super::camera::access::Lease::acquire(camera_access.clone(), user, user_uid)
+                    .map(|lease| physical_cameras = Some(lease))
+            } else { Ok(()) };
+            if let Err(error) = &result { eprintln!("Native camera access: {error}"); }
+            if stream.write_all(&[u8::from(result.is_ok())]).is_err() { break; }
+            continue;
+        }
         if operation[0] == b'A' && ready {
             let result = if physical_audio.is_none() {
                 super::audio::physical::Lease::acquire(audio_access.clone(), user, user_uid)
@@ -386,6 +398,7 @@ fn authenticate(
         tickets.lock().unwrap().clear();
     }
     cancel_pending_wallet_resume(wallet_epoch, resumed_epoch, user_uid);
+    drop(physical_cameras);
     drop(physical_audio);
     drop(sleep_inhibitor);
     drop(login_screen);
@@ -431,6 +444,8 @@ pub fn run(user: &str) -> Result<(), String> {
     let tickets = Arc::new(Mutex::new(reconnect::Tickets::default()));
     let wallet_epoch = Arc::new(Mutex::new(0));
     let audio_access = Arc::new(Mutex::new(super::audio::physical::AccessState::default()));
+    super::camera::access::cleanup(user)?;
+    let camera_access = Arc::new(Mutex::new(super::camera::access::AccessState::default()));
     eprintln!("Local PAM account broker ready; physical input belongs to the shared seat service");
     loop {
         if let Ok((stream, _)) = listener.accept() {
@@ -439,9 +454,10 @@ pub fn run(user: &str) -> Result<(), String> {
                 let tickets = tickets.clone();
                 let wallet_epoch = wallet_epoch.clone();
                 let audio_access = audio_access.clone();
+                let camera_access = camera_access.clone();
                 thread::spawn(move || {
                     let _permit = permit;
-                    authenticate(stream, &user, user_uid, &tickets, &wallet_epoch, &audio_access);
+                    authenticate(stream, &user, user_uid, &tickets, &wallet_epoch, &audio_access, &camera_access);
                 });
             }
         }

@@ -1033,6 +1033,7 @@ Kirigami.ApplicationWindow {
                 }
             }
             SettingPage {
+                objectName: "resourcesScrollView"
                 ColumnLayout {
                     width: root.width - root.pageMargin * 2
                     x: root.pageMargin
@@ -1066,6 +1067,7 @@ Kirigami.ApplicationWindow {
                                 OptionCheck { text: qsTr("Printers"); optionKey: "printers" }
                                 OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
                             }
+                            OptionCheck { objectName: "cameraSharing"; text: qsTr("Passthrough this computer's cameras"); optionKey: "camera" }
                             Label { text: qsTr("Shared folder:") }
                             RowLayout {
                                 Layout.fillWidth: true
@@ -1682,6 +1684,7 @@ Kirigami.ApplicationWindow {
                 }
                 SettingPage {
                     id: quickResourcesPage
+                    objectName: "quickResourcesScrollView"
                     anchors.fill: parent
                     visible: quickPages.currentIndex === 1
                     contentHeight: quickResourcesContent.implicitHeight
@@ -1717,6 +1720,7 @@ Kirigami.ApplicationWindow {
                             onActivated: rdp.setOption("audio", currentIndex)
                         }
                         OptionCheck { text: qsTr("Passthrough this computer's microphones"); optionKey: "microphone" }
+                        OptionCheck { objectName: "quickCameraSharing"; text: qsTr("Passthrough this computer's cameras"); optionKey: "camera" }
                         Label { text: qsTr("Shared folder:") }
                         RowLayout {
                             Layout.fillWidth: true
@@ -2081,6 +2085,7 @@ Kirigami.ApplicationWindow {
     }
     AppDialog {
         id: walletError
+        objectName: "vaultErrorDialog"
         anchors.centerIn: parent
         preferredWidth: Kirigami.Units.gridUnit * 25
         title: qsTr("Password storage")
