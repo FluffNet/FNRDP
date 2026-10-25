@@ -94,7 +94,8 @@ esac
             .lines()
             .filter(|l| l.starts_with("stop ") || l.starts_with("start ") || *l == "daemon-reload")
             .collect();
-        assert_eq!(operations[0], "stop fnrdp-host.service");
+        assert_eq!(operations[0], "daemon-reload");
+        assert_eq!(operations[1], "stop fnrdp-host.service");
         for owner in [
             "fnrdp-host-guard@*.service",
             "fnrdp-name@*.service",
@@ -102,13 +103,13 @@ esac
             "fnrdp-router.service",
             "fnrdp-name.service",
         ] {
-            assert!(operations[1].contains(owner), "Old owner missing: {owner}");
+            assert!(operations[2].contains(owner), "Old owner missing: {owner}");
         }
-        assert_eq!(operations[2], "daemon-reload");
+        assert_eq!(operations[3], "daemon-reload");
         if !workers.is_empty() {
-            assert!(operations[1].contains("fnrdp-host@alice.service fnrdp-host@bob.service"));
+            assert!(operations[2].contains("fnrdp-host@alice.service fnrdp-host@bob.service"));
             assert_eq!(
-                operations[3],
+                operations[4],
                 "start fnrdp-host@alice.service fnrdp-host@bob.service"
             );
         }

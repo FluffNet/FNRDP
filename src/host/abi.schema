@@ -304,6 +304,12 @@ AVHWFramesContext|HostAvFrames
 AVPacket|HostAvPacket
  data|*mut u8
  size|i32
+AVBSFContext|HostAvBsf
+ priv_data|*mut c_void
+ par_in|*mut HostAvParameters
+AVCodecParameters|HostAvParameters
+ codec_type|i32
+ codec_id|i32
 RDPGFX_AVC420_BITMAP_STREAM|HostAvc420
  meta|HostH264Meta
  length|u32

@@ -47,7 +47,7 @@ pub(super) enum Op {
     Store(Rect, u16, u64),
 }
 pub(super) enum Plan {
-    Video,
+    Video(Vec<Rect>),
     Updates(Vec<Op>),
 }
 struct Entry {
@@ -243,11 +243,22 @@ impl Desktop {
         if busy || (!self.refining && detailed > 0 && (indices.len() > 4 || self.moving >= 2)) {
             self.previous.clear();
             self.previous.extend_from_slice(pixels);
-            for tile in &mut self.tiles {
+            let mut regions = Vec::new();
+            for &i in &indices {
+                let tile = &mut self.tiles[i];
                 tile.exact = false;
+                let r = tile.rect;
+                if let Some(last) = regions.last_mut().filter(|last: &&mut Rect| {
+                    last.surface == r.surface && last.y == r.y && last.h == r.h
+                        && last.x + last.w == r.x
+                }) {
+                    last.w += r.w;
+                } else {
+                    regions.push(r);
+                }
             }
             self.refinement = Some(now);
-            return Some(Plan::Video);
+            return Some(Plan::Video(regions));
         }
         let mut ops = Vec::new();
         // Complete each horizontal band before adding it to the cache. A
@@ -576,7 +587,7 @@ mod tests {
                 }
             }
         }
-        assert!(matches!(desktop.plan(&source, now), Some(Plan::Video)));
+        assert!(matches!(desktop.plan(&source, now), Some(Plan::Video(_))));
         assert!(!desktop.due(now + Duration::from_millis(349)));
         assert!(desktop.due(now + SETTLE));
         let mut screen = Screen::new(256, 192, &regions);
@@ -600,7 +611,7 @@ mod tests {
                 .plan(&source, now + Duration::from_millis(u64::from(i) * 16))
                 .unwrap();
             if i >= 2 {
-                assert!(matches!(plan, Plan::Video));
+                assert!(matches!(plan, Plan::Video(_)));
             }
         }
         assert!(desktop.due(now + Duration::from_secs(1)));
@@ -621,7 +632,7 @@ mod tests {
         }
         assert!(!simple(&blurred));
         let mut desktop = Desktop::new(256, 192, &regions).unwrap();
-        assert!(matches!(desktop.plan(&blurred, now), Some(Plan::Video)));
+        assert!(matches!(desktop.plan(&blurred, now), Some(Plan::Video(_))));
         assert!(desktop.due(now + SETTLE));
         let Some(Plan::Updates(ops)) = desktop.plan(&blurred, now + SETTLE) else {
             panic!()
@@ -647,7 +658,7 @@ mod tests {
                 .plan(&source, now + Duration::from_millis(frame as u64 * 16))
                 .unwrap();
             if frame >= 2 {
-                assert!(matches!(plan, Plan::Video));
+                assert!(matches!(plan, Plan::Video(_)));
             }
         }
     }

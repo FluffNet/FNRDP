@@ -2,6 +2,8 @@
 //! run on the peer thread through the system FreeRDP server's public polling API.
 use super::*;
 mod desktop;
+mod range;
+mod mac;
 mod encoder;
 pub(crate) mod gpu;
 mod tiles;
@@ -181,6 +183,7 @@ unsafe fn send_frame(
     avc444: &HostAvc444,
     start: &HostGfxStart,
     end: &HostGfxEnd,
+    regions: &[desktop::Rect],
 ) -> bool {
     unsafe {
         if command.codecId == RDPGFX_CODECID_AVC444 || command.codecId == RDPGFX_CODECID_AVC444v2 {
@@ -190,16 +193,58 @@ unsafe fn send_frame(
             if begin(context, start) != 0 {
                 return false;
             }
-            if !send_picture(context, command, avc444) {
+            if !send_picture_regions(context, command, avc444, regions) {
                 return false;
             }
             finish(context, end) == 0
         } else {
-            (*context)
-                .SurfaceFrameCommand
-                .is_some_and(|send| send(context, command, start, end) == 0)
+            let (Some(begin), Some(finish)) = ((*context).StartFrame, (*context).EndFrame) else {
+                return false;
+            };
+            begin(context, start) == 0
+                && send_picture_regions(context, command, avc444, regions)
+                && finish(context, end) == 0
         }
     }
+}
+// Decode complete predictive pictures but repaint only changed desktop tiles.
+// Both AVC444 subpictures describe RGB destination regions here; the codec
+// still receives its full input so packed chroma and reference history agree.
+unsafe fn send_picture_regions(
+    context: *mut HostGfx,
+    command: &HostGfxCommand,
+    avc444: &HostAvc444,
+    regions: &[desktop::Rect],
+) -> bool {
+    let mut rectangles = regions.iter()
+        .filter(|r| u32::from(r.surface) == command.surfaceId)
+        .map(|r| HostRectangle {
+            left: r.x as u16, top: r.y as u16,
+            right: (r.x + r.w) as u16, bottom: (r.y + r.h) as u16,
+        }).collect::<Vec<_>>();
+    if rectangles.is_empty() || command.codecId == RDPGFX_CODECID_UNCOMPRESSED {
+        return unsafe { send_picture(context, command, avc444) };
+    }
+    let mut qualities = vec![HostH264Quality { qp: 22, qualityVal: 90, ..zero() }; rectangles.len()];
+    let meta = HostH264Meta {
+        numRegionRects: rectangles.len() as u32,
+        regionRects: rectangles.as_mut_ptr(),
+        quantQualityVals: qualities.as_mut_ptr().cast(),
+        ..zero()
+    };
+    let mut command = *command;
+    let mut picture = *avc444;
+    let mut avc420: HostAvc420;
+    if command.codecId == RDPGFX_CODECID_AVC420 {
+        unsafe { avc420 = *command.extra.cast::<HostAvc420>(); }
+        avc420.meta = meta;
+        command.extra = (&mut avc420 as *mut HostAvc420).cast();
+    } else {
+        for stream in &mut picture.bitstream { stream.meta = meta; }
+        picture.cbAvc420EncodedBitstream1 = 4 + meta.numRegionRects * 10 + picture.bitstream[0].length;
+        command.extra = (&mut picture as *mut HostAvc444).cast();
+    }
+    unsafe { send_picture(context, &command, &picture) }
 }
 // One desktop frame can contain independently encoded monitor surfaces.
 // Their luma/chroma updates share the enclosing StartFrame/EndFrame pair.
@@ -315,14 +360,19 @@ unsafe extern "C" fn acknowledged(context: *mut HostGfx, pdu: *const HostGfxAck)
     }
     0
 }
-struct H264(*mut c_void);
+struct H264 {
+    context: *mut c_void,
+    invalidated: bool,
+    range: Option<range::FullRange>,
+}
 impl H264 {
     fn new() -> Option<Self> {
         let context = unsafe { h264_context_new(1) };
         if context.is_null() {
             return None;
         }
-        let encoder = Self(context);
+        let mut encoder = Self { context, invalidated: false, range: None };
+        encoder.range = Some(range::FullRange::new()?);
         for (option, value) in [
             (H264_CONTEXT_OPTION_FRAMERATE, 60),
             (H264_CONTEXT_OPTION_QP, 22),
@@ -343,22 +393,32 @@ impl H264 {
         };
         let ready = unsafe {
             h264_context_set_option(
-                replacement.0,
+                replacement.context,
                 H264_CONTEXT_OPTION_BITRATE,
                 (w.saturating_mul(h).saturating_mul(6)).clamp(4_000_000, 80_000_000),
             ) != 0
-                && h264_context_reset(replacement.0, w, h) != 0
+                && h264_context_reset(replacement.context, w, h) != 0
         };
         if ready {
             *self = replacement;
         }
         ready
     }
+    fn invalidate(&mut self) {
+        self.invalidated = true;
+    }
+    fn prepare(&mut self, w: u32, h: u32) -> bool {
+        // The software AVC444 encoder compares against its last VIDEO input.
+        // Bitmap/cache commands can overwrite different client pixels between
+        // those inputs. Discard that dirty history before resuming video, or
+        // unchanged/partly changed pictures leave stale desktop rectangles.
+        !self.invalidated || self.reset(w, h)
+    }
 }
 impl Drop for H264 {
     fn drop(&mut self) {
         unsafe {
-            h264_context_free(self.0);
+            h264_context_free(self.context);
         }
     }
 }
@@ -872,6 +932,7 @@ impl Channel {
             if !self.surface(w, h) {
                 return false;
             }
+            let mut video_regions = Vec::new();
             if let Some(desktop) = &mut self.desktop {
                 let started = Instant::now();
                 match desktop.plan(pixels, started) {
@@ -893,14 +954,17 @@ impl Channel {
                         if let Some(tiles) = &mut self.tiles {
                             tiles.invalidate_video();
                         }
+                        if let Some(encoder) = &mut self.encoder {
+                            encoder.invalidate();
+                        }
                         return self.finish_tiles(result, mode, frame, started.elapsed());
                     }
-                    Some(desktop::Plan::Video) => {}
+                    Some(desktop::Plan::Video(regions)) => video_regions = regions,
                     None => return false,
                 }
             }
             if self.tiles.is_some() {
-                return self.send_tiles(pixels, w, h, region);
+                return self.send_tiles(pixels, w, h, region, &video_regions);
             }
             let mode = self.state.mode.unwrap();
             let started = Instant::now();
@@ -930,6 +994,7 @@ impl Channel {
             let mut avc420: HostAvc420 = zero();
             let mut avc444: HostAvc444 = zero();
             let mut raw = Vec::new();
+            let mut signaled = [Vec::new(), Vec::new()];
             let mut result = 1;
             let mut encoded = None;
             let mut quality: HostH264Quality = zero();
@@ -980,11 +1045,14 @@ impl Channel {
                 }
             }
             if encoded.is_none()
-                && let Some(encoder) = &self.encoder
+                && let Some(encoder) = &mut self.encoder
             {
                 // The system encoder requires even image dimensions. Keep
                 // the visible surface/regions unchanged and pad its input.
                 let (coded_width, coded_height) = (w.div_ceil(32) * 32, h.div_ceil(16) * 16);
+                if !encoder.prepare(coded_width, coded_height) {
+                    return false;
+                }
                 let pixels = if (coded_width, coded_height) != (w, h) {
                     self.fallback_pixels
                         .resize((coded_width * coded_height * 4) as usize, 0);
@@ -1004,47 +1072,77 @@ impl Channel {
                 } else {
                     pixels
                 };
-                match mode {
-                    Mode::Avc420 => {
-                        result = avc420_compress(
-                            encoder.0,
-                            pixels.as_ptr(),
-                            PIXEL_FORMAT_BGRX32,
-                            coded_width * 4,
-                            coded_width,
-                            coded_height,
-                            &region,
-                            &mut avc420.data,
-                            &mut avc420.length,
-                            &mut avc420.meta,
-                        );
-                        command.extra = (&mut avc420 as *mut HostAvc420).cast();
+                if self.state.compatibility_encoder && matches!(mode, Mode::Avc444v2 | Mode::Avc420) {
+                    encoded = mac::encode(encoder, pixels, coded_width, coded_height, mode);
+                    if let Some(streams) = &mut encoded {
+                        let meta = HostH264Meta {
+                            numRegionRects: 1,
+                            regionRects: &mut changed,
+                            quantQualityVals: (&mut quality as *mut HostH264Quality).cast(),
+                            ..zero()
+                        };
+                        if mode == Mode::Avc420 {
+                            avc420.meta = meta;
+                            avc420.data = streams[0].as_mut_ptr();
+                            avc420.length = streams[0].len() as u32;
+                            command.extra = (&mut avc420 as *mut HostAvc420).cast();
+                        } else {
+                            for (stream, bytes) in avc444.bitstream.iter_mut().zip(streams) {
+                                stream.meta = meta;
+                                stream.data = bytes.as_mut_ptr();
+                                stream.length = bytes.len() as u32;
+                            }
+                            avc444.LC = 0;
+                            avc444.cbAvc420EncodedBitstream1 = 14 + avc444.bitstream[0].length;
+                            command.extra = (&mut avc444 as *mut HostAvc444).cast();
+                        }
+                        result = 1;
+                    } else {
+                        result = -1;
                     }
-                    Mode::Avc444 | Mode::Avc444v2 => {
-                        let (first, second) = avc444.bitstream.split_at_mut(1);
-                        result = avc444_compress(
-                            encoder.0,
-                            pixels.as_ptr(),
-                            PIXEL_FORMAT_BGRX32,
-                            coded_width * 4,
-                            coded_width,
-                            coded_height,
-                            if mode == Mode::Avc444v2 { 2 } else { 1 },
-                            &changed,
-                            &mut avc444.LC,
-                            &mut first[0].data,
-                            &mut first[0].length,
-                            &mut second[0].data,
-                            &mut second[0].length,
-                            &mut first[0].meta,
-                            &mut second[0].meta,
-                        );
-                        avc444.cbAvc420EncodedBitstream1 = 4
-                            + avc444.bitstream[0].meta.numRegionRects * 10
-                            + avc444.bitstream[0].length;
-                        command.extra = (&mut avc444 as *mut HostAvc444).cast();
+                } else {
+                    match mode {
+                        Mode::Avc420 => {
+                            result = avc420_compress(
+                                encoder.context,
+                                pixels.as_ptr(),
+                                PIXEL_FORMAT_BGRX32,
+                                coded_width * 4,
+                                coded_width,
+                                coded_height,
+                                &region,
+                                &mut avc420.data,
+                                &mut avc420.length,
+                                &mut avc420.meta,
+                            );
+                            command.extra = (&mut avc420 as *mut HostAvc420).cast();
+                        }
+                        Mode::Avc444 | Mode::Avc444v2 => {
+                            let (first, second) = avc444.bitstream.split_at_mut(1);
+                            result = avc444_compress(
+                                encoder.context,
+                                pixels.as_ptr(),
+                                PIXEL_FORMAT_BGRX32,
+                                coded_width * 4,
+                                coded_width,
+                                coded_height,
+                                if mode == Mode::Avc444v2 { 2 } else { 1 },
+                                &changed,
+                                &mut avc444.LC,
+                                &mut first[0].data,
+                                &mut first[0].length,
+                                &mut second[0].data,
+                                &mut second[0].length,
+                                &mut first[0].meta,
+                                &mut second[0].meta,
+                            );
+                            avc444.cbAvc420EncodedBitstream1 = 4
+                                + avc444.bitstream[0].meta.numRegionRects * 10
+                                + avc444.bitstream[0].length;
+                            command.extra = (&mut avc444 as *mut HostAvc444).cast();
+                        }
+                        Mode::Raw | Mode::Av1 | Mode::NativeH264 | Mode::NativeH264Split => {}
                     }
-                    Mode::Raw | Mode::Av1 | Mode::NativeH264 | Mode::NativeH264Split => {}
                 }
             }
             self.encode_time += started.elapsed();
@@ -1060,6 +1158,31 @@ impl Channel {
                     "H.264 encoder failed; using the graphics pipeline's uncompressed fallback"
                 );
                 return self.send(pixels, w, h, (0, 0, w, h));
+            }
+            if encoded.is_none() && result > 0 && mode != Mode::Raw {
+                let filter = self.encoder.as_mut().unwrap().range.as_mut().unwrap();
+                let streams = if mode == Mode::Avc420 {
+                    std::slice::from_mut(&mut avc420)
+                } else {
+                    &mut avc444.bitstream[..]
+                };
+                for (stream, output) in streams.iter_mut().zip(&mut signaled) {
+                    if stream.length == 0 { continue; }
+                    let input = std::slice::from_raw_parts(stream.data, stream.length as usize);
+                    let Some(bytes) = filter.apply(input) else {
+                        for stream in streams { free_h264_metablock(&mut stream.meta); }
+                        eprintln!("Could not signal the system encoder's RDP color range");
+                        return false;
+                    };
+                    *output = bytes;
+                    stream.data = output.as_mut_ptr();
+                    stream.length = output.len() as u32;
+                }
+                if mode != Mode::Avc420 {
+                    avc444.cbAvc420EncodedBitstream1 = 4
+                        + avc444.bitstream[0].meta.numRegionRects * 10
+                        + avc444.bitstream[0].length;
+                }
             }
             if mode == Mode::Raw {
                 for row in top..bottom {
@@ -1093,7 +1216,7 @@ impl Channel {
                     frameId: frame,
                 };
                 let end = HostGfxEnd { frameId: frame };
-                success = send_frame(self.context, &command, &avc444, &start, &end);
+                success = send_frame(self.context, &command, &avc444, &start, &end, &video_regions);
                 if success {
                     self.state.flow.sent = frame;
                     if mode.native() {
@@ -1192,7 +1315,7 @@ impl Channel {
         self.mean_encode_ms = 0.0;
         self.encode_samples = 0;
     }
-    fn send_tiles(&mut self, pixels: &[u8], w: u32, h: u32, region: (u32, u32, u32, u32)) -> bool {
+    fn send_tiles(&mut self, pixels: &[u8], w: u32, h: u32, region: (u32, u32, u32, u32), video_regions: &[desktop::Rect]) -> bool {
         let mode = self.state.mode.unwrap();
         let frame = self.state.flow.sent.wrapping_add(1);
         let start = HostGfxStart {
@@ -1216,7 +1339,7 @@ impl Channel {
                 self.tiles
                     .as_mut()
                     .unwrap()
-                    .send(self.context, pixels, w, h, region, mode, &start)
+                    .send(self.context, pixels, w, h, region, mode, &start, video_regions)
             }
         };
         self.finish_tiles(result, mode, frame, started.elapsed())
@@ -1296,6 +1419,275 @@ fn slow_graphics(mean_ms: f64, samples: u32) -> bool {
 mod tests {
 
     use super::*;
+    unsafe extern "C" {
+        fn avc444_decompress(
+            context: *mut c_void, operation: u8,
+            rects: *const HostRectangle, count: u32, data: *const u8, size: u32,
+            aux_rects: *const HostRectangle, aux_count: u32, aux: *const u8, aux_size: u32,
+            pixels: *mut u8, format: u32, stride: u32, width: u32, height: u32, codec: u32,
+        ) -> i32;
+    }
+    #[test]
+    fn moving_preview_cannot_overwrite_exact_surrounding_desktop_pixels() {
+        struct Display {
+            decoder: H264,
+            pixels: Vec<u8>,
+            w: u32,
+            h: u32,
+        }
+        unsafe extern "C" fn begin(_: *mut HostGfx, _: *const HostGfxStart) -> u32 {
+            0
+        }
+        unsafe extern "C" fn end(_: *mut HostGfx, _: *const HostGfxEnd) -> u32 {
+            0
+        }
+        unsafe extern "C" fn draw(context: *mut HostGfx, command: *const HostGfxCommand) -> u32 {
+            unsafe {
+                let screen = &mut *(*context).custom.cast::<Display>();
+                let command = &*command;
+                let picture = &*command.extra.cast::<HostAvc444>();
+                let [a, b] = picture.bitstream;
+                u32::from(
+                    avc444_decompress(
+                        screen.decoder.context,
+                        picture.LC,
+                        a.meta.regionRects,
+                        a.meta.numRegionRects,
+                        a.data,
+                        a.length,
+                        b.meta.regionRects,
+                        b.meta.numRegionRects,
+                        b.data,
+                        b.length,
+                        screen.pixels.as_mut_ptr(),
+                        PIXEL_FORMAT_BGRX32,
+                        screen.w * 4,
+                        screen.w,
+                        screen.h,
+                        command.codecId,
+                    ) < 0,
+                )
+            }
+        }
+        let (w, h) = (384u32, 256u32);
+        let now = Instant::now();
+        for version in [1, 2] {
+            let mut frame = vec![255; (w * h * 4) as usize];
+            for y in 0..h {
+                for x in 0..w {
+                    let at = ((y * w + x) * 4) as usize;
+                    frame[at..at + 3].copy_from_slice(if x % 32 < 3 {
+                        &[231, 117, 42]
+                    } else {
+                        &[37, 35, 32]
+                    });
+                }
+            }
+            let mut desktop = desktop::Desktop::new(w, h, &[(1, 0, 0, w, h)]).unwrap();
+            assert!(matches!(
+                desktop.plan(&frame, now),
+                Some(desktop::Plan::Updates(_))
+            ));
+            let background = frame.clone();
+            let mut encoder = H264::new().unwrap();
+            assert!(encoder.reset(w, h));
+            let decoder = H264 {
+                context: unsafe { h264_context_new(0) },
+                invalidated: false,
+                range: None,
+            };
+            assert_ne!(unsafe { h264_context_reset(decoder.context, w, h) }, 0);
+            let mut screen = Display {
+                decoder,
+                pixels: frame.clone(),
+                w,
+                h,
+            };
+            let mut context: HostGfx = zero();
+            context.custom = (&mut screen as *mut Display).cast();
+            context.StartFrame = Some(begin);
+            context.EndFrame = Some(end);
+            context.SurfaceCommand = Some(draw);
+            let full = HostRectangle {
+                left: 0,
+                top: 0,
+                right: w as u16,
+                bottom: h as u16,
+            };
+            let mut previous_video = Vec::new();
+            for tick in 1..=24 {
+                for y in 64..192 {
+                    for x in 64..256 {
+                        let at = ((y * w + x) * 4) as usize;
+                        frame[at..at + 3].copy_from_slice(&[
+                            (x * 3 + y + tick * 13) as u8,
+                            (y * 5 + tick * 7) as u8,
+                            (x ^ y ^ (tick * 19)) as u8,
+                        ]);
+                    }
+                }
+                let Some(desktop::Plan::Video(regions)) =
+                    desktop.plan(&frame, now + Duration::from_millis(tick as u64 * 16))
+                else {
+                    panic!("preview should use video")
+                };
+                let mut picture: HostAvc444 = zero();
+                let (a, b) = picture.bitstream.split_at_mut(1);
+                assert!(
+                    unsafe {
+                        avc444_compress(
+                            encoder.context,
+                            frame.as_ptr(),
+                            PIXEL_FORMAT_BGRX32,
+                            w * 4,
+                            w,
+                            h,
+                            version,
+                            &full,
+                            &mut picture.LC,
+                            &mut a[0].data,
+                            &mut a[0].length,
+                            &mut b[0].data,
+                            &mut b[0].length,
+                            &mut a[0].meta,
+                            &mut b[0].meta,
+                        )
+                    } > 0
+                );
+                let command = HostGfxCommand {
+                    surfaceId: 1,
+                    codecId: if version == 1 {
+                        RDPGFX_CODECID_AVC444
+                    } else {
+                        RDPGFX_CODECID_AVC444v2
+                    },
+                    width: w,
+                    height: h,
+                    right: w,
+                    bottom: h,
+                    ..zero()
+                };
+                assert!(unsafe {
+                    send_frame(
+                        &mut context,
+                        &command,
+                        &picture,
+                        &HostGfxStart {
+                            timestamp: 0,
+                            frameId: tick,
+                        },
+                        &HostGfxEnd { frameId: tick },
+                        &regions,
+                    )
+                });
+                for stream in &mut picture.bitstream {
+                    unsafe {
+                        free_h264_metablock(&mut stream.meta);
+                    }
+                }
+                let mut current_video = Vec::new();
+                for y in 0..h {
+                    for x in 0..w {
+                        let at = ((y * w + x) * 4) as usize;
+                        if (64..256).contains(&x) && (64..192).contains(&y) {
+                            current_video.extend_from_slice(&screen.pixels[at..at + 3]);
+                        } else {
+                            assert_eq!(
+                                &screen.pixels[at..at + 3],
+                                &background[at..at + 3],
+                                "AVC444v{version} tick {tick}, background at {x},{y}"
+                            );
+                        }
+                    }
+                }
+                assert_ne!(current_video, previous_video, "preview must keep moving");
+                previous_video = current_video;
+            }
+        }
+    }
+    #[test]
+    fn software_video_repaints_pixels_overwritten_by_exact_desktop_updates() {
+        for version in [1, 2] {
+            let (w, h) = (128, 64);
+            let mut encoder = H264::new().unwrap();
+            assert!(encoder.reset(w, h));
+            let decoder = H264 { context: unsafe { h264_context_new(0) }, invalidated: false, range: None };
+            assert_ne!(unsafe { h264_context_reset(decoder.context, w, h) }, 0);
+            let mut frame = vec![160; (w * h * 4) as usize];
+            for y in 32..h {
+                for x in 0..w {
+                    let p = ((y * w + x) * 4) as usize;
+                    frame[p..p+3].copy_from_slice(&[[0,0,255], [0,255,0], [255,0,0], [32,35,38]][(x / 32) as usize]);
+                }
+            }
+            let mut display = vec![0; frame.len()];
+            let region = HostRectangle { left: 0, top: 0, right: w as u16, bottom: h as u16 };
+            for transition in 0..24 {
+                // An exact bitmap/cache update replaced the displayed pixels
+                // between video frames. Even the SAME old source now needs a
+                // complete video repaint, including both AVC444 subpictures.
+                if transition > 0 {
+                    display.fill(11); // Simulate an intervening exact bitmap/cache restore.
+                    encoder.invalidate();
+                }
+                // Also exercise a small change in otherwise reused video.
+                frame[..4].fill(if transition % 3 == 0 { 160 } else { 144 });
+                assert!(encoder.prepare(w, h));
+                let mut streams: [HostAvc420; 2] = zero();
+                let (first, second) = streams.split_at_mut(1);
+                let mut operation = 255;
+                let result = unsafe { avc444_compress(
+                    encoder.context, frame.as_ptr(), PIXEL_FORMAT_BGRX32, w * 4, w, h,
+                    version, &region, &mut operation,
+                    &mut first[0].data, &mut first[0].length,
+                    &mut second[0].data, &mut second[0].length,
+                    &mut first[0].meta, &mut second[0].meta,
+                ) };
+                let mut tagged = [Vec::new(), Vec::new()];
+                if result > 0 {
+                    for (stream, bytes) in streams.iter_mut().zip(&mut tagged) {
+                        *bytes = encoder.range.as_mut().unwrap().apply(unsafe {
+                            std::slice::from_raw_parts(stream.data, stream.length as usize)
+                        }).expect("RDP video color metadata");
+                        stream.data = bytes.as_mut_ptr();
+                        stream.length = bytes.len() as u32;
+                    }
+                    if transition == 0 {
+                        use std::io::Write;
+                        let mut probe = std::process::Command::new("ffprobe")
+                            .args(["-v", "error", "-f", "h264", "-show_entries", "frame=color_range,color_space",
+                                "-of", "default=noprint_wrappers=1", "-i", "pipe:0"])
+                            .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped())
+                            .spawn().expect("system FFmpeg probe");
+                        probe.stdin.take().unwrap().write_all(&tagged[0]).unwrap();
+                        let output = probe.wait_with_output().unwrap();
+                        assert!(output.status.success());
+                        let metadata = String::from_utf8(output.stdout).unwrap();
+                        assert!(metadata.contains("color_range=pc"), "{metadata}");
+                        assert!(metadata.contains("color_space=bt709"), "{metadata}");
+                    }
+                }
+                let counts = streams.map(|s| s.meta.numRegionRects);
+                let lengths = streams.map(|s| s.length);
+                let decoded = if result > 0 { unsafe { avc444_decompress(
+                    decoder.context, operation,
+                    streams[0].meta.regionRects, counts[0], streams[0].data, lengths[0],
+                    streams[1].meta.regionRects, counts[1], streams[1].data, lengths[1],
+                    display.as_mut_ptr(), PIXEL_FORMAT_BGRX32, w * 4, w, h,
+                    if version == 1 { RDPGFX_CODECID_AVC444 } else { RDPGFX_CODECID_AVC444v2 },
+                ) } } else { -1 };
+                for stream in &mut streams { unsafe { free_h264_metablock(&mut stream.meta) }; }
+                assert!(result > 0, "AVC444v{version} transition {transition}: skipped repaint ({result})");
+                assert_eq!(operation, 0, "AVC444v{version} transition {transition}");
+                assert_eq!(counts, [1, 1], "AVC444v{version} transition {transition}");
+                assert!(lengths.iter().all(|n| *n > 0));
+                assert!(decoded >= 0, "AVC444v{version} transition {transition}: decode failed");
+                assert!(display.chunks_exact(4).zip(frame.chunks_exact(4))
+                    .all(|(a,b)| (0..3).all(|c| a[c].abs_diff(b[c]) < 20)),
+                    "AVC444v{version} transition {transition}: stale pixels after exact update");
+            }
+        }
+    }
     #[test]
     fn graphics_warning_reports_sustained_slowness_instead_of_missing_high_refresh() {
         assert!(!slow_graphics(24.4, 100));
@@ -1328,7 +1720,7 @@ mod tests {
                 let mut operation = 255;
                 let result = unsafe {
                     avc444_compress(
-                        encoder.0,
+                        encoder.context,
                         pixels.as_ptr(),
                         PIXEL_FORMAT_BGRX32,
                         w * 4,
@@ -1408,7 +1800,7 @@ mod tests {
                     frameId: 7,
                 };
                 let end = HostGfxEnd { frameId: 7 };
-                assert!(unsafe { send_frame(&mut context, &command, &payload, &start, &end) });
+                assert!(unsafe { send_frame(&mut context, &command, &payload, &start, &end, &[]) });
                 let mut expected = vec![(10, 7, 0)];
                 if operation != 2 {
                     expected.push((1, 114, 100));

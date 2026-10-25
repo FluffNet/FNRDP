@@ -90,6 +90,9 @@ fnrdp_upgrade_host() {
         return $?
     fi
 
+    # Pacman has already replaced the unit files. Reload before stopping them
+    # so systemd uses the new shutdown limits without stale-unit warnings.
+    systemctl daemon-reload || return 1
     printf 'Restarting FNRDP host after upgrade; all inbound RDP connections will disconnect.\n'
     # Stop discovery first so it cannot recreate workers during the upgrade.
     # Unit names come only from systemd; splitting this whitespace list is intended.

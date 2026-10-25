@@ -273,6 +273,8 @@ pub fn sync_identity() -> Result<(), String> {
     std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
     std::fs::set_permissions(directory, std::fs::Permissions::from_mode(0o700))
         .map_err(|e| e.to_string())?;
+    let _identity_lock = crate::storage::Lock::acquire(&directory.join("identity"))
+        .map_err(|_| "Another host identity update is in progress")?;
     let mut accounts = Vec::new();
     for item in std::fs::read_dir(directory)
         .map_err(|e| e.to_string())?
@@ -304,35 +306,20 @@ pub fn sync_identity() -> Result<(), String> {
         }
     }
     accounts.sort();
-    if !directory.join("server.key").exists() {
-        if let Some((_, first)) = accounts.first() {
-            for suffix in ["key", "crt"] {
-                std::fs::copy(
-                    directory.join(format!("{first}.{suffix}")),
-                    directory.join(format!("server.{suffix}")),
-                )
-                .map_err(|e| e.to_string())?;
-            }
-        } else {
-            command(
-                "/usr/bin/openssl",
-                &[
-                    "req",
-                    "-x509",
-                    "-newkey",
-                    "rsa:3072",
-                    "-nodes",
-                    "-keyout",
-                    "/etc/fnrdp-host/server.key",
-                    "-out",
-                    "/etc/fnrdp-host/server.crt",
-                    "-days",
-                    "365",
-                    "-subj",
-                    "/CN=FNRDP Host",
-                ],
-            )?;
+    if !directory.join("server.key").exists()
+        && let Some((_, first)) = accounts.first()
+    {
+        for suffix in ["key", "crt"] {
+            std::fs::copy(
+                directory.join(format!("{first}.{suffix}")),
+                directory.join(format!("server.{suffix}")),
+            )
+            .map_err(|e| e.to_string())?;
         }
+    }
+    maintain_certificate(directory, "server", 3072, "/CN=FNRDP Host")?;
+    if directory.join("legacy.key").exists() || directory.join("legacy.crt").exists() {
+        sync_legacy_identity()?;
     }
     // A single machine presents one TLS identity, regardless of which account
     // the untrusted routing hint selected. Keep the existing main user's key.
@@ -356,29 +343,95 @@ fn sync_legacy_identity() -> Result<(), String> {
     // identity separate so enabling compatibility never replaces the machine's
     // existing TLS certificate or reduces the default TLS key size.
     let directory = std::path::Path::new("/etc/fnrdp-host");
-    let key = directory.join("legacy.key");
-    let certificate = directory.join("legacy.crt");
-    if !key.is_file() || !certificate.is_file() {
-        let temporary = directory.join(format!("legacy-{}", std::process::id()));
-        std::fs::create_dir(&temporary).map_err(|e| e.to_string())?;
-        let result: Result<(), String> = (|| {
-            command("/usr/bin/openssl", &[
-                "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-                "-keyout", temporary.join("key").to_str().ok_or("Invalid key path")?,
-                "-out", temporary.join("certificate").to_str().ok_or("Invalid certificate path")?,
-                "-days", "365", "-subj", "/CN=FNRDP Host (Legacy RDP)",
-            ])?;
-            for (source, destination) in [("key", &key), ("certificate", &certificate)] {
-                std::fs::set_permissions(temporary.join(source), std::fs::Permissions::from_mode(0o600))
-                    .map_err(|e| e.to_string())?;
-                std::fs::rename(temporary.join(source), destination).map_err(|e| e.to_string())?;
-            }
-            Ok(())
-        })();
-        let _ = std::fs::remove_dir_all(temporary);
-        result?;
+    let _identity_lock = crate::storage::Lock::acquire(&directory.join("legacy-identity"))
+        .map_err(|_| "Another legacy host identity update is in progress")?;
+    maintain_certificate(directory, "legacy", 2048, "/CN=FNRDP Host (Legacy RDP)")
+}
+// Check at host startup/enrollment. Keep healthy certificates byte-for-byte;
+// renew near expiry with the same key so routine updates do not rotate keys.
+fn maintain_certificate(
+    directory: &std::path::Path,
+    name: &str,
+    bits: u32,
+    subject: &str,
+) -> Result<(), String> {
+    use std::os::unix::fs::DirBuilderExt;
+    let key = directory.join(format!("{name}.key"));
+    let certificate = directory.join(format!("{name}.crt"));
+    let public_key = Command::new("/usr/bin/openssl")
+        .args(["pkey", "-pubout", "-in"])
+        .arg(&key)
+        .output()
+        .map_err(|e| e.to_string())?;
+    let public_certificate = Command::new("/usr/bin/openssl")
+        .args(["x509", "-pubkey", "-noout", "-in"])
+        .arg(&certificate)
+        .output()
+        .map_err(|e| e.to_string())?;
+    let current = Command::new("/usr/bin/openssl")
+        .args(["x509", "-noout", "-checkend", "2592000", "-in"])
+        .arg(&certificate)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if public_key.status.success()
+        && public_certificate.status.success()
+        && public_key.stdout == public_certificate.stdout
+        && current.status.success()
+    {
+        return Ok(());
     }
-    Ok(())
+    let temporary = directory.join(format!(
+        ".certificate-{}-{}",
+        std::process::id(),
+        crate::crypto::hex(&crate::crypto::random::<8>()?)
+    ));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&temporary)
+        .map_err(|e| e.to_string())?;
+    let result = (|| {
+        let new_key = temporary.join("key");
+        let new_certificate = temporary.join("certificate");
+        let mut request = Command::new("/usr/bin/openssl");
+        request.args(["req", "-x509", "-new", "-days", "3650", "-subj", subject]);
+        if key.is_file() {
+            request.arg("-key").arg(&key);
+        } else {
+            request
+                .args(["-newkey", &format!("rsa:{bits}"), "-noenc", "-keyout"])
+                .arg(&new_key);
+        }
+        let output = request
+            .arg("-out")
+            .arg(&new_certificate)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err(format!(
+                "Could not maintain the host certificate: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        for path in [&new_key, &new_certificate]
+            .into_iter()
+            .filter(|p| p.exists())
+        {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+                .map_err(|e| e.to_string())?;
+            std::fs::File::open(path)
+                .and_then(|f| f.sync_all())
+                .map_err(|e| e.to_string())?;
+        }
+        if new_key.exists() {
+            std::fs::rename(&new_key, &key).map_err(|e| e.to_string())?;
+        }
+        std::fs::rename(&new_certificate, &certificate).map_err(|e| e.to_string())?;
+        std::fs::File::open(directory)
+            .and_then(|f| f.sync_all())
+            .map_err(|e| e.to_string())
+    })();
+    let _ = std::fs::remove_dir_all(temporary);
+    result
 }
 pub fn uid() -> u32 {
     unsafe { getuid() }
@@ -386,6 +439,83 @@ pub fn uid() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn certificate_renewal_keeps_healthy_identities_and_reuses_existing_keys() {
+        use std::os::unix::fs::DirBuilderExt;
+        let directory = std::env::temp_dir().join(format!(
+            "fnrdp-cert-test-{}-{}",
+            std::process::id(),
+            crate::crypto::hex(&crate::crypto::random::<8>().unwrap())
+        ));
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&directory)
+            .unwrap();
+        struct Cleanup(std::path::PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(directory.clone());
+        maintain_certificate(&directory, "server", 2048, "/CN=FNRDP test").unwrap();
+        let key = directory.join("server.key");
+        let certificate = directory.join("server.crt");
+        let original_key = std::fs::read(&key).unwrap();
+        let original_certificate = std::fs::read(&certificate).unwrap();
+        assert!(
+            Command::new("/usr/bin/openssl")
+                .args(["x509", "-noout", "-checkend", "300000000", "-in"])
+                .arg(&certificate)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+        for path in [&key, &certificate] {
+            assert_eq!(
+                std::fs::metadata(path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+        maintain_certificate(&directory, "server", 2048, "/CN=FNRDP test").unwrap();
+        assert_eq!(std::fs::read(&key).unwrap(), original_key);
+        assert_eq!(std::fs::read(&certificate).unwrap(), original_certificate);
+        assert!(
+            Command::new("/usr/bin/openssl")
+                .args(["req", "-x509", "-new", "-key"])
+                .arg(&key)
+                .args(["-out"])
+                .arg(&certificate)
+                .args(["-days", "1", "-subj", "/CN=FNRDP test"])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+        let short_certificate = std::fs::read(&certificate).unwrap();
+        maintain_certificate(&directory, "server", 2048, "/CN=FNRDP test").unwrap();
+        assert_eq!(std::fs::read(&key).unwrap(), original_key);
+        assert_ne!(std::fs::read(&certificate).unwrap(), short_certificate);
+        assert!(
+            Command::new("/usr/bin/openssl")
+                .args(["x509", "-noout", "-checkend", "300000000", "-in"])
+                .arg(&certificate)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+        std::fs::remove_file(&certificate).unwrap();
+        maintain_certificate(&directory, "server", 2048, "/CN=FNRDP test").unwrap();
+        assert_eq!(std::fs::read(&key).unwrap(), original_key);
+        let repaired_certificate = std::fs::read(&certificate).unwrap();
+        std::fs::write(&key, b"broken key").unwrap();
+        assert!(maintain_certificate(&directory, "server", 2048, "/CN=FNRDP test").is_err());
+        assert_eq!(std::fs::read(&certificate).unwrap(), repaired_certificate);
+        assert_eq!(std::fs::read(&key).unwrap(), b"broken key");
+        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 2);
+    }
     #[test]
     fn restrict_accounts() {
         for name in ["root/../../x", "-evil", "a\nb", "", "mai.service;reboot"] {

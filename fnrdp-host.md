@@ -62,8 +62,64 @@ samples. A simultaneous 60-second, four-tone redirected-audio clip delivered
 gap. This does not measure physical display latency or subjective A/V sync.
 
 Screenshots, packet headers, recordings and detailed results are outside the
-repository. Harry's actual VPN, Windows 11/macOS clients, physical GPU encoders,
-large photographic workloads and physical gaming feel need follow-up coverage.
+repository. This initial pass did not cover Harry's actual VPN, Windows 11/macOS
+clients, physical GPU encoders or physical gaming feel. The follow-up below adds
+Windows 11 and macOS coverage; real VPN and hardware gaming remain separate.
+
+## Mixed video and desktop color follow-up - 2026-10-25
+
+Windows App on macOS exposed two additional transitions: video could skip pixels
+that an exact bitmap had repainted, and the software encoder's color conversion
+could disagree with the Mac decoder. System encoder history is now invalidated
+after exact updates. The Mac compatibility path uses rounded full-range BT.601
+samples with BT.709 primaries and an sRGB transfer function; other clients retain
+their existing conversion. The public FFmpeg metadata filter changes headers
+without re-encoding the pictures. The user confirmed consistent hover colors,
+no noticeable delayed Konsole brightening, and good YouTube playback.
+
+A moving preview previously repainted the whole surface through the lossy codec.
+Video pictures remain complete for prediction and packed chroma, while their
+destination metadata now limits repainting to changed desktop tiles. The real
+AVC444 v1/v2 decoder test covers 24 changing preview frames per version and checks
+every surrounding RGB pixel. A separate two-output decoder test keeps an
+untouched output exact after bitmap invalidation, then resumes its retained
+video history without repainting the other output. In live Windows 10, all 428,800 sampled surrounding
+pixels stayed unchanged while the preview encoded at 57.8-58.8 fps. The Mac user
+also confirmed that the surrounding buttons and colors look correct.
+
+The latest matched 60-second workload used 413,253 host-to-client Ethernet bytes
+(6.89 KB/s), compared with the original grain-report baseline's 876,966 bytes
+(14.62 KB/s), about 53% less. Both TCP and UDP are included; the initial TCP-only
+capture was discarded because graphics used encrypted UDP. The idle portion
+sent 398 bytes over 10.005 seconds. The visible settled table matched the source
+exactly across 448,000 RGB pixels, excluding client chrome, clipped areas and
+the Windows activation overlay. These are controlled VM results, not Harry's
+actual VPN or a Windows-to-Windows parity claim. Photographic video remains
+lossy. A fresh native headless FNRDP session stayed connected for all 30 samples,
+with median 59.95 decoded fps and zero queued updates. This pass does not measure
+physical presentation or A/V synchronization and changes no audio settings.
+
+Windows 11 stock mstsc then passed 12 forced video/static/hover cycles. All
+3,072 sampled pixels in each of three settled captures matched the palette
+exactly. Its active preview also left all 428,800 checked surrounding pixels
+unchanged. TLS/PAM sign-in used the existing test account and the user personally
+accepted the test host certificate warning.
+
+## Host certificate maintenance - 2026-10-25
+
+Manager startup and host enrollment check the built-in self-signed identity.
+Healthy certificates remain byte-for-byte identical. New certificates last
+3650 days, and certificates expiring within 30 days renew using the same key.
+A missing certificate is regenerated from its existing key. Legacy RDP retains
+its separate RSA 2048 key; ordinary TLS uses RSA 3072 for new identities.
+Private temporary directories and files use modes 0700 and 0600. Publication is
+atomic for a retained-key renewal, and a failed request preserves the old pair.
+
+Disposable OpenSSL tests verify long validity, unchanged healthy identities,
+same-key renewal, missing-certificate repair, permissions and failure cleanup.
+Renewal changes the certificate fingerprint, so a client can request a new trust
+decision. This does not bypass client validation, remove expiration from X.509,
+or renew periodically during an indefinitely running manager process.
 
 ## Native playback selection after physical login - 2026-10-24
 
