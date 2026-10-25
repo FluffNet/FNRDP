@@ -84,11 +84,11 @@ Kirigami.ApplicationWindow {
         && !masterDialog.visible && !credentials.opened && !certificateDialog.opened && !compactError.opened
     readonly property Component connectionProgressDimmer: progress.Overlay.modal
     readonly property bool outsideSessionDialogVisible: infoDialog.opened
-        || (quickSettings.opened && !folderDialog.visible) || credentials.opened
+        || (quickSettings.opened && !folderDialog.visible && quickWindow.childPopupCount === 0) || credentials.opened
         || compactError.opened || disconnectDialog.opened
     function dismissOutsideSessionDialog() {
         if (infoDialog.opened) infoDialog.close()
-        else if (quickSettings.opened && !folderDialog.visible) quickSettings.close()
+        else if (quickSettings.opened && !folderDialog.visible && quickWindow.childPopupCount === 0) quickSettings.close()
         else if (credentials.opened) credentials.reject()
         else if (compactError.opened) compactError.close()
         else if (disconnectDialog.opened) disconnectDialog.reject()
@@ -1613,7 +1613,9 @@ Kirigami.ApplicationWindow {
         bottomPadding: 0
         spacing: 0
         modal: false
-        closePolicy: quickWindow.childPopupCount > 0 ? Popup.NoAutoClose : Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        // Outside clicks are handled by the session surfaces and focus timer.
+        // Changing this policy while a child popup opens disrupts its mouse grab.
+        closePolicy: Popup.CloseOnEscape
         preferredWidth: -1
         maximumWidth: Screen.desktopAvailableWidth - 32
         maximumHeight: Screen.desktopAvailableHeight - 64
