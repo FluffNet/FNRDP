@@ -477,10 +477,9 @@ Kirigami.ApplicationWindow {
             y: (combo.overlayInWindow ? combo.mapToItem(parent, Qt.point(0, 0)).y : 0) + combo.height + 4
             width: combo.width
             padding: 6
-            // Settings choices overlay the interface; only history uses a window.
-            popupType: combo.removableConnections ? Popup.Window : Popup.Item
+            // A child popup overlays the interface and can cross its window edge.
+            popupType: combo.removableConnections || combo.overlayInWindow ? Popup.Window : Popup.Item
             property var leasedWindow: null
-            property real overlayTop: 0
             function releaseWindow() {
                 const owner = leasedWindow
                 leasedWindow = null
@@ -493,7 +492,6 @@ Kirigami.ApplicationWindow {
                 const owner = combo.popupOwnerWindow
                 if (combo.overlayInWindow) {
                     const position = combo.mapToItem(owner.contentItem, Qt.point(0, combo.height + 4))
-                    overlayTop = position.y
                     x = position.x
                     y = position.y
                 }
@@ -507,10 +505,7 @@ Kirigami.ApplicationWindow {
             focus: true
             implicitHeight: Math.min(combo.count * combo.popupRowHeight,
                                      combo.removableConnections ? 4 * combo.popupRowHeight : 260,
-                                     root.availableDesktopHeight - 24,
-                                     combo.overlayInWindow ? Math.max(combo.popupRowHeight,
-                                         combo.popupOwnerWindow.height - overlayTop - topPadding - bottomPadding - 12)
-                                         : root.availableDesktopHeight) + topPadding + bottomPadding
+                                     root.availableDesktopHeight - 24) + topPadding + bottomPadding
             background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
             contentItem: Item {
                 id: popupContent
