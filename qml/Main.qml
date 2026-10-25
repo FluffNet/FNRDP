@@ -242,7 +242,12 @@ Kirigami.ApplicationWindow {
         applyWindowLimits()
         width = optionsExpanded ? expandedWidth : compactWidth
         height = optionsExpanded ? expandedHeight : compactHeight
-        Qt.callLater(function() { restoringLayout = false; saveLayout(); if (!optionsExpanded) compactComputer.contentItem.forceActiveFocus() })
+        Qt.callLater(function() {
+            restoringLayout = false
+            saveLayout()
+            const computerBox = optionsExpanded ? computer : compactComputer
+            computerBox.contentItem.forceActiveFocus()
+        })
     }
     // Wayland may deliver the old fullscreen configure after showNormal().
     // Keep the content-sized launcher fitted when that late resize arrives.
