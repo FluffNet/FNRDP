@@ -1100,13 +1100,11 @@ Kirigami.ApplicationWindow {
                         Layout.fillWidth: true
                         ColumnLayout {
                             anchors.fill: parent
-                            RowLayout {
-                                OptionCheck { text: qsTr("Clipboard"); optionKey: "clipboard" }
-                                OptionCheck { objectName: "forwardShortcuts"; text: qsTr("Forward Keyboard Shortcuts"); optionKey: "keyboardMode"; checked: rdp.config.keyboardMode !== "0" }
-                            }
                             GridLayout {
                                 columns: 2
                                 columnSpacing: Kirigami.Units.largeSpacing
+                                OptionCheck { text: qsTr("Clipboard"); optionKey: "clipboard" }
+                                OptionCheck { objectName: "forwardShortcuts"; text: qsTr("Forward Keyboard Shortcuts"); optionKey: "keyboardMode"; checked: rdp.config.keyboardMode !== "0" }
                                 OptionCheck { text: qsTr("Printers"); optionKey: "printers" }
                                 OptionCheck { text: qsTr("Smart cards"); optionKey: "smartcards" }
                                 OptionCheck { objectName: "microphoneSharing"; text: qsTr("Microphones"); optionKey: "microphone" }
@@ -1118,10 +1116,6 @@ Kirigami.ApplicationWindow {
                                 OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
                                 AppButton { objectName: "browseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = root; folderDialog.open() } }
                                 AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
-                            }
-                            Note {
-                                Layout.topMargin: Kirigami.Units.smallSpacing
-                                text: qsTr("The folder appears as Shared on the remote computer. Availability of printers, smart cards, audio, and cameras depends on the remote computer.")
                             }
                         }
                     }

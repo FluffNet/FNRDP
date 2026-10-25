@@ -410,6 +410,33 @@ pub unsafe extern "C" fn fnrdp_string_free(value: *mut c_char) {
 mod tests {
     use super::*;
     #[test]
+    fn resource_settings_round_trip_all_combinations_in_rdp_profiles() {
+        let properties = [
+            ("clipboard", "redirectclipboard:i:"),
+            ("keyboardMode", "keyboardhook:i:"),
+            ("printers", "redirectprinters:i:"),
+            ("smartcards", "redirectsmartcards:i:"),
+            ("microphone", "audiocapturemode:i:"),
+            ("camera", "camerastoredirect:s:"),
+        ];
+        for mask in 0..64 {
+            let mut input = String::from("computer\tlocalhost\n");
+            for (index, (key, _)) in properties.iter().enumerate() {
+                input.push_str(&format!("{key}\t{}\n", (mask >> index) & 1));
+            }
+            let profile = export_profile(&input).unwrap();
+            let restored = config(&import_profile(&profile).unwrap()).unwrap();
+            for (index, (key, property)) in properties.iter().enumerate() {
+                let enabled = (mask >> index) & 1 != 0;
+                assert_eq!(restored[*key], if enabled { "1" } else { "0" });
+                let value = if *key == "camera" {
+                    if enabled { "*" } else { "" }
+                } else if enabled { "1" } else { "0" };
+                assert!(profile.contains(&format!("{property}{value}\r\n")));
+            }
+        }
+    }
+    #[test]
     fn camera_sharing_is_opt_in_and_profile_restrictions_never_broaden() {
         assert!(!arguments("computer\tlocalhost\n").unwrap().contains("/dvc:rdpecam"));
         assert!(arguments("computer\tlocalhost\ncamera\t1\n").unwrap().contains("/dvc:rdpecam"));
