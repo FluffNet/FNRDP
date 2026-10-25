@@ -718,14 +718,12 @@ Kirigami.ApplicationWindow {
     component UsernameRow: RowLayout {
         id: usernameRow
         property string fieldName
-        property bool alignWithFieldText: false
         Layout.fillWidth: true
         spacing: Kirigami.Units.largeSpacing
         Label {
             objectName: fieldName + "SavedName"
             visible: rdp.usernameSaved
             text: rdp.config.domain ? rdp.config.domain + "\\" + rdp.config.username : rdp.config.username
-            leftPadding: usernameRow.alignWithFieldText ? 12 : 0
             Layout.minimumWidth: 0
             Layout.maximumWidth: Math.max(0, usernameRow.width - usernameChange.implicitWidth - usernameRow.spacing * 2)
             elide: Text.ElideMiddle
@@ -961,7 +959,7 @@ Kirigami.ApplicationWindow {
                         Label { text: qsTr("Logon settings"); font.pixelSize: 18; font.weight: Font.DemiBold }
                         GridLayout {
                             columns: 2
-                            columnSpacing: Kirigami.Units.largeSpacing * 2
+                            columnSpacing: Kirigami.Units.largeSpacing
                             rowSpacing: Kirigami.Units.largeSpacing
                             Layout.fillWidth: true
                             Label {
@@ -978,7 +976,6 @@ Kirigami.ApplicationWindow {
                             }
                             UsernameRow {
                                 fieldName: "usernameField"
-                                alignWithFieldText: true
                             }
                             Label {
                                 text: qsTr("Domain:")
