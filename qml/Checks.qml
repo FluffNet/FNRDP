@@ -665,6 +665,11 @@ Item {
                         "Opening playback choices moved the controls");
                     if (checks === 0 && has("--playback-screenshot"))
                         capture(find("quickSettingsWindow"), arg("--playback-screenshot"));
+                    click(mode.objectName);
+                    require(dialog.opened && !mode.popup.visible,
+                        "Clicking the playback button again did not close its list");
+                    click(mode.objectName);
+                    require(mode.popup.visible, "Playback list did not reopen after toggle-close");
                     const choice = mode.popup.itemAt(1);
                     require(choice && choice.visible, "Playback choice is not visible");
                     qtBridge.click(choice);

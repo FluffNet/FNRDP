@@ -1812,6 +1812,7 @@ Kirigami.ApplicationWindow {
                                 width: quickAudioMode.width
                                 padding: 6
                                 popupType: Popup.Window
+                                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
                                 onAboutToShow: { quickWindow.childPopupCount += 1; currentIndex = Number(rdp.config.audio) }
                                 onClosed: { quickWindow.childPopupCount = Math.max(0, quickWindow.childPopupCount - 1); quickWindow.requestActivate() }
                                 background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
