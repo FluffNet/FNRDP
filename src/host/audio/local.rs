@@ -215,7 +215,15 @@ pub fn run() -> Result<(), String> {
     if let Err(error) = super::routes::restore(|| system.local()) {
         eprintln!("Native audio routing recovery: {error}");
     }
-    match recover(&mut system)? {
+    let outcome = recover(&mut system)?;
+    // Restarting PipeWire recreates its devices and streams. Reapply the
+    // pending native routes after that recovery, not only before the probe.
+    if matches!(outcome, Outcome::PulseRestarted | Outcome::GraphRestarted)
+        && let Err(error) = super::routes::restore(|| system.local())
+    {
+        eprintln!("Native audio routing after service recovery: {error}");
+    }
+    match outcome {
         Outcome::Healthy => eprintln!("Physical audio stream verified; no service restart needed"),
         Outcome::PulseRestarted => {
             eprintln!("Physical audio recovered after restarting the PulseAudio service")

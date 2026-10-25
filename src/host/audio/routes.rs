@@ -90,6 +90,124 @@ fn resolve<'a>(saved: &J, sinks: &'a J) -> Option<&'a J> {
 fn listing(kind: &str) -> Result<J, String> {
     J::parse(pulse(&["--format=json", "list", kind])?.as_bytes())
 }
+fn policy() -> Option<J> {
+    let output = Command::new("/usr/bin/timeout")
+        .args(["--signal=KILL", "2", "/usr/bin/pw-dump"])
+        .output()
+        .ok()?;
+    (output.status.success() && output.stdout.len() <= 8 * 1024 * 1024)
+        .then(|| J::parse(&output.stdout).ok())
+        .flatten()
+}
+fn policy_node<'a>(graph: &'a J, stream: &J) -> Option<&'a J> {
+    graph.arr().iter().find(|node| {
+        let props = &node["info"]["props"];
+        node["type"].str() == "PipeWire:Interface:Node"
+            && props["media.class"].str() == "Stream/Output/Audio"
+            && props["object.serial"].int() == stream["index"].int()
+            && !stream["properties"]["application.process.id"]
+                .str()
+                .is_empty()
+            && props["application.process.id"].text()
+                == stream["properties"]["application.process.id"].text()
+    })
+}
+fn follows_default(graph: &J, stream: &J) -> Option<bool> {
+    let node = policy_node(graph, stream)?;
+    let metadata = graph.arr().iter().find(|item| {
+        item["type"].str() == "PipeWire:Interface:Metadata"
+            && item["props"]["metadata.name"].str() == "default"
+    })?;
+    // Metadata overrides a client property. -1 explicitly returns the stream
+    // to policy, and also clears WirePlumber's persisted application pin.
+    for key in ["target.object", "target.node"] {
+        if let Some(target) = metadata["metadata"]
+            .arr()
+            .iter()
+            .find(|value| value["subject"] == node["id"] && value["key"].str() == key)
+        {
+            return Some(target["value"].text() == "-1");
+        }
+    }
+    let props = &node["info"]["props"];
+    Some(["target.object", "node.target"].iter().all(|key| {
+        let value = props[key].text();
+        value.is_empty() || value == "-1"
+    }))
+}
+fn restore_target(graph: &J, stream: &J, target: Option<&J>) -> Result<(), String> {
+    let node = policy_node(graph, stream).ok_or("Playback stream changed during recovery")?;
+    let destination = if let Some(sink) = target {
+        Some(
+            graph
+                .arr()
+                .iter()
+                .find(|item| {
+                    let props = &item["info"]["props"];
+                    item["type"].str() == "PipeWire:Interface:Node"
+                        && props["media.class"].str() == "Audio/Sink"
+                        && props["object.serial"].int() == sink["index"].int()
+                        && props["node.name"].str() == sink["name"].str()
+                })
+                .ok_or("Playback output changed during recovery")?["id"]
+                .int()
+                .to_string(),
+        )
+    } else {
+        None
+    };
+    for key in ["target.object", "target.node"] {
+        // Use PulseAudio's target.node form for an explicit choice. Retaining
+        // target.object (even -1) would mask a later application-device move.
+        let value = destination.as_deref().filter(|_| key == "target.node");
+        let mut command = Command::new("/usr/bin/timeout");
+        command.args([
+            "--signal=KILL",
+            "2",
+            "/usr/bin/pw-metadata",
+            "-n",
+            "default",
+        ]);
+        if value.is_none() {
+            command.arg("-d");
+        }
+        command.args(["--", &node["id"].int().to_string(), key]);
+        if let Some(value) = value {
+            command.args([value, "Spa:Id"]);
+        }
+        let output = command.output().map_err(|error| error.to_string())?;
+        if !output.status.success() {
+            return Err("Cannot return playback to the selected default output".into());
+        }
+    }
+    Ok(())
+}
+fn process_start(stream: &J) -> String {
+    stream["properties"]["application.process.id"]
+        .str()
+        .parse::<u32>()
+        .ok()
+        .and_then(|pid| fs::read_to_string(format!("/proc/{pid}/stat")).ok())
+        .and_then(|stat| {
+            stat.rsplit_once(')')
+                .and_then(|(_, fields)| fields.split_whitespace().nth(19))
+                .map(str::to_owned)
+        })
+        .unwrap_or_default()
+}
+fn stream_identity(stream: &J) -> J {
+    J::Object(
+        [
+            "application.id",
+            "application.name",
+            "media.name",
+            "media.role",
+        ]
+        .into_iter()
+        .map(|key| (key.into(), stream["properties"][key].clone()))
+        .collect(),
+    )
+}
 fn stream_key(stream: &J) -> J {
     J::obj([
         ("index", stream["index"].clone()),
@@ -97,12 +215,39 @@ fn stream_key(stream: &J) -> J {
             "pid",
             stream["properties"]["application.process.id"].clone(),
         ),
+        ("processStart", process_start(stream).into()),
+        ("identity", stream_identity(stream)),
     ])
 }
 fn same_stream(saved: &J, stream: &J) -> bool {
     saved["index"] == stream["index"]
         && !saved["pid"].str().is_empty()
         && saved["pid"] == stream["properties"]["application.process.id"]
+        && (saved["processStart"].str().is_empty()
+            || saved["processStart"].str() == process_start(stream))
+}
+fn recreated_stream(saved: &J, stream: &J) -> bool {
+    !saved["processStart"].str().is_empty()
+        && saved["pid"] == stream["properties"]["application.process.id"]
+        && saved["processStart"].str() == process_start(stream)
+        && !saved["identity"]["application.name"].str().is_empty()
+        && saved["identity"] == stream_identity(stream)
+}
+fn original_stream<'a>(saved: &'a [J], stream: &J, current: &[J]) -> Option<&'a J> {
+    if let Some(entry) = saved.iter().find(|entry| same_stream(entry, stream)) {
+        return Some(entry);
+    }
+    // A graph restart changes PulseAudio stream IDs. Recover only an
+    // unambiguous stream from the same process incarnation and identity.
+    let mut candidates = saved.iter().filter(|entry| recreated_stream(entry, stream));
+    let entry = candidates.next()?;
+    (candidates.next().is_none()
+        && current
+            .iter()
+            .filter(|s| recreated_stream(entry, s))
+            .count()
+            == 1)
+        .then_some(entry)
 }
 fn boot() -> String {
     fs::read_to_string("/proc/sys/kernel/random/boot_id")
@@ -150,6 +295,7 @@ pub(crate) fn remember() -> Result<(), String> {
             .find(|s| native(s) && s["name"].str() == name)
         {
             let mut streams = Vec::new();
+            let graph = policy();
             for stream in listing("sink-inputs")?.arr().iter().take(256) {
                 if let Some(sink) = sinks
                     .arr()
@@ -158,6 +304,9 @@ pub(crate) fn remember() -> Result<(), String> {
                 {
                     let mut saved = stream_key(stream);
                     set(&mut saved, "route", route(sink));
+                    if let Some(follows) = graph.as_ref().and_then(|g| follows_default(g, stream)) {
+                        set(&mut saved, "followDefault", follows.into());
+                    }
                     streams.push(saved);
                 }
             }
@@ -206,6 +355,7 @@ pub(crate) fn remember_remote_streams(names: &[String]) {
         {
             let mut entry = stream_key(stream);
             set(&mut entry, "route", saved["default"].clone());
+            set(&mut entry, "followDefault", true.into());
             entries.push(entry);
         }
     }
@@ -262,21 +412,28 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool) -> Result<(), String> {
     }
     pulse(&["set-default-sink", target["name"].str()])?;
     if saved["boot"].str() == boot() {
-        for stream in listing("sink-inputs")?.arr() {
+        let graph = policy();
+        let streams = listing("sink-inputs")?;
+        for stream in streams.arr() {
             if !local() || started.elapsed() >= Duration::from_secs(10) {
                 return Ok(());
             }
-            if let Some(original) = saved["streams"]
-                .arr()
-                .iter()
-                .find(|r| same_stream(r, stream))
+            if let Some(original) = original_stream(saved["streams"].arr(), stream, streams.arr())
                 && let Some(sink) = resolve(&original["route"], &sinks)
             {
-                pulse(&[
-                    "move-sink-input",
-                    &stream["index"].int().to_string(),
-                    sink["name"].str(),
-                ])?;
+                if let Some(graph) = &graph {
+                    restore_target(
+                        graph,
+                        stream,
+                        (!original["followDefault"].bool()).then_some(sink),
+                    )?;
+                } else {
+                    pulse(&[
+                        "move-sink-input",
+                        &stream["index"].int().to_string(),
+                        sink["name"].str(),
+                    ])?;
+                }
             }
         }
     }
@@ -296,6 +453,148 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn graph_restart_matches_only_one_stream_from_the_original_process() {
+        let mut stream = J::obj([
+            ("index", 10i64.into()),
+            (
+                "properties",
+                J::obj([
+                    (
+                        "application.process.id",
+                        std::process::id().to_string().into(),
+                    ),
+                    ("application.name", "Browser".into()),
+                    ("media.name", "Tab".into()),
+                ]),
+            ),
+        ]);
+        let saved = stream_key(&stream);
+        assert!(!saved["processStart"].str().is_empty());
+        set(&mut stream, "index", 20i64.into());
+        assert!(
+            original_stream(
+                std::slice::from_ref(&saved),
+                &stream,
+                std::slice::from_ref(&stream)
+            )
+            .is_some()
+        );
+        assert!(
+            original_stream(
+                &[saved.clone(), saved.clone()],
+                &stream,
+                std::slice::from_ref(&stream)
+            )
+            .is_none()
+        );
+        assert!(
+            original_stream(
+                std::slice::from_ref(&saved),
+                &stream,
+                &[stream.clone(), stream.clone()]
+            )
+            .is_none()
+        );
+        let mut reused = saved.clone();
+        set(&mut reused, "processStart", "different-incarnation".into());
+        assert!(original_stream(&[reused], &stream, std::slice::from_ref(&stream)).is_none());
+    }
+    #[test]
+    fn recovery_distinguishes_default_following_from_explicit_application_outputs() {
+        let stream =
+            J::parse(br#"{"index":260,"properties":{"application.process.id":"123"}}"#).unwrap();
+        let mut graph = J::parse(br#"[{"id":58,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Stream/Output/Audio","object.serial":260,"application.process.id":123}}},{"type":"PipeWire:Interface:Metadata","props":{"metadata.name":"default"},"metadata":[]}]"#).unwrap();
+        assert_eq!(follows_default(&graph, &stream), Some(true));
+        let J::Array(items) = &mut graph else {
+            unreachable!()
+        };
+        set(
+            &mut items[1],
+            "metadata",
+            J::parse(br#"[{"subject":58,"key":"target.object","value":169}]"#).unwrap(),
+        );
+        assert_eq!(follows_default(&graph, &stream), Some(false));
+        let J::Array(items) = &mut graph else {
+            unreachable!()
+        };
+        set(
+            &mut items[1],
+            "metadata",
+            J::parse(br#"[{"subject":58,"key":"target.object","value":-1}]"#).unwrap(),
+        );
+        assert_eq!(follows_default(&graph, &stream), Some(true));
+        let mut reused = stream.clone();
+        set(
+            &mut reused,
+            "properties",
+            J::obj([("application.process.id", "456".into())]),
+        );
+        assert_eq!(follows_default(&graph, &reused), None);
+    }
+    #[test]
+    #[ignore = "Requires a disposable PipeWire graph with FNRDP_ROUTE_TEST_OUTPUTS set"]
+    fn live_restore_retains_default_following_and_explicit_routes() {
+        let outputs = std::env::var("FNRDP_ROUTE_TEST_OUTPUTS").unwrap();
+        let (a, b) = outputs.split_once(',').unwrap();
+        assert!(a.starts_with("qa_") && b.starts_with("qa_"));
+        let stream_index = std::env::var("FNRDP_ROUTE_TEST_STREAM")
+            .unwrap()
+            .parse::<i64>()
+            .unwrap();
+        let state = path().unwrap();
+        assert!(state.to_string_lossy().contains("fnrdp-route-qa"));
+        let sinks = listing("sinks").unwrap();
+        let target = sinks
+            .arr()
+            .iter()
+            .find(|sink| sink["name"].str() == a)
+            .unwrap();
+        let original = listing("sink-inputs")
+            .unwrap()
+            .arr()
+            .iter()
+            .find(|s| s["index"].int() == stream_index)
+            .unwrap()
+            .clone();
+        for follows in [true, false] {
+            let mut entry = stream_key(&original);
+            set(&mut entry, "route", route(target));
+            set(&mut entry, "followDefault", follows.into());
+            save(&J::obj([
+                ("pending", true.into()),
+                ("boot", boot().into()),
+                ("default", route(target)),
+                ("streams", J::Array(vec![entry])),
+            ]))
+            .unwrap();
+            pulse(&["set-default-sink", b]).unwrap();
+            pulse(&["move-sink-input", &stream_index.to_string(), b]).unwrap();
+            thread::sleep(Duration::from_millis(150));
+            restore(|| true).unwrap();
+            thread::sleep(Duration::from_millis(150));
+            assert_eq!(
+                follows_default(&policy().unwrap(), &original),
+                Some(follows)
+            );
+            pulse(&["set-default-sink", b]).unwrap();
+            thread::sleep(Duration::from_millis(150));
+            let current = listing("sink-inputs")
+                .unwrap()
+                .arr()
+                .iter()
+                .find(|s| s["index"].int() == stream_index)
+                .unwrap()
+                .clone();
+            let expected = if follows { b } else { a };
+            assert!(
+                sinks
+                    .arr()
+                    .iter()
+                    .any(|sink| sink["index"] == current["sink"] && sink["name"].str() == expected)
+            );
+        }
+    }
     #[test]
     fn recreated_native_names_resolve_by_hardware_and_pcm_not_display_label() {
         let before=J::parse(br#"{"name":"alsa_output.headphones","active_port":"headphones","properties":{"device.serial":"USB-123","alsa.device":"0","device.profile.name":"analog-stereo"}}"#).unwrap();
