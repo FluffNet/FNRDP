@@ -691,7 +691,7 @@ Kirigami.ApplicationWindow {
         implicitHeight: Math.max(40, implicitContentHeight + topPadding + bottomPadding)
         leftPadding: 8; rightPadding: 8
         topPadding: 10; bottomPadding: 10
-        leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
+        leftInset: 2; rightInset: 2; topInset: 0; bottomInset: 0
         contentItem: Label {
             text: tab.text
             font.family: tab.font.family
