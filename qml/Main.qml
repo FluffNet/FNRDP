@@ -1116,7 +1116,7 @@ Kirigami.ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 6
                                 Label { text: qsTr("Shared folder:") }
-                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("Click Browse to select a folder to share") }
+                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
                                 AppToolButton {
                                     id: removeSharedFolder
                                     objectName: "removeSharedFolderButton"
@@ -1803,7 +1803,7 @@ Kirigami.ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.topMargin: 6
                             Label { text: qsTr("Shared folder:") }
-                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("Click Browse to select a folder to share") }
+                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
                             AppToolButton {
                                 id: quickRemoveSharedFolder
                                 objectName: "quickRemoveSharedFolderButton"
