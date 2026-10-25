@@ -665,7 +665,7 @@ Item {
                         "Opening playback choices moved the controls");
                     if (checks === 0 && has("--playback-screenshot"))
                         capture(find("quickSettingsWindow"), arg("--playback-screenshot"));
-                    const choice = find("quickAudioPlaybackModePopupList").itemAtIndex(1);
+                    const choice = mode.popup.itemAt(1);
                     require(choice && choice.visible, "Playback choice is not visible");
                     qtBridge.click(choice);
                     after(250, function () {

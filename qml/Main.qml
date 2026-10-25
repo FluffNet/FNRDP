@@ -1791,14 +1791,42 @@ Kirigami.ApplicationWindow {
                             OptionCheck { objectName: "quickCameraSharing"; text: qsTr("Cameras"); optionKey: "camera" }
                         }
                         Label { text: qsTr("Remote audio playback:") }
-                        AppCombo {
+                        AppButton {
+                            id: quickAudioMode
                             objectName: "quickAudioPlaybackMode"
-                            popupOwnerWindow: quickWindow
-                            windowPopup: true
                             Layout.fillWidth: true
-                            model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
-                            currentIndex: Number(rdp.config.audio)
-                            onActivated: rdp.setOption("audio", currentIndex)
+                            readonly property var model: [qsTr("Play on this computer"), qsTr("Play on the remote computer"), qsTr("Do not play")]
+                            readonly property int count: model.length
+                            readonly property real popupRowHeight: 40
+                            property alias popup: playbackMenu
+                            contentItem: RowLayout {
+                                spacing: 12
+                                Label { Layout.fillWidth: true; text: quickAudioMode.model[Number(rdp.config.audio)]; color: root.textColor; elide: Text.ElideRight }
+                                Kirigami.Icon { source: "arrow-down"; isMask: true; color: root.textColor; implicitWidth: 16; implicitHeight: 16 }
+                            }
+                            onClicked: if (playbackMenu.visible) playbackMenu.close(); else playbackMenu.open()
+                            Basic.Menu {
+                                id: playbackMenu
+                                objectName: "quickAudioPlaybackModePopup"
+                                y: quickAudioMode.height + 4
+                                width: quickAudioMode.width
+                                padding: 6
+                                popupType: Popup.Window
+                                onAboutToShow: { quickWindow.childPopupCount += 1; currentIndex = Number(rdp.config.audio) }
+                                onClosed: { quickWindow.childPopupCount = Math.max(0, quickWindow.childPopupCount - 1); quickWindow.requestActivate() }
+                                background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
+                                component PlaybackItem: MenuItem {
+                                    required property int audioMode
+                                    text: quickAudioMode.model[audioMode]
+                                    implicitHeight: quickAudioMode.popupRowHeight
+                                    contentItem: Label { text: parent.text; color: root.textColor; verticalAlignment: Text.AlignVCenter }
+                                    background: Rectangle { radius: root.cornerRadius; color: parent.highlighted || parent.hovered ? root.hoverColor : "transparent" }
+                                    onTriggered: rdp.setOption("audio", audioMode)
+                                }
+                                PlaybackItem { audioMode: 0 }
+                                PlaybackItem { audioMode: 1 }
+                                PlaybackItem { audioMode: 2 }
+                            }
                         }
                         Label {
                             Layout.topMargin: 6
