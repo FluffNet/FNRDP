@@ -640,12 +640,12 @@ Kirigami.ApplicationWindow {
             function onRecentChanged() { Qt.callLater(function() { box.editText = rdp.config.computer }) }
         }
         Label {
-            x: box.contentItem.x + 4
+            x: box.contentItem.x + box.contentItem.leftPadding
             y: box.contentItem.y
-            width: box.contentItem.width - 8
+            width: box.contentItem.width - box.contentItem.leftPadding - box.contentItem.rightPadding
             height: box.contentItem.height
             visible: box.editText.length === 0
-            text: qsTr("Example: computer.fabrikam.com")
+            text: qsTr("e.g. my-pc, 192.168.1.10, example.com")
             color: Kirigami.Theme.disabledTextColor
             font: box.font
             verticalAlignment: Text.AlignVCenter
