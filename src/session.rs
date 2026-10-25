@@ -579,13 +579,7 @@ impl Session {
                 format!("{}\t{}\tRD Gateway", original.host, original.port)
             };
             let parts: Vec<_> = resolved.split('\t').collect();
-            status(
-                "connecting",
-                format!(
-                    "Connecting to {computer} · {}…",
-                    parts.get(2).unwrap_or(&"")
-                ),
-            );
+            status("connecting", format!("Connecting to {computer}…"));
             let mut options = self.options.map();
             options.insert("originalComputer".into(), computer.into());
             options.insert(
