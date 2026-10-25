@@ -729,7 +729,6 @@ Kirigami.ApplicationWindow {
         spacing: Kirigami.Units.largeSpacing
         Label {
             objectName: fieldName + "SavedName"
-            leftPadding: usernameInput.leftPadding
             visible: rdp.usernameSaved
             text: rdp.config.domain ? rdp.config.domain + "\\" + rdp.config.username : rdp.config.username
             Layout.minimumWidth: 0
