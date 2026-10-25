@@ -172,6 +172,8 @@ Item {
             checkMulti();
         else if (has("--check-display-projection"))
             checkStableProjection();
+        else if (has("--check-bar-dialog-monitors"))
+            checkBarDialogMonitors();
         else if (has("--check-scrolling"))
             checkScrolling();
         else if (has("--check-saved-login"))
@@ -180,6 +182,10 @@ Item {
             checkControls();
         else if (has("--check-launcher-enter"))
             checkLauncherEnter();
+        else if (has("--check-launcher-return"))
+            checkLauncherReturn();
+        else if (has("--check-loading-animation"))
+            checkLoadingAnimation();
         else if (has("--check-history"))
             checkHistory();
         else if (has("--check-preflight")) {
@@ -488,6 +494,121 @@ Item {
             });
         });
     }
+    function checkLauncherReturn() {
+        const cases = [
+            { expanded: false, cancel: false }, { expanded: true, cancel: false },
+            { expanded: false, cancel: true }, { expanded: true, cancel: true }
+        ];
+        function run(index) {
+            if (index === cases.length) { done(0); return; }
+            const test = cases[index];
+            if (window.optionsExpanded !== test.expanded) window.toggleOptions();
+            find("settingsTabs").currentIndex = test.expanded ? 4 : 0;
+            rdp.setOption("computer", "127.0.0.1:9");
+            rdp.setOption("username", "launcher-focus-fixture");
+            rdp.setOption("reconnect", "0");
+            after(300, function () {
+                rdp.connectToHost("", false, false);
+                // Exercise restoration from the session scene, without
+                // authenticating to or displacing a real desktop session.
+                window.connectedView = true;
+                if (test.cancel) rdp.disconnectFromHost();
+                until(function () { return rdp.state === "error" || rdp.state === "disconnected"; }, function () {
+                    after(350, function () {
+                        const error = find("connectionErrorDialog");
+                        if (error.opened) {
+                            require(window.launcherFocusPending, "Launcher focus was consumed before the error dialog closed");
+                            error.close();
+                        }
+                        after(350, function () {
+                            const box = find(test.expanded ? "computerField" : "compactComputerField");
+                            require(!window.connectedView && !window.launcherFocusPending, "Launcher focus was not restored");
+                            require(box.contentItem.activeFocus && window.activeFocusItem === box.contentItem,
+                                "Returned launcher did not focus the Computer text editor");
+                            require(!test.expanded || find("settingsTabs").currentIndex === 0,
+                                "Computer editor remained on a hidden settings page");
+                            qtBridge.key(box.contentItem, Qt.Key_A, 38, true, Qt.ControlModifier);
+                            qtBridge.key(box.contentItem, Qt.Key_A, 38, false, Qt.ControlModifier);
+                            require(box.contentItem.selectedText === box.editText, "Returned editor did not receive keyboard selection");
+                            console.log("PASS launcher return", JSON.stringify(test));
+                            run(index + 1);
+                        });
+                    });
+                });
+            });
+        }
+        until(function () { return !passwords.busy; }, function () { run(0); });
+    }
+    function checkLoadingAnimation() {
+        const gear = find("connectionLoadingGear"), icon = find("connectionLoadingGearIcon");
+        const progress = find("connectionProgressDialog"), originalScreen = window.screen;
+        let samples = [], collecting = false;
+        function record() {
+            if (collecting) samples.push({ time: gear.lastRotationMs, observed: Date.now(), angle: icon.rotation });
+        }
+        icon.rotationChanged.connect(record);
+        window.connectedView = true;
+        gear.running = true;
+        progress.open();
+        after(250, function () {
+            require(gear.visible && progress.visible, "Loading gear is not visible");
+            collecting = true;
+            after(700, function () {
+                if (Qt.application.screens.length > 1) window.screen = Qt.application.screens[1];
+            });
+            after(1400, function () {
+                // A busy UI must skip obsolete frames, never replay them.
+                const start = Date.now();
+                while (Date.now() - start < 125) {}
+            });
+            after(2800, function () {
+                collecting = false;
+                require(samples.length > 20, "Loading gear did not animate");
+                let travel = 0, shortest = Infinity;
+                for (let i = 1; i < samples.length; ++i) {
+                    const elapsed = samples[i].time - samples[i - 1].time;
+                    shortest = Math.min(shortest, elapsed);
+                    require(elapsed >= 17, "Loading gear exceeded 60 updates per second: " + elapsed + "ms");
+                    const recent = samples.filter(sample => sample.observed <= samples[i].observed
+                        && sample.observed > samples[i].observed - 1000);
+                    require(recent.length <= 60, "Loading gear exceeded 60 displayed updates in one second");
+                    travel += (samples[i].angle - samples[i - 1].angle + 360) % 360;
+                }
+                const span = samples[samples.length - 1].time - samples[0].time;
+                require(Math.abs(travel - span * 0.18) < 1, "Loading gear did not keep a two-second revolution");
+                console.log("PASS loading cadence:", samples.length, "updates in", span, "ms; shortest interval", shortest, "ms");
+                window.hide();
+                after(150, function () {
+                    const paused = icon.rotation;
+                    after(200, function () {
+                        require(window.visibility === Window.Hidden, "Test window did not hide");
+                        require(icon.rotation === paused, "Hidden window's loading gear kept animating");
+                        window.showNormal();
+                        after(250, function () {
+                            require(icon.rotation > 0 && icon.rotation < 90, "Restored loading gear raced through missed frames");
+                            gear.running = false;
+                            const stopped = icon.rotation;
+                            after(150, function () {
+                                require(icon.rotation === stopped, "Stopped loading gear kept animating");
+                                gear.running = true;
+                                progress.close();
+                                after(250, function () {
+                                    require(!gear.visible, "Closed dialog retained a visible loading gear");
+                                    const hidden = icon.rotation;
+                                    after(150, function () {
+                                        require(icon.rotation === hidden, "Hidden loading gear kept animating");
+                                        icon.rotationChanged.disconnect(record);
+                                        window.screen = originalScreen;
+                                        done(0);
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    }
     function checkControls() {
         rdp.setOption("computer", "[2001:db8:abcd:1234:5678:9abc:def0:1234]:3390");
         const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
@@ -744,6 +865,7 @@ Item {
                 traffic: qtBridge.io({ op: "traffic-info" }).value,
                 trafficLabels: [find("downloadRateLabel").text, find("uploadRateLabel").text],
                 launcher: { expanded: window.optionsExpanded, tab: find("settingsTabs").currentIndex,
+                    computerFocused: find(window.optionsExpanded ? "computerField" : "compactComputerField").contentItem.activeFocus,
                     connectedView: window.connectedView, saved: window.launcherBeforeSession,
                     visibility: window.visibility, persisted: rdp.windowState,
                     minimumWidth: window.minimumWidth, maximumWidth: window.maximumWidth,
@@ -876,6 +998,8 @@ Item {
                         const candidate = dialog.contentItem.Window.window;
                         const nativeWindow = candidate !== window ? candidate : null;
                         result = { width: dialog.width, height: dialog.height, opened: dialog.opened, standaloneWindow: nativeWindow !== null,
+                            windowScreen: nativeWindow ? nativeWindow.screen.name : null,
+                            parentScreen: nativeWindow && nativeWindow.transientParent ? nativeWindow.transientParent.screen.name : null,
                             windowX: nativeWindow ? nativeWindow.x : null, windowY: nativeWindow ? nativeWindow.y : null,
                             windowActive: nativeWindow ? nativeWindow.active : false, focused: dialog.activeFocus,
                             windowFlags: nativeWindow ? nativeWindow.flags : null,
@@ -1037,6 +1161,42 @@ Item {
                 done(0);
             });
         });
+    }
+    function checkBarDialogMonitors() {
+        require(displays.hostMonitorCount >= 2, "Multiple outputs required");
+        rdp.setOption("useMultimon", "1");
+        window.connectedView = true;
+        displays.startFullscreen();
+        function dialogs(owner, complete) {
+            function show(name, next) {
+                const dialog = find(name);
+                dialog.open();
+                after(350, function () {
+                    const nativeWindow = dialog.contentItem.Window.window;
+                    require(nativeWindow !== window, "Settings did not open in their own window");
+                    require(nativeWindow.screen.name === owner.screen.name, "Settings opened on the wrong monitor");
+                    require(nativeWindow.transientParent === owner, "Settings retained the wrong monitor window as parent");
+                    dialog.close();
+                    after(100, next);
+                });
+            }
+            show("quickSettingsDialog", function () {
+                show("connectionInformationDialog", complete);
+            });
+        }
+        function monitor(index) {
+            if (index === displays.views.length) {
+                window.showNormal();
+                after(500, function () { dialogs(window, function () { done(0); }); });
+                return;
+            }
+            const target = displays.views[index], geometry = displayPlatform.screenGeometry(target.name);
+            const source = displays.views[displays.barScreen].item;
+            require(displays.moveBar(source, Qt.point(geometry.x + geometry.width / 2, geometry.y + 1), 0.5, 0, true), "Connection bar did not cross to the target monitor");
+            displays.finishBarMove();
+            after(200, function () { dialogs(target.window, function () { monitor(index + 1); }); });
+        }
+        after(900, function () { monitor(0); });
     }
     function checkMulti() {
         const folder = arg("--check-multi-monitor");

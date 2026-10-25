@@ -7,6 +7,7 @@
 //! That mode also requires FNRDP_TEST_SERVER_SSH and optional *_SERVER_SOCKET.
 //! It creates/stops only fnrdp-launcher-end.service, on server port 3391.
 #[path = "../../src/json.rs"]
+#[allow(dead_code)] // The standalone runner uses only part of the shared JSON API.
 mod json;
 use json::J;
 use std::{
@@ -128,10 +129,19 @@ fn check_restored(label: &str, before: &J, after: &J) {
     for key in ["width", "height"] {
         assert_eq!(after[key], before[key], "{label}: wrong {key}");
     }
-    for key in ["expanded", "tab"] {
-        assert_eq!(
-            after["launcher"][key], before["launcher"][key],
-            "{label}: lost {key}"
+    assert_eq!(
+        after["launcher"]["expanded"], before["launcher"]["expanded"],
+        "{label}: lost expanded layout"
+    );
+    assert_eq!(
+        after["launcher"]["tab"].int(),
+        0,
+        "{label}: Computer page not restored"
+    );
+    if !opened("connectionErrorDialog") {
+        assert!(
+            after["launcher"]["computerFocused"].bool(),
+            "{label}: Computer editor not focused"
         );
     }
     assert_eq!(
@@ -177,7 +187,7 @@ fn check_restored(label: &str, before: &J, after: &J) {
         "PASS {label}: {}x{}, tab {}, state {}; position before={} after={}",
         after["width"].int(),
         after["height"].int(),
-        before["launcher"]["tab"].int(),
+        after["launcher"]["tab"].int(),
         after["state"].str(),
         before["position"].encode(),
         after["position"].encode()

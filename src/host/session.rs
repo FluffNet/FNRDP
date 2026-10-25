@@ -60,7 +60,8 @@ fn login_screen_unit(operation: &str) -> Result<(), String> {
     output(
         "/usr/bin/timeout",
         &[
-            "3",
+            "--signal=KILL",
+            "7",
             "/usr/bin/systemctl",
             "--user",
             &format!("--machine={user}@.host"),
@@ -69,6 +70,13 @@ fn login_screen_unit(operation: &str) -> Result<(), String> {
         ],
     )
     .map(|_| ())
+    .map_err(|error| {
+        if error.is_empty() {
+            format!("The physical login screen could not {operation} within seven seconds")
+        } else {
+            error
+        }
+    })
 }
 fn wait_for_login_screen() -> Result<(), String> {
     // A boot-time reconnect can arrive before the greeter compositor opens

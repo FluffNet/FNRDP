@@ -77,6 +77,7 @@ Kirigami.ApplicationWindow {
     property bool closeRequested: false
     property bool credentialsStarted: false
     property bool launchConnectionPending: false
+    property bool launcherFocusPending: false
     property var launcherBeforeSession: null
     readonly property bool busy: rdp.state === "connecting"
     readonly property bool connectionProgressVisible: (busy || (passwords.busy && !connectedView))
@@ -99,7 +100,7 @@ Kirigami.ApplicationWindow {
         onTriggered: { const status = qtBridge.io({op: "graphics-status"}); root.graphicsStatus = status.value || {}; }
     }
     Connections { target: rdp; function onStateChanged() { if (rdp.state !== "connected") root.graphicsStatus = {}; } }
-    readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited && rdp.networkQuality.level >= 2 ? 2 : rdp.networkQuality.level
+    readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited ? 1 : rdp.networkQuality.level
     readonly property string authenticationMethod: {
         switch (rdp.sessionCapabilities.securityProtocol) {
         case 0: return qsTr("Legacy RDP security")
@@ -189,6 +190,7 @@ Kirigami.ApplicationWindow {
             fitLauncher()
             restoringLayout = false
             saveLayout()
+            restoreRemoteFocus()
         })
     }
     function applyWindowLimits() {
@@ -217,6 +219,14 @@ Kirigami.ApplicationWindow {
                 && !credentials.opened && !certificateDialog.opened
                 && !disconnectDialog.opened && !aboutDialog.opened && !masterDialog.opened)
             primarySession.item.remoteSurface.forceActiveFocus();
+        else if (!connectedView && launcherFocusPending && !busy && !passwords.busy
+                && !credentials.visible && !certificateDialog.opened && !compactError.visible
+                && !disconnectDialog.visible && !aboutDialog.visible && !masterDialog.visible) {
+            if (optionsExpanded) tabs.currentIndex = 0
+            const computerBox = optionsExpanded ? computer : compactComputer
+            computerBox.contentItem.forceActiveFocus()
+            launcherFocusPending = false
+        }
     }
     onActiveChanged: if (active && connectedView) Qt.callLater(function() {
         // Activation may arrive between a toolbar button's press and release.
@@ -784,6 +794,7 @@ Kirigami.ApplicationWindow {
         function onStateChanged() {
             if (rdp.state === "idle" && !root.connectedView) root.launcherBeforeSession = null
             if (rdp.state === "connecting" && !root.connectedView) root.rememberLauncher()
+            if (rdp.state === "connecting") root.launcherFocusPending = false
             if (root.disconnectPending && rdp.state === "idle") { root.disconnectPending = false; Qt.quit(); return }
             if (rdp.state === "connected") { certificateDialog.close(); credentials.close(); password.text = "" }
             if (rdp.state === "connected" && !root.connectedView) {
@@ -795,6 +806,7 @@ Kirigami.ApplicationWindow {
                 Qt.callLater(root.restoreRemoteFocus)
             }
             if (rdp.state === "error" || rdp.state === "disconnected") {
+                root.launcherFocusPending = true
                 quickSettings.close()
                 infoDialog.close()
                 disconnectDialog.close()
@@ -812,6 +824,7 @@ Kirigami.ApplicationWindow {
                     password.forceActiveFocus()
                 }
                 else if (rdp.state === "error" && !root.optionsExpanded) compactError.open()
+                Qt.callLater(root.restoreRemoteFocus)
             }
         }
     }
@@ -1428,6 +1441,13 @@ Kirigami.ApplicationWindow {
         function openForDialog() {
             outsideClose.stop()
             hadFocus = false
+            const projection = sessionDisplays.fullscreen
+                ? sessionDisplays.views[sessionDisplays.barScreen] : null
+            const owner = (dialog === quickSettings || dialog === infoDialog) && projection
+                ? projection.window : root
+            transientParent = owner
+            screen = owner.screen
+            fitContent()
             show()
             requestActivate()
         }
@@ -1769,6 +1789,47 @@ Kirigami.ApplicationWindow {
             }
         }
     }
+    component AppBusyIndicator: Basic.BusyIndicator {
+        id: indicator
+        implicitWidth: 32
+        implicitHeight: 32
+        padding: 0
+        property double rotationStartedMs: 0
+        property double lastRotationMs: 0
+        contentItem: Kirigami.Icon {
+            id: loadingIcon
+            objectName: indicator.objectName + "Icon"
+            source: "process-working-symbolic"
+            smooth: true
+            visible: indicator.running
+        }
+        Timer {
+            // Limit this decoration independently of the remote desktop's
+            // refresh rate. Missed updates advance by time, without a burst.
+            interval: 17
+            repeat: true
+            running: indicator.running && indicator.visible
+                && indicator.Window.visibility !== Window.Hidden
+                && indicator.Window.visibility !== Window.Minimized
+                && Kirigami.Units.longDuration > 1
+            onRunningChanged: if (running) {
+                indicator.rotationStartedMs = Date.now()
+                indicator.lastRotationMs = indicator.rotationStartedMs
+                loadingIcon.rotation = 0
+            }
+            onTriggered: {
+                const now = Date.now()
+                if (now < indicator.lastRotationMs) {
+                    indicator.rotationStartedMs = now
+                    indicator.lastRotationMs = now
+                    return
+                }
+                if (now - indicator.lastRotationMs < 1000 / 60) return
+                indicator.lastRotationMs = now
+                loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 2000) * 0.18
+            }
+        }
+    }
     AppDialog {
         id: progress
         objectName: "connectionProgressDialog"
@@ -1803,7 +1864,8 @@ Kirigami.ApplicationWindow {
             spacing: Kirigami.Units.largeSpacing
             RowLayout {
                 spacing: Kirigami.Units.largeSpacing
-                BusyIndicator {
+                AppBusyIndicator {
+                    objectName: "connectionLoadingGear"
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 32
                     running: root.busy || passwords.busy
@@ -2026,7 +2088,7 @@ Kirigami.ApplicationWindow {
             }
             RowLayout {
                 visible: passwords.deriving
-                BusyIndicator { running: passwords.deriving }
+                AppBusyIndicator { objectName: "vaultLoadingGear"; running: passwords.deriving }
                 Label { text: qsTr("Unlocking remembered passwords…") }
             }
         }
@@ -2400,7 +2462,6 @@ Kirigami.ApplicationWindow {
                 Label { visible: !!root.graphicsStatus.graphicsLimited; text: qsTr("Graphics processing may reduce responsiveness"); color: root.connectionPingColor; Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
             Label { visible: !rdp.networkQuality.measuredByRdp && rdp.config.gateway.length > 0; text: qsTr("Ping measured to the gateway"); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { visible: rdp.networkQuality.bandwidthKbps > 0; text: qsTr("Available bandwidth: %1 Mbps").arg((rdp.networkQuality.bandwidthKbps / 1000).toFixed(1)); Layout.fillWidth: true; wrapMode: Text.Wrap }
         }
     }
     AppDialog {
