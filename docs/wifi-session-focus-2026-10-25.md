@@ -62,9 +62,61 @@ requests are not blocked. Unsupported network backends fail softly.
   matches the installed executable. The second wired peer VM remains pending:
   SSH works, but administrative authentication was unavailable during this run.
 
-The physical Acer benchmark with automatic scan management is the next test.
-Earlier manual-pause benchmark results do not certify this build's physical
-gaming feel. The second physical monitor remains pending as requested.
+## Physical Lost Coast benchmark
+
+With automatic scan management active, a 142-second steady camera section
+delivered 60.053 decoded FPS and 59.546 unique presented FPS. The lowest rolling
+one-second presentation count was 57. Three presentation gaps exceeded 40 ms:
+48.783, 48.295 and 42.466 ms; none exceeded 60 ms. Presentation gap p95 was
+24.294 ms. Decoder time p50/p95/p99 was 11.985/15.557/16.729 ms.
+
+No Wi-Fi scan events or transport recovery events were recorded. Host RTT had
+median 1.14 ms, p95 4.06 ms and maximum 24.8 ms. The full 190-second ping observer
+received every one of its 1,887 probes. The two largest presentation gaps
+followed 49.801 and 51.080 ms arrival gaps, with nearby decoder work about
+7-12 ms. This locates the delay before decoding; it does not by itself separate
+the host capture/encoder from Wi-Fi scheduling. The third gap combines a
+31.940 ms nearby arrival gap with decoder work reaching 15.529 ms.
+
+The earlier recurring scan-associated 100-120 ms stalls and presentation drops
+into the 30s were absent in this run. Brief remaining gaps are recorded rather
+than described as perfectly smooth delivery. Audio, codec and graphics quality
+settings were unchanged. No screenshots or screen recording ran during the
+timed camera sequence; a few log reads were made over SSH. The post-run image
+was already Steam launching CS2 and is not a Lost Coast result photograph.
+
+## Physical CS2 benchmark
+
+The selected CS2 FPS Benchmark workshop map ran after the user authorized GO.
+Mouse capture activated during the test and released again afterward. Four
+continuous update segments, separated by loading/countdown pauses and trimmed
+by 0.5 seconds at each boundary, supplied 110.273 measured seconds: 60.006 decoded
+FPS and 59.335 unique presented FPS. Presentation gap p95/p99 was
+23.994/28.903 ms; five gaps exceeded 40 ms and one exceeded 60 ms.
+
+The largest presentation gap was 83.199 ms early in the run. It followed an
+82.830 ms arrival gap between tiny 480-byte and 1,041-byte updates; nearby
+decoder times were 12-15 ms. The three later long segments presented at
+59.425, 59.176 and 59.464 FPS, with maximum gaps of 36.919, 57.557 and 40.170 ms.
+Do not classify the early gap as decoder overload or proven packet loss. No
+screen recording was taken to establish its exact scene/loading context.
+
+Decoder p50/p95/p99 was 11.499/15.338/16.430 ms. No scan or transport recovery
+events were recorded. Host RTT median/p95/max was 1.13/3.69/10.8 ms across the
+measured segments. The user reported that the result looked very smooth and
+then powered off Acer. The post-run image shows CS2's main menu, not the map's
+scoreboard. Automatic scan restoration had already passed the separate real
+focus/disconnect/crash tests; a final read after shutdown was unavailable.
+
+The installed test package was verified identically on dev, Acer and shy-pc.
+A subsequent exact-source fakeroot rebuild changed Qt resource/build metadata
+in the client and settings module; the client `.text` section and complete Rust
+host executable remained identical. That rebuilt staging has its own manifest
+and was not substituted during either benchmark. No new application logic was
+introduced after the tested package.
+
+The second physical monitor remains pending as requested. Physical feel is
+separate from these timing measurements.
 
 ## Reproduction
 
