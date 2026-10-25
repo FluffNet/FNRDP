@@ -1114,7 +1114,7 @@ Kirigami.ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 6
                                 Label { text: qsTr("Shared folder:") }
-                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
+                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("Click Browse to select a folder to share") }
                                 AppToolButton {
                                     id: removeSharedFolder
                                     objectName: "removeSharedFolderButton"
@@ -1798,7 +1798,7 @@ Kirigami.ApplicationWindow {
                         Label { text: qsTr("Shared folder:") }
                         RowLayout {
                             Layout.fillWidth: true
-                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; placeholderText: qsTr("No folder shared") }
+                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("Click Browse to select a folder to share") }
                             AppButton { objectName: "quickBrowseFolderButton"; icon.name: "folder-open"; text: qsTr("Browse…"); onClicked: { folderDialog.parentWindow = quickWindow; folderDialog.open() } }
                             AppToolButton { icon.name: "edit-clear"; enabled: rdp.config.shareFolder.length > 0; onClicked: rdp.setOption("shareFolder", ""); ToolTip.text: qsTr("Stop sharing this folder"); ToolTip.visible: hovered }
                         }
