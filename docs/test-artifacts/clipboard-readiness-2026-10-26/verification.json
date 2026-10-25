@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-26",
+  "version": "2026.10-6",
+  "change": "Streaming clipboard files use declared nonzero FD_FILESIZE values without serial size queries. Missing and zero sizes retain queries.",
+  "regression": {
+    "declaredNonemptyFiles": 100,
+    "sizeRequestsBeforePublishing": 0,
+    "missingSizeFallback": "passed",
+    "falseEmptyDescriptorRejected": "passed",
+    "coreTestsPassed": 353,
+    "coreTestsIgnored": 34,
+    "integrationTestsPassed": 8,
+    "integrationTestsIgnored": 1,
+    "formatCheck": "repository-wide cargo fmt --check fails on existing formatting; unrelated files left unchanged"
+  },
+  "deployment": {
+    "shy-pc": {
+      "verifiedFiles": 31,
+      "accountHost": "active; running executable hash matches"
+    },
+    "dev VM": {
+      "verifiedFiles": 31,
+      "accountHost": "active; running executable hash matches"
+    },
+    "test VM": {
+      "verifiedFiles": 34,
+      "accountHost": "active; running executable hash matches after startup",
+      "retainedKwinAdapter": "bcc77b061cb03b780/main.qml",
+      "activeAccountHosts": 6
+    },
+    "Acer": "not updated in this follow-up"
+  },
+  "hostSha256": "c122aeade45213ae980a64a198ff6c50e53b95b1be3d0e531e4ea053af81e664",
+  "clientSha256": "2464062f95b14276cf8290ef4ee59197cee6bbbedef8455753950c894c4e878a",
+  "liveWindows11Timing": "pending user test",
+  "clientsRestartedByAgent": false,
+  "deferredTo2026_11_1": {
+    "cpuEncodingArtifacts": "deferred",
+    "clipboardSourceLabel": "Internal clipboard path sometimes appears. User reports replacement copies can show Remote Desktop. Root cause not confirmed."
+  }
+}

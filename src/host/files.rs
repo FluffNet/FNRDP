@@ -391,7 +391,11 @@ impl Incoming {
                     path,
                     size,
                     declared_size,
-                    confirmed_size: false,
+                    // Streaming can publish the sizes supplied in the file list
+                    // without a separate network round trip for every file.
+                    // Verify zero sizes: native copy jobs may never read an
+                    // apparently empty file, hiding a false empty descriptor.
+                    confirmed_size: metadata_only && declared_size && size > 0,
                 });
             }
         }
@@ -458,7 +462,7 @@ impl Incoming {
             if !self.metadata_only {
                 reserve_cache(&self.base, self.progress.total)?;
             }
-            // Publish immutable metadata only after every source size is verified.
+            // Publish immutable metadata after sizes are declared or queried.
             // Native copy jobs can stat an empty file without ever reading it.
             let manifest = crate::json::J::Array(
                 self.manifest_entries
@@ -645,6 +649,43 @@ mod tests {
             crate::crypto::sha256_reader(File::open(&destination).unwrap()).unwrap()
         );
         assert!(!incoming.uris().is_empty());
+    }
+    #[test]
+    fn streaming_uses_declared_sizes_and_queries_missing_or_empty_sizes() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let mut outgoing = Outgoing::default();
+        let mut urls = Vec::new();
+        for index in 0..100 {
+            let source = cache.0.join(format!("file-{index}.bin"));
+            fs::write(&source, b"contents").unwrap();
+            urls.push(crate::launch::file_url(&source));
+        }
+        outgoing.prepare(urls.join("\r\n").as_bytes()).unwrap();
+        let descriptors = outgoing.descriptors();
+        let mut incoming = cache.begin_streaming(&descriptors).unwrap();
+        assert_eq!(incoming.next().unwrap(), None);
+        assert!(incoming.streaming_uris(Path::new("/view")).is_some());
+        assert_eq!(incoming.size(99), Some(8));
+
+        let mut descriptors = descriptors;
+        // Only entry 17 omits FD_FILESIZE; entry 42 declares an empty file.
+        let offset = 4 + 17 * 592;
+        descriptors[offset..offset + 4].copy_from_slice(&4u32.to_le_bytes());
+        let offset = 4 + 42 * 592;
+        descriptors[offset + 64..offset + 72].fill(0);
+        let mut incoming = cache.begin_streaming(&descriptors).unwrap();
+        assert_eq!(incoming.next().unwrap(), Some((17, 1, 0, 8)));
+        assert!(incoming.streaming_uris(Path::new("/view")).is_none());
+        incoming.append(&8u64.to_le_bytes()).unwrap();
+        assert_eq!(incoming.next().unwrap(), Some((42, 1, 0, 8)));
+        assert!(incoming.append(&8u64.to_le_bytes()).is_err());
+
+        let mut incoming = cache.begin_streaming(&descriptors).unwrap();
+        incoming.append(&8u64.to_le_bytes()).unwrap();
+        incoming.append(&0u64.to_le_bytes()).unwrap();
+        assert_eq!(incoming.next().unwrap(), None);
+        assert_eq!(incoming.size(42), Some(0));
+        assert!(incoming.streaming_uris(Path::new("/view")).is_some());
     }
     #[test]
     fn partial_files_and_inconsistent_size_responses_are_never_published() {

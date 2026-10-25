@@ -1175,10 +1175,18 @@ Build with the system dependencies documented in README, then run `make fakeroot
 
 The host now treats a streamed file selection as files even when Explorer also
 advertises text or preview-image formats. It clears the previous selection while
-retrieving the new descriptors, verifies every source size before publishing any file metadata, rejects inconsistent
+retrieving the new descriptors, uses declared nonzero sizes for streaming and
+queries missing or zero sizes before publishing file metadata, rejects inconsistent
 metadata and invalid or empty ranges, and verifies the completed cache size.
 A format failure must not silently paste an old image or a thumbnail under a
 file's name. Ordinary pixel/image clipboard offers retain the PNG/DIB path.
+
+The 2026-10-26 follow-up removes one serial size request per nonempty file
+when the source supplies FD_FILESIZE, including Windows and FNRDP senders.
+The regression with 100 declared nonempty files publishes metadata without
+any size requests. Missing sizes still require requests, and declared zero
+sizes are checked so a false empty descriptor cannot silently create an empty
+native copy. Live Windows 11 paste timing remains a physical test.
 
 A same-user, read-only FUSE view lets native KIO copies start while bytes are
 arriving. Reads wait for the requested bytes; interruption, transfer failure or
