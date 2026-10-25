@@ -61,7 +61,14 @@ impl Drop for Tokener {
 
 impl Json {
     pub fn parse(input: &[u8]) -> Result<Self, String> {
-        if input.len() > 8 * 1024 * 1024 || input.contains(&0) {
+        if input.len() > 8 * 1024 * 1024 {
+            return Err("Invalid JSON size or encoding.".into());
+        }
+        Self::parse_file_metadata(input)
+    }
+    /// File lists grow with the selection; only the json-c ABI bounds their size.
+    pub fn parse_file_metadata(input: &[u8]) -> Result<Self, String> {
+        if input.len() >= c_int::MAX as usize || input.contains(&0) {
             return Err("Invalid JSON size or encoding.".into());
         }
         let tok = Tokener(unsafe { json_tokener_new_ex(32) });
@@ -289,6 +296,14 @@ fn quote(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn file_metadata_does_not_inherit_settings_document_size_cap() {
+        let mut document = vec![b' '; 8 * 1024 * 1024];
+        document.extend_from_slice(b"[]");
+        assert!(J::parse(&document).is_err());
+        assert_eq!(J::parse_file_metadata(&document).unwrap(), J::Array(vec![]));
+        assert!(J::parse_file_metadata(b"[] garbage").is_err());
+    }
     #[test]
     fn system_parser_and_canonical_format() {
         let input = b"{\"z\":null,\"x\":[true,3.5],\"a\":\"a\\u0000\\n\\ud83d\\udc31\"}";

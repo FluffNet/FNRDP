@@ -6,7 +6,6 @@ use std::{
     io::Write,
     sync::Mutex,
 };
-const LIMIT: usize = 64 * 1024 * 1024;
 enum Event {
     Acknowledged(bool),
     Formats(Vec<(u32, String)>),
@@ -106,9 +105,7 @@ unsafe fn push(clip: *mut HostClip, event: Event) {
     unsafe {
         let q = &*(*clip).custom.cast::<Mutex<Events>>();
         if let Ok(mut q) = q.lock() {
-            if q.queue.len() < 16 {
-                q.queue.push_back(event);
-            }
+            q.queue.push_back(event);
         }
     }
 }
@@ -182,7 +179,6 @@ unsafe extern "C" fn response(clip: *mut HostClip, r: *const ClipResponse) -> u3
         }
         let n = (*r).common.dataLen as usize;
         let ok = (*r).common.msgFlags & CB_RESPONSE_OK as u16 != 0
-            && n <= LIMIT
             && (n == 0 || !(*r).requestedFormatData.is_null());
         let bytes = if ok && n > 0 {
             std::slice::from_raw_parts((*r).requestedFormatData, n).to_vec()
@@ -482,9 +478,6 @@ impl Channel {
                                     }
                                     (_, "FileGroupDescriptorW") => match if self.view.is_none() {
                                         Err("Private clipboard streaming is unavailable".into())
-                                    } else if self.sources.len() >= 128 {
-                                        Err("Too many clipboard file selections are still in use"
-                                            .into())
                                     } else {
                                         self.cache.begin_streaming(&bytes)
                                     } {
@@ -581,7 +574,7 @@ impl Channel {
                         }
                     }
                     Event::Lock(id) => {
-                        if !self.pinned.contains_key(&id) && self.pinned.len() < 8 {
+                        if !self.pinned.contains_key(&id) {
                             if let Ok(files) = self.outgoing.pin() {
                                 self.pinned.insert(id, files);
                             }
@@ -799,11 +792,7 @@ impl Channel {
             for _ in 0..32 {
                 match view.request() {
                     Ok(Some(request)) => {
-                        if self.receive_queue.len() < 64 {
-                            self.receive_queue.push_back(request);
-                        } else {
-                            request.finish(false);
-                        }
+                        self.receive_queue.push_back(request);
                     }
                     Ok(None) => break,
                     Err(error) => {

@@ -967,7 +967,7 @@ The final Release native pair passed mounted-filesystem tests for 5 GiB size, re
 
 Windows mstsc uses standard MS-RDPEFS. Its path does not expose Unix ownership/ACL/xattr APIs or symlink/hard-link creation. Windows has no standard GETLK query equivalent; full POSIX/NTFS parity is not claimed. Special files, NTFS alternate streams and complete platform-specific metadata remain unsupported. Directory replies remain bounded to 100000 entries/16 MiB, and names must fit the destination filesystem.
 
-Clipboard file-count/metadata bounds remain: 1000 host descriptors, validated relative names and bounded client alias handles. Host incoming files are staged fully before publishing URLs. Clipboard links are not preserved as links. Print limits are separate and unchanged.
+The 2026.10-6 follow-up removes fixed clipboard file-count, descriptor-byte, staging-entry, pinned-handle and retained-selection caps in both client and host. Incoming host selections publish metadata before streaming contents on demand. Relative paths remain validated, and protocol integer ranges and available system resources still apply. Clipboard links are not preserved as links. Print limits are separate and unchanged.
 
 ![Native filesystem checks and 5 GiB clipboard hash](docs/images/host-large-files-2026-10-17/native-filesystem.png)
 
@@ -1078,7 +1078,7 @@ The reverse-direction injected drag source did not produce a reliable real local
 | Client startup while its own console is locked | A test run retained old launcher-sized geometry until restoring and re-entering fullscreen after unlock. Track as client/Qt/Wayland resume work; normal unlocked windowed/fullscreen resize tests pass. |
 | Resize latency | First output/capture replacement can take several seconds, with an earlier run near 10 seconds. Warm changes are quicker. No reconnect is needed, but instantaneous resizing is not claimed. |
 | Per-monitor DPI, rotation and physical hardware | Pixel dimensions at 100% and 150% client scale checked. Mixed-DPI physical monitors, portrait hotplug and remote application DPI changes are not fully validated. |
-| Clipboard file limits and lifetime | No fixed 512 MiB file or 1 GiB cache ceiling. Six clipboard directions passed 5 GiB full-file hash checks. Disk capacity, descriptor/handle counts and names remain bounded. Files edited during copying are not immutable snapshots. Host incoming files stage completely before publication. |
+| Clipboard file limits and lifetime | No fixed 512 MiB file or 1 GiB cache ceiling. Six clipboard directions passed 5 GiB full-file hash checks. There are no fixed application caps on file counts or file-list metadata bytes; disk capacity, system resources, protocol ranges and valid names still apply. Files edited during copying are not immutable snapshots. Host incoming files stream on demand after metadata publication. |
 | Password changes | The NLA NT verifier is enrolled separately from PAM. Re-enroll after an account-password change. |
 | Authentication extensions | Local NTLM-based NLA only. No Kerberos/AD, Extended NLA, Remote Credential Guard or Windows Hello implementation. |
 | Physical audio hardware | Native FNRDP and mstsc microphone signal tests pass. No physical microphone, speaker, Bluetooth or hotplug validation. Playback uses PCM rather than a compressed codec. |
@@ -1180,6 +1180,12 @@ queries missing or zero sizes before publishing file metadata, rejects inconsist
 metadata and invalid or empty ranges, and verifies the completed cache size.
 A format failure must not silently paste an old image or a thumbnail under a
 file's name. Ordinary pixel/image clipboard offers retain the PNG/DIB path.
+
+The 2026-10-26 file-selection follow-up also removes the former 1,000 host
+entry and 10,000 client entry limits, plus file-list byte, staging and retained
+selection caps. The 15,001-file descriptor regression exceeds 8 MiB, publishes
+metadata without size queries, and still rejects malformed descriptor lengths.
+The client regression validates and stages 10,001 folders plus 600 files.
 
 The 2026-10-26 follow-up removes one serial size request per nonempty file
 when the source supplies FD_FILESIZE, including Windows and FNRDP senders.

@@ -315,9 +315,6 @@ impl Tree {
         let index = entry.index.ok_or(5)?;
         let (base, _, _) = self.entries(path)?;
         let id = crate::crypto::hex(&crate::crypto::random::<16>().map_err(|_| 5)?);
-        if streaming.handles.lock().map_err(|_| 5)?.len() >= 64 {
-            return Err(24);
-        }
         let stage =
             super::transfer_stage::Stage::new(&streaming.home, entry.size).map_err(|_| 5)?;
         let marker = base.join(format!(".reader-{id}"));
@@ -388,10 +385,7 @@ impl Tree {
             return Ok((base, relative.join("/"), entries));
         }
         let bytes = fs::read(base.join(".manifest")).map_err(|_| 5)?;
-        if bytes.len() > 1024 * 1024 {
-            return Err(5);
-        }
-        let manifest = J::parse(&bytes).map_err(|_| 5)?;
+        let manifest = J::parse_file_metadata(&bytes).map_err(|_| 5)?;
         let mut entries = BTreeMap::new();
         for entry in manifest.arr() {
             let name = entry["name"].str();
@@ -859,6 +853,23 @@ mod tests {
         );
         fs::write(base.join(".manifest"), manifest.encode()).unwrap();
         (Tree::new(root), base)
+    }
+    #[test]
+    fn large_manifest_is_visible_through_the_native_file_view() {
+        let (tree, base) = fixture();
+        let prefix = "a".repeat(200);
+        let manifest = J::Array((0..6_000).map(|index| J::obj([
+            ("name", format!("{prefix}-{index}").into()),
+            ("directory", false.into()),
+            ("index", index.to_string().into()),
+            ("size", "3".into()),
+        ])).collect()).encode();
+        assert!(manifest.len() > 1024 * 1024);
+        fs::write(base.join(".manifest"), manifest).unwrap();
+        let entry = tree.entry(&format!("/clipboard-123/{prefix}-5999")).unwrap();
+        assert_eq!(entry.size, 3);
+        assert_eq!(entry.index, Some(5999));
+        fs::remove_dir_all(tree.root).unwrap();
     }
     #[test]
     fn stream_waits_for_real_bytes_and_never_returns_partial_eof() {

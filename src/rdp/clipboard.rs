@@ -501,7 +501,8 @@ unsafe extern "C" fn response(clip: *mut Clip, response: *const ClipResponse) ->
         if reply.has("kind")
             && response.common.msgFlags & CB_RESPONSE_OK as u16 != 0
             && !response.requestedFormatData.is_null()
-            && response.common.dataLen as usize <= crate::clipboard::MAX_IMAGE
+            && (reply["kind"].int() == 4
+                || response.common.dataLen as usize <= crate::clipboard::MAX_IMAGE)
         {
             let kind = reply["kind"].int() as i32;
             let data = std::slice::from_raw_parts(

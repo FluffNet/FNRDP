@@ -29,6 +29,12 @@ unsafe fn request(input: *const c_char) -> Result<J, String> {
     }
     J::parse(unsafe { CStr::from_ptr(input) }.to_bytes())
 }
+unsafe fn file_request(input: *const c_char) -> Result<J, String> {
+    if input.is_null() {
+        return Err("Missing file request.".into());
+    }
+    J::parse_file_metadata(unsafe { CStr::from_ptr(input) }.to_bytes())
+}
 fn failure(e: String) -> J {
     J::obj([("ok", false.into()), ("error", e.into())])
 }
@@ -245,7 +251,7 @@ pub unsafe extern "C" fn fnrdp_clipboard_text(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fnrdp_file_uris(input: *const c_char, recursive: bool) -> Bytes {
     bytes(
-        unsafe { request(input) }
+        unsafe { file_request(input) }
             .and_then(|v| crate::files::local_uris(&v, recursive))
             .unwrap_or_default()
             .into_bytes(),
@@ -254,8 +260,8 @@ pub unsafe extern "C" fn fnrdp_file_uris(input: *const c_char, recursive: bool) 
 #[unsafe(no_mangle)]
 pub extern "C" fn fnrdp_file_limits(length: usize, count: usize) -> bool {
     length > 0
-        && length <= crate::files::MAX_DESCRIPTORS
-        && (count == usize::MAX || (count > 0 && count <= crate::files::MAX_ENTRIES))
+        && u32::try_from(length).is_ok()
+        && (count == usize::MAX || (count > 0 && u32::try_from(count).is_ok()))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn fnrdp_aliases_new() -> *mut c_void {
@@ -360,7 +366,7 @@ pub unsafe extern "C" fn fnrdp_session_input(
     if length > crate::clipboard::MAX_IMAGE || (length > 0 && data.is_null()) {
         return;
     }
-    if let Ok(value) = unsafe { request(input) } {
+    if let Ok(value) = unsafe { file_request(input) } {
         let bytes = if length == 0 {
             vec![]
         } else {

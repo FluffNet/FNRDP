@@ -6,7 +6,6 @@ use std::{
     os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
-const MAX_FILES: usize = 1000;
 pub const BLOCK: usize = 1024 * 1024;
 const MAX_REQUEST: u32 = 16 * 1024 * 1024;
 pub struct Cache(PathBuf);
@@ -142,8 +141,7 @@ impl Outgoing {
         }
         let mut names = BTreeSet::new();
         while let Some((path, name)) = pending.pop_front() {
-            if self.files.len() >= MAX_FILES
-                || !crate::files::valid_relative(&name)
+            if !crate::files::valid_relative(&name)
                 || !names.insert(name.to_lowercase())
             {
                 return Err("Unsupported file list".into());
@@ -168,9 +166,6 @@ impl Outgoing {
                         return Err("Invalid file name".into());
                     }
                     pending.push_back((item.path(), format!("{name}\\{child}")));
-                    if pending.len() + self.files.len() > MAX_FILES {
-                        return Err("Too many copied files".into());
-                    }
                 }
             } else if metadata.is_file() {
                 let file = fs::OpenOptions::new()
@@ -197,7 +192,14 @@ impl Outgoing {
         !self.files.is_empty()
     }
     pub fn descriptors(&self) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(4 + self.files.len() * 592);
+        let Some(length) = self.files.len().checked_mul(592).and_then(|n| n.checked_add(4)) else {
+            return Vec::new();
+        };
+        // CLIPRDR carries the complete descriptor list in a u32-sized PDU.
+        if u32::try_from(length).is_err() {
+            return Vec::new();
+        }
+        let mut bytes = Vec::with_capacity(length);
         bytes.extend_from_slice(&(self.files.len() as u32).to_le_bytes());
         for f in &self.files {
             let mut d = [0u8; 592];
@@ -298,7 +300,7 @@ impl Incoming {
             return Err("Invalid file descriptors".into());
         }
         let count = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
-        if count == 0 || count > MAX_FILES || bytes.len() != 4 + count * 592 {
+        if count == 0 || bytes.len().checked_sub(4) != count.checked_mul(592) {
             return Err("Invalid file descriptor count".into());
         }
         let mut names = BTreeSet::new();
@@ -577,6 +579,45 @@ impl Drop for Incoming {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn outgoing_nested_folders_exceed_former_host_entry_cap() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let source = cache.0.join("folders");
+        fs::create_dir(&source).unwrap();
+        for index in 0..1_013 {
+            fs::create_dir(source.join(format!("folder-{index}"))).unwrap();
+        }
+        let mut outgoing = Outgoing::default();
+        outgoing.prepare(crate::launch::file_url(&source).as_bytes()).unwrap();
+        assert_eq!(u32::from_le_bytes(outgoing.descriptors()[..4].try_into().unwrap()), 1_014);
+    }
+    #[test]
+    fn large_selection_exceeds_former_count_and_descriptor_byte_caps() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let count = 15_001u32;
+        let mut descriptors = count.to_le_bytes().to_vec();
+        for index in 0..count {
+            let mut descriptor = [0u8; 592];
+            descriptor[..4].copy_from_slice(&0x44u32.to_le_bytes());
+            descriptor[68..72].copy_from_slice(&3u32.to_le_bytes());
+            let name = format!("folder\\{}-{index}.txt", "a".repeat(100));
+            for (offset, unit) in name.encode_utf16().enumerate() {
+                descriptor[72 + offset * 2..74 + offset * 2]
+                    .copy_from_slice(&unit.to_le_bytes());
+            }
+            descriptors.extend_from_slice(&descriptor);
+        }
+        assert!(descriptors.len() > 8 * 1024 * 1024);
+        let mut incoming = cache.begin_streaming(&descriptors).unwrap();
+        assert_eq!(incoming.next().unwrap(), None);
+        assert!(incoming.streaming_uris(Path::new("/view")).is_some());
+        assert_eq!(incoming.size(count - 1), Some(3));
+        let manifest = fs::read(incoming.base.join(".manifest")).unwrap();
+        assert!(manifest.len() > 1024 * 1024);
+        assert_eq!(crate::json::J::parse_file_metadata(&manifest).unwrap().arr().len(), count as usize);
+        descriptors.pop();
+        assert!(cache.begin_streaming(&descriptors).is_err());
+    }
     #[test]
     fn rejects_remote_and_invalid_urls() {
         assert!(decode_uri("file://attacker/x").is_err());

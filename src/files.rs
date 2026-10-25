@@ -5,8 +5,6 @@ use std::fs;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, symlink};
 use std::path::{Path, PathBuf};
-pub const MAX_ENTRIES: usize = 10_000;
-pub const MAX_DESCRIPTORS: usize = 8 * 1024 * 1024;
 pub fn valid_relative(name: &str) -> bool {
     !name.is_empty()
         && name.encode_utf16().count() < 260
@@ -18,7 +16,6 @@ pub fn valid_relative(name: &str) -> bool {
 pub fn incoming_uris(base: &Path, names: &[String]) -> Vec<String> {
     if !base.is_absolute()
         || names.is_empty()
-        || names.len() > MAX_ENTRIES
         || names.iter().any(|name| !valid_relative(name))
     {
         return vec![];
@@ -34,12 +31,11 @@ pub fn incoming_uris(base: &Path, names: &[String]) -> Vec<String> {
         .collect()
 }
 pub fn local_uris(urls: &J, recursive: bool) -> Result<String, String> {
-    if urls.arr().is_empty() || urls.arr().len() > MAX_ENTRIES {
+    if urls.arr().is_empty() {
         return Err("Invalid file clipboard size.".into());
     }
     let mut result = String::new();
     let mut names = BTreeSet::new();
-    let mut count = urls.arr().len();
     for url in urls.arr() {
         let path = Path::new(url["path"].str());
         let authority = url["authority"].str();
@@ -70,10 +66,6 @@ pub fn local_uris(urls: &J, recursive: bool) -> Result<String, String> {
                     fs::read_dir(directory).map_err(|_| "Could not enumerate the copied folder.")?
                 {
                     let item = item.map_err(|_| "Could not enumerate the copied folder.")?;
-                    count += 1;
-                    if count > MAX_ENTRIES {
-                        return Err("The copied folder contains too many files.".into());
-                    }
                     let path = item.path();
                     let own = fs::symlink_metadata(&path)
                         .map_err(|_| "A copied file is not accessible.")?;
@@ -97,9 +89,6 @@ pub fn local_uris(urls: &J, recursive: bool) -> Result<String, String> {
         }
         result.push_str(url["uri"].str());
         result.push_str("\r\n");
-        if result.len() > MAX_DESCRIPTORS {
-            return Err("The file clipboard metadata is too large.".into());
-        }
     }
     Ok(result)
 }
@@ -191,11 +180,9 @@ impl Images {
     }
 }
 impl Staging {
-    const MAX_HANDLES: usize = 512;
-    const MAX_STAGED_ENTRIES: usize = 2048;
     pub fn prepare(&mut self, urls: &J, runtime: &Path) {
         self.current = None;
-        if self.generations.len() >= 128 || local_uris(urls, true).is_err() {
+        if local_uris(urls, true).is_err() {
             return;
         }
         if let Ok((directory, handles, entries, aliases)) = self.stage(urls, runtime) {
@@ -230,9 +217,6 @@ impl Staging {
         }
         while let Some((source, target)) = pending.pop() {
             entries += 1;
-            if self.entries + entries > Self::MAX_STAGED_ENTRIES {
-                return Err("Temporary clipboard entry limit reached.".into());
-            }
             let metadata = fs::metadata(&source).map_err(|e| e.to_string())?;
             if metadata.is_dir() {
                 if fs::symlink_metadata(&source)
@@ -248,14 +232,8 @@ impl Staging {
                 for child in fs::read_dir(&source).map_err(|e| e.to_string())? {
                     let child = child.map_err(|e| e.to_string())?;
                     pending.push((child.path(), target.join(child.file_name())));
-                    if pending.len() > Self::MAX_STAGED_ENTRIES {
-                        return Err("Temporary clipboard entry limit reached.".into());
-                    }
                 }
             } else if metadata.is_file() {
-                if self.handles + handles.len() >= Self::MAX_HANDLES {
-                    return Err("Temporary clipboard file limit reached.".into());
-                }
                 let handle = fs::File::open(&source).map_err(|e| e.to_string())?;
                 symlink(format!("/proc/self/fd/{}", handle.as_raw_fd()), &target)
                     .map_err(|e| e.to_string())?;
@@ -276,6 +254,27 @@ impl Staging {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+    #[test]
+    fn large_folder_selection_can_be_validated_staged_and_offered() {
+        let root = PrivateDirectory::create(Path::new("")).unwrap();
+        let source = root.0.join("source");
+        fs::create_dir(&source).unwrap();
+        for index in 0..10_001 {
+            fs::create_dir(source.join(format!("folder-{index}"))).unwrap();
+        }
+        for index in 0..600 {
+            fs::write(source.join(format!("file-{index}")), b"contents").unwrap();
+        }
+        let urls = entry(&source);
+        assert!(local_uris(&urls, true).is_ok());
+        let mut staging = Staging::default();
+        staging.prepare(&urls, &root.0);
+        assert!(staging.uris().is_some());
+        assert_eq!(staging.entries, 10_602);
+        assert_eq!(staging.handles, 600);
+        let names: Vec<_> = (0..10_001).map(|i| format!("folder-{i}")).collect();
+        assert_eq!(incoming_uris(&root.0, &names).len(), names.len());
+    }
     fn entry(path: &Path) -> J {
         J::Array(vec![J::obj([
             ("path", path.to_string_lossy().into_owned().into()),
@@ -314,7 +313,7 @@ mod tests {
         assert!(!private.exists());
     }
     #[test]
-    fn staging_does_not_preload_large_files_and_is_bounded() {
+    fn staging_does_not_preload_large_files_or_cap_generations() {
         let root = PrivateDirectory::create(Path::new("")).unwrap();
         let file = root.0.join("large.bin");
         fs::File::create(&file)
@@ -327,9 +326,11 @@ mod tests {
         let alias = Path::new(staged.current.as_ref().unwrap().arr()[0]["path"].str());
         assert!(fs::symlink_metadata(alias).unwrap().is_symlink());
         assert_eq!(fs::metadata(alias).unwrap().len(), 512 * 1024 * 1024);
-        staged.handles = Staging::MAX_HANDLES;
-        staged.prepare(&entry(&file), &root.0);
-        assert!(staged.uris().is_none());
+        for _ in 0..130 {
+            staged.prepare(&entry(&file), &root.0);
+            assert!(staged.uris().is_some());
+        }
+        assert_eq!(staged.handles, 131);
         assert!(local_uris(&entry(&file), true).is_ok());
     }
     #[test]
