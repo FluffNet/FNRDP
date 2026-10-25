@@ -178,6 +178,8 @@ Item {
             checkSavedLogin();
         else if (has("--check-connection-controls"))
             checkControls();
+        else if (has("--check-launcher-enter"))
+            checkLauncherEnter();
         else if (has("--check-history"))
             checkHistory();
         else if (has("--check-preflight")) {
@@ -464,6 +466,25 @@ Item {
                         });
                     });
                 });
+            });
+        });
+    }
+    function checkLauncherEnter() {
+        if (arg("--check-launcher-enter") === "toggle") window.toggleOptions();
+        after(300, function () {
+            until(function () { return !passwords.busy; }, function () {
+                const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
+                require(box.contentItem.activeFocus, "Fresh launcher did not focus the computer editor");
+                require(window.activeFocusItem === box.contentItem, "Keyboard input does not reach the computer editor");
+                qtBridge.key(window.activeFocusItem, Qt.Key_A, 38, true, Qt.ControlModifier);
+                qtBridge.key(window.activeFocusItem, Qt.Key_A, 38, false, Qt.ControlModifier);
+                require(box.contentItem.selectedText === box.editText, "Keyboard selection did not reach the computer text");
+                const key = arg("--check-launcher-enter") === "keypad" ? Qt.Key_Enter : Qt.Key_Return;
+                qtBridge.key(window.activeFocusItem, key, 36, true);
+                qtBridge.key(window.activeFocusItem, key, 36, false);
+                require(rdp.state === "connecting" || rdp.state === "error" || credentialRequested,
+                    "Enter did not attempt a connection");
+                done(0);
             });
         });
     }

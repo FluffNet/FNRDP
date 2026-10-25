@@ -231,7 +231,7 @@ Kirigami.ApplicationWindow {
         applyWindowLimits()
         width = optionsExpanded ? expandedWidth : compactWidth
         height = optionsExpanded ? expandedHeight : compactHeight
-        Qt.callLater(function() { restoringLayout = false; saveLayout(); if (!optionsExpanded) compactComputer.forceActiveFocus() })
+        Qt.callLater(function() { restoringLayout = false; saveLayout(); if (!optionsExpanded) compactComputer.contentItem.forceActiveFocus() })
     }
     // Wayland may deliver the old fullscreen configure after showNormal().
     // Keep the content-sized launcher fitted when that late resize arrives.
@@ -247,7 +247,10 @@ Kirigami.ApplicationWindow {
         height = optionsExpanded ? expandedHeight : compactHeight
         Qt.callLater(function() {
             restoringLayout = false
-            if (!optionsExpanded) compactComputer.forceActiveFocus()
+            // Focus the editor, not just the ComboBox outline, so the first
+            // keystroke and Enter work without clicking inside the field.
+            const computerBox = optionsExpanded ? computer : compactComputer
+            computerBox.contentItem.forceActiveFocus()
             passwords.startup()
             credentialsStarted = true
             startLaunchedConnection()
