@@ -238,6 +238,7 @@ Kirigami.ApplicationWindow {
         saveLayout()
         restoringLayout = true
         optionsExpanded = !optionsExpanded
+        if (optionsExpanded) tabs.currentIndex = 0
         applyWindowLimits()
         width = optionsExpanded ? expandedWidth : compactWidth
         height = optionsExpanded ? expandedHeight : compactHeight
@@ -252,7 +253,7 @@ Kirigami.ApplicationWindow {
         const saved = rdp.windowState
         optionsExpanded = saved.expanded === true
         applyWindowLimits()
-        tabs.currentIndex = Math.max(0, Math.min(Number(saved.tab), tabs.count - 1))
+        tabs.currentIndex = 0
         width = optionsExpanded ? expandedWidth : compactWidth
         height = optionsExpanded ? expandedHeight : compactHeight
         Qt.callLater(function() {
