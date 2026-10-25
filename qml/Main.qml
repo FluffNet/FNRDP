@@ -645,7 +645,7 @@ Kirigami.ApplicationWindow {
             width: box.contentItem.width - box.contentItem.leftPadding - box.contentItem.rightPadding
             height: box.contentItem.height
             visible: box.editText.length === 0
-            text: qsTr("e.g. my-pc, 192.168.1.10, example.com")
+            text: qsTr("fluff-pc, 192.168.1.10, example.com")
             color: Kirigami.Theme.disabledTextColor
             font: box.font
             verticalAlignment: Text.AlignVCenter
