@@ -46,8 +46,6 @@ pub struct Host {
     watchdog: flow::Watchdog,
     pub decode_ms: f64,
     pub reason: String,
-    pub retry_cpu: bool,
-    retried_cpu: bool,
     trace_blocked: std::cell::Cell<bool>,
 }
 impl Host {
@@ -91,8 +89,6 @@ impl Host {
                     .clamp(2, MAX_IN_FLIGHT),
                 decode_ms: 0.0,
                 reason: String::new(),
-                retry_cpu: false,
-                retried_cpu: false,
                 trace_blocked: std::cell::Cell::new(false),
             })
         }
@@ -131,6 +127,13 @@ impl Host {
                     self.probe_feedback = probes;
                     self.window.negotiate(capacity.min(self.window_limit));
                 }
+                let body = if kind == HELLO {
+                    let Some(body) = body.strip_suffix(HARDWARE_OFFER) else {
+                        self.fail("Client did not confirm GPU decoding and color conversion; use AVC420");
+                        return;
+                    };
+                    body
+                } else { body };
                 match kind {
                     HELLO if body == AV1_H264_OFFER => {
                         self.h264_fallback = true;
@@ -175,12 +178,9 @@ impl Host {
                         self.fail(&String::from_utf8_lossy(body));
                         return;
                     }
-                    RETRY_CPU if body.is_empty() && self.ready && !self.retried_cpu => {
-                        self.retried_cpu = true;
-                        self.retry_cpu = true;
-                        self.sent.clear();
-                        self.watchdog.progress();
-                        eprintln!("Native AV1 restarting fresh decoder history for CPU recovery");
+                    RETRY_CPU => {
+                        self.fail("Client requested CPU decoding; use standard AVC420");
+                        return;
                     }
                     _ => {
                         self.fail("Unexpected native graphics response");
@@ -238,8 +238,6 @@ impl Host {
         self.sent.clear();
         self.watchdog.progress();
         self.decode_ms = 0.0;
-        self.retried_cpu = false;
-        self.retry_cpu = false;
         eprintln!("AV1 encoder unavailable; retaining native graphics with H.264");
         true
     }

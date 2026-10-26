@@ -1,0 +1,11 @@
+{
+  "codec": "H.264 AVC420",
+  "encoder": "libx264",
+  "gpuConversion": false,
+  "hardwareEncoding": false,
+  "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+  "state": "connected",
+  "remoteWidth": 800,
+  "remoteHeight": 800,
+  "authentication": "TLS"
+}

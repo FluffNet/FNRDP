@@ -200,6 +200,25 @@ impl Encoder {
     pub fn backend(&self) -> &'static str {
         if self.auxiliary.as_ref().is_some_and(|aux|aux.software){"h264_vaapi + libx264 (color)"}else{self.backend}
     }
+    pub fn hardware(&self) -> bool {
+        matches!(self.backend(), "h264_vaapi" | "h264_nvenc" | "av1_vaapi" | "av1_nvenc")
+    }
+    pub fn fully_accelerated(&self) -> bool { self.hardware() && self.gpu_conversion() }
+    pub fn supports_video_mode(&self, mode: Mode) -> bool {
+        mode == Mode::Avc420 || (self.fully_accelerated()
+            && !(mode == Mode::NativeH264Split
+                && std::env::var("FNRDP_HOST_CPU_COLOR_ENCODER").as_deref() == Ok("1")))
+    }
+    pub fn encode_video(&mut self, pixels: &[u8], mode: Mode, region: &HostRectangle) -> Option<[Vec<u8>; 2]> {
+        if !self.supports_video_mode(mode) { return None; }
+        let result = self.encode(pixels, mode, region);
+        if !self.supports_video_mode(mode) { None } else { result }
+    }
+    pub fn encode_video_capture(&mut self, capture: &crate::host::desktop::dmabuf::Frame, mode: Mode) -> Option<[Vec<u8>; 2]> {
+        if !self.supports_video_mode(mode) { return None; }
+        let result = self.encode_capture(capture, mode);
+        if !self.supports_video_mode(mode) { None } else { result }
+    }
     pub fn gpu_capture(&self)->bool{self.dma}
     fn ensure_histories(&mut self,mode:Mode)->bool {
         if mode==Mode::NativeH264Split && self.auxiliary.is_none() {
@@ -575,6 +594,9 @@ impl Encoder {
         eprintln!("H.264 hardware encoder failed; replacing it with a fresh software encoder");
         *self = Self::with_backend(self.width, self.height, "libx264", self.refresh_rate)?;
         let _ = region;
+        // The caller must reset its surface/codec history before changing the
+        // wire codec. Never retry AVC444 or a native stream on the CPU here.
+        if mode != Mode::Avc420 { return None; }
         self.encode_once(pixels, mode)
     }
     fn encode_once(&mut self, pixels: &[u8], mode: Mode) -> Option<[Vec<u8>; 2]> {
@@ -936,6 +958,34 @@ impl Drop for Encoder {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn failed_hardware_does_not_retry_avc444_on_the_cpu() {
+        let (w, h) = (64, 64);
+        let mut encoder = Encoder::with_backend(w, h, "libx264", 60.0).unwrap();
+        // Inject a failed hardware submission without requiring a GPU. The
+        // invalid input is rejected before it can reach the codec context.
+        encoder.backend = "h264_vaapi";
+        let region = HostRectangle { left: 0, top: 0, right: w as u16, bottom: h as u16 };
+        assert!(encoder.encode(&[], Mode::Avc444v2, &region).is_none());
+        assert_eq!(encoder.backend(), "libx264");
+        assert!(!encoder.hardware());
+        assert!(!encoder.fully_accelerated());
+        assert!(encoder.encode_video(&vec![160; (w*h*4) as usize], Mode::NativeH264Split, &region).is_none());
+        let mode = Mode::Avc444v2.for_encoder(encoder.fully_accelerated());
+        let streams = encoder.encode(&vec![160; (w*h*4) as usize], mode, &region).unwrap();
+        assert!(!streams[0].is_empty());
+        assert!(streams[1].is_empty(), "CPU output must have no AVC444 auxiliary picture");
+        use std::io::Write;
+        let mut probe = std::process::Command::new("ffprobe")
+            .args(["-v", "error", "-f", "h264", "-show_entries", "stream=pix_fmt",
+                "-of", "csv=p=0", "-i", "pipe:0"])
+            .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped())
+            .spawn().unwrap();
+        probe.stdin.take().unwrap().write_all(&streams[0]).unwrap();
+        let result = probe.wait_with_output().unwrap();
+        assert!(result.status.success());
+        assert!(String::from_utf8(result.stdout).unwrap().contains("420"));
+    }
     #[test]
     fn unsupported_bitrate_controls_retry_the_same_hardware_before_software_fallback() {
         let mut attempted = Vec::new();

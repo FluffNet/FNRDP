@@ -116,24 +116,17 @@ pub struct Decoded {
     pub hardware: bool,
     pub fallback: String,
 }
-pub fn preferred_codec() -> Codec {
-    if Preference::configured() == Preference::Cpu {
-        return if std::env::var("FNRDP_NATIVE_CODEC").as_deref() == Ok("native-h264") {
-            Codec::H264Split
-        } else {
-            Codec::Av1
-        };
-    }
-    if std::env::var("FNRDP_NATIVE_CODEC").as_deref() != Ok("native-h264")
-        && Decoder::with_codec(64, 64, Preference::Gpu, Codec::Av1).is_some()
-    {
-        return Codec::Av1;
-    }
-    if Decoder::with_codec(64, 64, Preference::Gpu, Codec::H264Split).is_some() {
-        Codec::H264Split
-    } else {
-        Codec::Av1
-    }
+pub fn preferred_hardware_codec() -> Option<(Codec, bool)> {
+    if Preference::configured() == Preference::Cpu { return None; }
+    let accelerated = |codec| Decoder::with_codec(64, 64, Preference::Gpu, codec)
+        .is_some_and(|decoder| decoder.hardware && decoder.gpu.is_some());
+    choose_hardware_codec(accelerated(Codec::Av1), accelerated(Codec::H264Split),
+        std::env::var("FNRDP_NATIVE_CODEC").as_deref() == Ok("native-h264"))
+}
+fn choose_hardware_codec(av1: bool, h264: bool, prefer_h264: bool) -> Option<(Codec, bool)> {
+    if av1 && !prefer_h264 { Some((Codec::Av1, h264)) }
+    else if h264 { Some((Codec::H264Split, false)) }
+    else { None }
 }
 // Select only the device-backed format we explicitly initialized. Returning -1
 // makes unsupported hardware fail instead of silently pretending to use a GPU.
@@ -581,7 +574,6 @@ pub struct Worker {
     recycled: std::sync::Mutex<Vec<u8>>,
     response: std::sync::mpsc::Receiver<Option<Decoded>>,
     thread: Option<std::thread::JoinHandle<()>>,
-    pub hardware: bool,
 }
 struct DecodeJob {
     parts: [Vec<u8>; 2],
@@ -596,10 +588,10 @@ impl Worker {
             .name("fnrdp-av1-output".into())
             .spawn(move || {
                 let Some(mut decoder) = Decoder::with_codec(w, h, preference, codec) else {
-                    let _ = ready.send(None);
+                    let _ = ready.send(false);
                     return;
                 };
-                if ready.send(Some(decoder.hardware)).is_err() {
+                if ready.send(true).is_err() {
                     return;
                 }
                 while let Ok(job) = jobs.recv() {
@@ -619,16 +611,15 @@ impl Worker {
                 }
             })
             .ok()?;
-        let Some(hardware) = initialized.recv().ok().flatten() else {
+        if !initialized.recv().unwrap_or(false) {
             let _ = thread.join();
             return None;
-        };
+        }
         Some(Self {
             request: Some(request),
             recycled: std::sync::Mutex::new(Vec::new()),
             response,
             thread: Some(thread),
-            hardware,
         })
     }
     pub fn submit(&self, parts: [Vec<u8>; 2]) -> bool {
@@ -655,6 +646,15 @@ impl Drop for Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn native_codec_selection_requires_accelerated_decoding_and_conversion() {
+        assert!(choose_hardware_codec(false, false, false).is_none());
+        assert!(choose_hardware_codec(true, true, false) == Some((Codec::Av1, true)));
+        assert!(choose_hardware_codec(true, false, false) == Some((Codec::Av1, false)));
+        assert!(choose_hardware_codec(false, true, false) == Some((Codec::H264Split, false)));
+        assert!(choose_hardware_codec(true, true, true) == Some((Codec::H264Split, false)));
+        assert!(choose_hardware_codec(true, false, true).is_none());
+    }
     #[test]
     fn hardware_format_is_bound_to_each_devices_context_not_global_state() {
         let jobs = [AV_HWDEVICE_TYPE_VAAPI, AV_HWDEVICE_TYPE_CUDA].map(|kind| {
