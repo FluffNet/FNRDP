@@ -1,0 +1,19 @@
+{
+  "boot": "2026-10-26 03:03:30",
+  "package": "fnrdp 2026.11-1",
+  "hostActive": "active",
+  "routerActive": "active",
+  "hostEnabled": "enabled",
+  "userDesktopPids": [],
+  "sessions": [
+    " 1  952 plasmalogin -     1050 manager-early -    no -",
+    " 2 1000 mai         -     1295 user          -    no -",
+    " 3 1000 mai         -     1313 manager       -    no -",
+    "c1  952 plasmalogin seat0 961  greeter       tty1 no -"
+  ],
+  "rdpListener": [
+    "State  Recv-Q Send-Q Local Address:Port Peer Address:Port",
+    "LISTEN 0      128          0.0.0.0:3389      0.0.0.0:*"
+  ],
+  "diagnosticRendererDropIn": false
+}

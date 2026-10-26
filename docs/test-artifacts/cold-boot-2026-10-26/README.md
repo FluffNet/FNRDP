@@ -56,6 +56,8 @@ package was not changed.
 - Second final RDP-first boot: 02:51:10, a different boot ID recorded in
   `final-cold-2.json`. No console login preceded RDP. Again no Qt backend
   override. The owned fixture ran under the desktop's normal Qt backend.
+  KWin text artifacts contain selected rendering fields; complete raw reports
+  remain in the dev VM investigation directory.
 - Existing `BitmapTransitions.qml`, phase 2: about 3,000 changing-color frames
   over approximately 50 seconds at 800x800, around 60 fps. The decoded image
   has no visible black blocks. Source and decoded images plus telemetry are
@@ -118,3 +120,13 @@ Reinstalled the complete candidate and verified **63 package files, 0 altered**
 using root `pacman -Qkk`. Fresh normal SSH worked. The second final boot and the
 wallpaper/resize/reconnect tests above happened after that repair. No PAM policy
 was disabled and no VM hardware configuration was changed.
+
+## Morning handback
+
+Final fresh boot at 03:03:30. The dev VM at 192.168.0.93 has the complete local
+2026.11-1 test candidate installed. Hosting and routing are active, hosting is
+enabled, and port 3389 is listening. There is no mai desktop session or
+diagnostic renderer override. The next RDP connection will be the first desktop
+login after this boot. See `morning-ready-state.json` and
+`final-installed-check.txt`. This candidate has not been published to the
+fluffnet.org package repository.
