@@ -1,6 +1,6 @@
 {
   "checks": "passed",
-  "commands": 40,
+  "commands": 42,
   "steps": [
     {
       "action": "snapshot",
@@ -74,7 +74,7 @@
     {
       "action": "capture",
       "arguments": {
-        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/windowed-default.png"
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-8/client/windowed-default.png"
       },
       "visibility": 2,
       "fullscreen": false,
@@ -120,7 +120,7 @@
     {
       "action": "capture",
       "arguments": {
-        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/quick-general.png",
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-8/client/quick-display.png",
         "name": "quickSettingsWindow"
       },
       "visibility": 2,
@@ -213,7 +213,7 @@
     {
       "action": "capture",
       "arguments": {
-        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/fullscreen-default.png"
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-8/client/fullscreen-default.png"
       },
       "visibility": 5,
       "fullscreen": true,
@@ -351,7 +351,7 @@
     {
       "action": "capture",
       "arguments": {
-        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/quick-general-unchecked.png",
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-8/client/quick-display-unchecked.png",
         "name": "quickSettingsWindow"
       },
       "visibility": 2,
@@ -444,7 +444,7 @@
     {
       "action": "capture",
       "arguments": {
-        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/maximized-legacy.png"
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-8/client/maximized-legacy.png"
       },
       "visibility": 4,
       "fullscreen": false,
@@ -809,9 +809,55 @@
       "reconnectRequired": false
     },
     {
+      "action": "tab",
+      "arguments": {
+        "index": 1
+      },
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
       "action": "capture",
       "arguments": {
-        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/expanded-general.png"
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-8/client/expanded-display.png"
       },
       "visibility": 4,
       "fullscreen": false,
@@ -928,97 +974,85 @@
   "visibilityHistory": [
     {
       "visibility": 5,
-      "time": 1793017022654,
+      "time": 1793017622851,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 2,
-      "time": 1793017027971,
+      "time": 1793017628240,
       "managerFullscreen": true,
       "updating": false
     },
     {
       "visibility": 4,
-      "time": 1793017031127,
+      "time": 1793017630920,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 5,
-      "time": 1793017031131,
+      "time": 1793017630921,
       "managerFullscreen": false,
       "updating": false
     },
     {
+      "visibility": 2,
+      "time": 1793017632784,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017632787,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017632787,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
       "visibility": 4,
-      "time": 1793017031136,
+      "time": 1793017636042,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 5,
-      "time": 1793017031136,
+      "time": 1793017637921,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 2,
-      "time": 1793017032892,
-      "managerFullscreen": true,
-      "updating": false
-    },
-    {
-      "visibility": 2,
-      "time": 1793017032895,
-      "managerFullscreen": true,
-      "updating": false
-    },
-    {
-      "visibility": 2,
-      "time": 1793017032895,
+      "time": 1793017638926,
       "managerFullscreen": true,
       "updating": false
     },
     {
       "visibility": 4,
-      "time": 1793017036552,
+      "time": 1793017641879,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 5,
-      "time": 1793017038447,
+      "time": 1793017641880,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 2,
-      "time": 1793017039652,
-      "managerFullscreen": true,
-      "updating": false
-    },
-    {
-      "visibility": 4,
-      "time": 1793017042320,
-      "managerFullscreen": false,
-      "updating": false
-    },
-    {
-      "visibility": 5,
-      "time": 1793017042321,
-      "managerFullscreen": false,
-      "updating": false
-    },
-    {
-      "visibility": 2,
-      "time": 1793017043788,
+      "time": 1793017643248,
       "managerFullscreen": false,
       "updating": false
     },
     {
       "visibility": 4,
-      "time": 1793017043794,
+      "time": 1793017643253,
       "managerFullscreen": false,
       "updating": false
     }

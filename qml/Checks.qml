@@ -642,7 +642,7 @@ Item {
         window.connectedView = true;
         // Exercise the real dialog and its input while remaining offline.
         find("quickSettingsTabs").enabled = true;
-        find("quickSettingsTabs").currentIndex = 2;
+        find("quickSettingsTabs").currentIndex = 1;
         find("quickSettingsPages").enabled = true;
         const previous = rdp.config.audio;
         let checks = 0;
@@ -1521,7 +1521,7 @@ Item {
             return !displays.fullscreen && rdp.remoteWidth === Math.round(window.width * displayPlatform.pixelRatio(window));
         }, function () {
             dialog.open();
-            tabs.currentIndex = 1;
+            tabs.currentIndex = 0;
             after(400, function () {
                 click("quickAutoResize");
                 find("quickResolutionWidth").text = "1024";
@@ -1536,7 +1536,7 @@ Item {
                     after(1100, function () {
                         require(rdp.remoteWidth === 1024 && rdp.remoteHeight === 768, "Fixed resolution changed on resize");
                         click("quickAutoResize");
-                        tabs.currentIndex = 2;
+                        tabs.currentIndex = 1;
                         after(300, function () {
                             if (rdp.config.clipboard === "0")
                                 click("quickClipboard");
@@ -1558,7 +1558,7 @@ Item {
                             click("quickCameraSharing");
                             require(!rdp.reconnectRequired, "Reverted camera remained pending");
                             resources.contentY = 0;
-                            tabs.currentIndex = 3;
+                            tabs.currentIndex = 2;
                             after(300, function () {
                                 capture(dialog, out + "/experience.png");
                                 click("quickWallpaper");
@@ -1573,7 +1573,7 @@ Item {
                                 }, function () {
                                     rdp.setOption("disableWallpaper", "0");
                                     dialog.open();
-                                    tabs.currentIndex = 3;
+                                    tabs.currentIndex = 2;
                                     after(400, function () {
                                         capture(dialog, out + "/reconnected.png");
                                         done(0);

@@ -1014,20 +1014,6 @@ Kirigami.ApplicationWindow {
                         }
                     }
                     AppGroup {
-                        title: qsTr("Window behavior")
-                        Layout.fillWidth: true
-                        ColumnLayout {
-                            anchors.fill: parent
-                            spacing: Kirigami.Units.largeSpacing
-                            OptionCheck {
-                                objectName: "maximizeToFullscreen"
-                                text: qsTr("Use full screen when maximizing")
-                                optionKey: "maximizeToFullscreen"
-                            }
-                            Note { text: qsTr("When enabled, the connection bar's window controls appear only in full screen.") }
-                        }
-                    }
-                    AppGroup {
                         title: qsTr("Connection settings")
                         Layout.fillWidth: true
                         visible: root.optionsExpanded
@@ -1082,6 +1068,12 @@ Kirigami.ApplicationWindow {
                                 spacing: Kirigami.Units.largeSpacing
                                 OptionCheck { text: qsTr("Use all my monitors for the remote session"); optionKey: "useMultimon" }
                                 OptionCheck { text: qsTr("Resize the remote desktop when the window changes"); optionKey: "dynamicResolution" }
+                                OptionCheck {
+                                    objectName: "maximizeToFullscreen"
+                                    text: qsTr("Use full screen when maximizing")
+                                    optionKey: "maximizeToFullscreen"
+                                }
+                                Note { text: qsTr("When enabled, the connection bar's window controls appear only in full screen.") }
                                 OptionCheck { text: qsTr("Hide the connection bar's reveal line when unpinned"); optionKey: "hideConnectionBarHandle" }
                             }
                             Note { text: qsTr("Use the connection bar to switch full screen. When shortcut forwarding is off, Ctrl+Alt+Enter switches full screen and Ctrl+Alt+Home reveals the bar.") }
@@ -1692,14 +1684,13 @@ Kirigami.ApplicationWindow {
                 id: quickTabs
                 objectName: "quickSettingsTabs"
                 Layout.fillWidth: true
-                implicitWidth: Math.max(quickGeneralTab.implicitWidth, quickDisplayTab.implicitWidth, quickResourcesTab.implicitWidth, quickExperienceTab.implicitWidth) * 4 + spacing * 3
+                implicitWidth: Math.max(quickDisplayTab.implicitWidth, quickResourcesTab.implicitWidth, quickExperienceTab.implicitWidth) * 3 + spacing * 2
                 spacing: Kirigami.Units.smallSpacing
                 background: Item {}
                 enabled: rdp.state === "connected"
-                AppTabButton { id: quickGeneralTab; objectName: "quickGeneralTab"; text: qsTr("General"); width: (quickTabs.availableWidth - quickTabs.spacing * 3) / 4 }
-                AppTabButton { id: quickDisplayTab; objectName: "quickDisplayTab"; text: qsTr("Display"); width: (quickTabs.availableWidth - quickTabs.spacing * 3) / 4 }
-                AppTabButton { id: quickResourcesTab; objectName: "quickResourcesTab"; text: qsTr("Resources"); width: (quickTabs.availableWidth - quickTabs.spacing * 3) / 4 }
-                AppTabButton { id: quickExperienceTab; objectName: "quickExperienceTab"; text: qsTr("Experience"); width: (quickTabs.availableWidth - quickTabs.spacing * 3) / 4 }
+                AppTabButton { id: quickDisplayTab; objectName: "quickDisplayTab"; text: qsTr("Display"); width: (quickTabs.availableWidth - quickTabs.spacing * 2) / 3 }
+                AppTabButton { id: quickResourcesTab; objectName: "quickResourcesTab"; text: qsTr("Resources"); width: (quickTabs.availableWidth - quickTabs.spacing * 2) / 3 }
+                AppTabButton { id: quickExperienceTab; objectName: "quickExperienceTab"; text: qsTr("Experience"); width: (quickTabs.availableWidth - quickTabs.spacing * 2) / 3 }
             }
             Item {
                 id: quickPages
@@ -1707,35 +1698,17 @@ Kirigami.ApplicationWindow {
                 readonly property int currentIndex: quickTabs.currentIndex
                 enabled: rdp.state === "connected"
                 Layout.fillWidth: true
-                implicitWidth: Math.max(quickGeneralContent.implicitWidth, quickDisplayContent.implicitWidth, quickResourcesContent.implicitWidth, quickExperienceContent.implicitWidth)
-                implicitHeight: currentIndex === 0 ? quickGeneralContent.implicitHeight
-                    : currentIndex === 1 ? quickDisplayContent.implicitHeight
-                    : currentIndex === 2 ? quickResourcesContent.implicitHeight
+                implicitWidth: Math.max(quickDisplayContent.implicitWidth, quickResourcesContent.implicitWidth, quickExperienceContent.implicitWidth)
+                implicitHeight: currentIndex === 0 ? quickDisplayContent.implicitHeight
+                    : currentIndex === 1 ? quickResourcesContent.implicitHeight
                     : quickExperienceContent.implicitHeight
                 Layout.preferredHeight: implicitHeight
                 Layout.minimumHeight: 0
                 Layout.maximumHeight: implicitHeight
                 SettingPage {
-                    id: quickGeneralPage
-                    anchors.fill: parent
-                    visible: quickPages.currentIndex === 0
-                    contentHeight: quickGeneralContent.implicitHeight
-                    ColumnLayout {
-                        id: quickGeneralContent
-                        width: quickGeneralPage.availableWidth
-                        spacing: Kirigami.Units.largeSpacing
-                        OptionCheck {
-                            objectName: "quickMaximizeToFullscreen"
-                            text: qsTr("Use full screen when maximizing")
-                            optionKey: "maximizeToFullscreen"
-                        }
-                        Note { text: qsTr("When enabled, the connection bar's window controls appear only in full screen.") }
-                    }
-                }
-                SettingPage {
                     id: quickDisplayPage
                     anchors.fill: parent
-                    visible: quickPages.currentIndex === 1
+                    visible: quickPages.currentIndex === 0
                     contentHeight: quickDisplayContent.implicitHeight
                     ColumnLayout {
                         id: quickDisplayContent
@@ -1805,6 +1778,11 @@ Kirigami.ApplicationWindow {
                             }
                         }
                         OptionCheck { text: qsTr("Reconnect if the connection is dropped"); optionKey: "reconnect" }
+                        OptionCheck {
+                            objectName: "quickMaximizeToFullscreen"
+                            text: qsTr("Use full screen when maximizing")
+                            optionKey: "maximizeToFullscreen"
+                        }
                         OptionCheck { text: qsTr("Hide the connection bar's reveal line"); optionKey: "hideConnectionBarHandle" }
                         AppCheck {
                             text: qsTr("Ask before disconnecting")
@@ -1817,7 +1795,7 @@ Kirigami.ApplicationWindow {
                     id: quickResourcesPage
                     objectName: "quickResourcesScrollView"
                     anchors.fill: parent
-                    visible: quickPages.currentIndex === 2
+                    visible: quickPages.currentIndex === 1
                     contentHeight: quickResourcesContent.implicitHeight
                     ColumnLayout {
                         id: quickResourcesContent
@@ -1923,7 +1901,7 @@ Kirigami.ApplicationWindow {
                 SettingPage {
                     id: quickExperiencePage
                     anchors.fill: parent
-                    visible: quickPages.currentIndex === 3
+                    visible: quickPages.currentIndex === 2
                     contentHeight: quickExperienceContent.implicitHeight
                     ColumnLayout {
                         id: quickExperienceContent

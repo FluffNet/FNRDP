@@ -47,14 +47,14 @@ try:
     act('restore',width=1080,height=700)
     s=settle();assert not s['fullscreen'];controls(s,False)
     capture('windowed-default.png')
-    act('quick');capture('quick-general.png','quickSettingsWindow')
+    act('quick');capture('quick-display.png','quickSettingsWindow')
     act('close',name='quickSettingsDialog')
     act('maximize');s=settle();assert s['fullscreen'],s['windowVisibility'];controls(s,True)
     capture('fullscreen-default.png')
     act('click',name='connectionBarFullscreenButton');s=settle();assert not s['fullscreen'];controls(s,False)
     act('quick');act('click',name='quickMaximizeToFullscreen');s=settle()
     assert s['config']['maximizeToFullscreen']=='0' and not s['reconnectRequired'];controls(s,True)
-    capture('quick-general-unchecked.png','quickSettingsWindow')
+    capture('quick-display-unchecked.png','quickSettingsWindow')
     act('close',name='quickSettingsDialog')
     act('maximize');s=settle();assert not s['fullscreen'] and s['windowVisibility']==4;controls(s,True)
     capture('maximized-legacy.png')
@@ -67,7 +67,8 @@ try:
     s=settle()
     if not s['launcher']['expanded']:act('click',name='optionsButton',animate=True)
     s=settle();assert s['launcher']['expanded'] and s['launcher']['tab']==0
-    capture('expanded-general.png')
+    act('tab',index=1);s=settle();assert s['launcher']['tab']==1
+    capture('expanded-display.png')
     # The second checkbox edits the same preference, including persistence.
     act('click',name='maximizeToFullscreen');s=settle();assert s['config']['maximizeToFullscreen']=='0'
     act('click',name='maximizeToFullscreen');s=settle();assert s['config']['maximizeToFullscreen']=='1'
