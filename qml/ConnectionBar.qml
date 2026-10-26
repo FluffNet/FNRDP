@@ -155,7 +155,7 @@ Item {
                 ShapePath {
                     // Keep the theme's RGB and the controls opaque; blend only the backdrop.
                     fillColor: Qt.rgba(dock.backgroundColor.r, dock.backgroundColor.g,
-                        dock.backgroundColor.b, dock.backgroundColor.a * 0.70)
+                        dock.backgroundColor.b, dock.backgroundColor.a * (dock.backgroundColor.hslLightness < 0.5 ? 0.70 : 0.60))
                     strokeColor: dock.borderColor
                     strokeWidth: 1
                     joinStyle: ShapePath.RoundJoin
