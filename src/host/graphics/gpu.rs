@@ -263,6 +263,7 @@ struct Target {
 }
 struct PresentTarget {texture:u32,image:std::sync::Arc<crate::gpu_image::GpuImage>}
 pub(crate) struct Converter {
+    hardware: bool,
     display: Handle,
     context: Handle,
     gbm: Handle,
@@ -291,6 +292,7 @@ pub(crate) struct Converter {
     presentation_targets:Vec<PresentTarget>,
 }
 impl Converter {
+    pub fn hardware(&self) -> bool { self.hardware }
     pub(super) fn detach(self)->Option<Detached>{unsafe{(eglMakeCurrent(self.display,ptr::null_mut(),ptr::null_mut(),ptr::null_mut())!=0).then_some(Detached(self))}}
     #[cfg(test)]
     pub(super) fn compute_conversion(&self)->bool{self.compute!=0}
@@ -307,6 +309,7 @@ impl Converter {
     ) -> Option<Self> {
         unsafe {
             let mut converter=Self::new_program(device,node,w,h,coded_width,FRAGMENT)?;
+            if !converter.hardware() { return None; }
             converter.packed=std::env::var("FNRDP_HOST_PACKED_CONVERSION").as_deref()==Ok("1");
             converter.conditional_stores=std::env::var("FNRDP_HOST_CONDITIONAL_STORES").as_deref()!=Ok("0");
             if std::env::var("FNRDP_HOST_COMPUTE").as_deref()!=Ok("0") {
@@ -361,6 +364,7 @@ impl Converter {
                 (*dev.hwctx.cast::<HostVaDevice>()).display
             };
             let mut c = Self {
+                hardware: false,
                 display,
                 context: ptr::null_mut(),
                 gbm,
@@ -417,12 +421,13 @@ impl Converter {
                 return None;
             }
             let renderer=glGetString(0x1f01);
-            if renderer.is_null() { return None; }
-            let renderer = std::ffi::CStr::from_ptr(renderer.cast()).to_string_lossy();
-            eprintln!("Headless conversion renderer: {renderer}");
             // A working EGL context may still run shaders on the CPU. Do not
             // advertise that as GPU color conversion or reconstruction.
-            if !hardware_renderer(&renderer) { return None; }
+            if !renderer.is_null() {
+                let renderer = std::ffi::CStr::from_ptr(renderer.cast()).to_string_lossy();
+                eprintln!("Headless conversion renderer: {renderer}");
+                c.hardware = hardware_renderer(&renderer);
+            }
             let vertex = compile(0x8b31, VERTEX)?;
             let fragment = compile(0x8b30, fragment_source)?;
             c.program = glCreateProgram();

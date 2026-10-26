@@ -376,7 +376,7 @@ impl Decoder {
                     h,
                     cw,
                     super::reconstruction::FRAGMENT,
-                );
+                ).filter(|converter| converter.hardware());
                 if d.gpu.is_some() {
                     d.backend = "VA-API + OpenGL (GPU)";
                 }
