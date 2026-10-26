@@ -590,10 +590,35 @@ pub fn restore_local_layout(user: &str) -> Result<(), String> {
             &format!("--setenv=FNRDP_HOST_RUNTIME=/run/fnrdp-host-{user}"),
             &format!("--setenv=FNRDP_HOST_STATE=/var/lib/fnrdp-host-{user}"),
             "/usr/bin/fnrdp-host",
-            "--restore",
+            "--restore-local-desktop",
         ],
     )
     .map(|_| ())
+}
+pub fn restore_local_desktop() -> Result<(), String> {
+    let uid = auth::uid();
+    if uid < 1000 {
+        return Err("Run desktop recovery as the desktop account".into());
+    }
+    let active = active_session();
+    let primary = output(
+        "/usr/bin/loginctl",
+        &["show-user", &uid.to_string(), "--value", "-p", "Display"],
+    )
+    .unwrap_or_default();
+    let user = output("/usr/bin/id", &["-nu", &uid.to_string()])?;
+    if active == primary
+        && guard::sessions(uid).contains(&active)
+        && is_graphical_desktop(&active)
+        && !Path::new(&format!("/run/fnrdp-host-{user}/active")).exists()
+    {
+        if let Err(error) = super::desktop_environment::restore(uid, &active) {
+            eprintln!("Application activation recovery: {error}");
+        }
+    }
+    // Preserve the existing output restoration even when activation recovery
+    // is ineligible or unavailable. Layout restoration has its own seat guard.
+    super::layout::restore()
 }
 pub fn recover_local_audio(user: &str) -> Result<(), String> {
     // Do not wait for a media check on the authentication path. The user helper

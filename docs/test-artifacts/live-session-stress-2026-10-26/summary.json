@@ -1,0 +1,17 @@
+{
+  "resolutionChanges": 30,
+  "exactSizes": true,
+  "codec": [
+    "H.264 AVC420"
+  ],
+  "reconnects": 24,
+  "reconnectFailures": 0,
+  "connectionProbeSeconds": {
+    "min": 10.18,
+    "max": 10.69
+  },
+  "gtkDisplayInitializations": 120,
+  "gtkFailures": 0,
+  "environmentRestorations": 40,
+  "serviceRestartCycles": 3
+}

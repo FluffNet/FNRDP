@@ -8,6 +8,7 @@ mod clipboard;
 mod connection;
 mod cursor;
 pub mod desktop;
+mod desktop_environment;
 mod devices;
 mod display;
 mod effects;
@@ -1928,6 +1929,9 @@ pub fn run() -> Result<(), String> {
             .map(|n| n.str().to_owned())
             .collect::<Vec<_>>();
         return panels::sync(&names, token);
+    }
+    if args.first().is_some_and(|a| a == "--restore-local-desktop") {
+        return session::restore_local_desktop();
     }
     if args
         .first()
