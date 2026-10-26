@@ -6,6 +6,9 @@ Wants=fnrdp-name.service
 
 [Service]
 Type=simple
+ConfigurationDirectory=fnrdp-host
+ConfigurationDirectoryMode=0700
+ExecStartPre=/usr/bin/fnrdp-host --sync-login-hook
 ExecStart=/usr/bin/fnrdp-host --accounts
 Restart=on-failure
 RestartSec=3
@@ -17,6 +20,7 @@ PrivateTmp=yes
 PrivateDevices=yes
 ReadWritePaths=/etc/fnrdp-host
 ReadWritePaths=/etc/systemd/system
+ReadWritePaths=/etc/pam.d/system-login
 RestrictAddressFamilies=AF_UNIX
 LockPersonality=yes
 RestrictSUIDSGID=yes

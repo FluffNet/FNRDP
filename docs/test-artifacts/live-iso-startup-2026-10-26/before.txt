@@ -1,0 +1,8 @@
+Oct 26 08:45:38 flufflinux-live (fnrdp-host)[649]: fnrdp-host.service: Failed to set up mount namespacing: /etc/fnrdp-host: No such file or directory
+Oct 26 08:45:38 flufflinux-live (fnrdp-host)[649]: fnrdp-host.service: Failed at step NAMESPACE spawning /usr/bin/fnrdp-host: No such file or directory
+Oct 26 08:45:38 flufflinux-live systemd[1]: fnrdp-host.service: Main process exited, code=exited, status=226/NAMESPACE
+Oct 26 08:45:41 flufflinux-live (fnrdp-host)[679]: fnrdp-host.service: Failed to set up mount namespacing: /etc/fnrdp-host: No such file or directory
+Oct 26 08:45:41 flufflinux-live (fnrdp-host)[679]: fnrdp-host.service: Failed at step NAMESPACE spawning /usr/bin/fnrdp-host: No such file or directory
+Oct 26 08:45:41 flufflinux-live systemd[1]: fnrdp-host.service: Main process exited, code=exited, status=226/NAMESPACE
+enabled
+tls

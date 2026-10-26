@@ -1,0 +1,10 @@
+ActiveState=active
+FragmentPath=/usr/lib/systemd/system/fnrdp-host.service
+NRestarts=0
+ConfigurationDirectoryMode=0700
+enabled
+{"mode":"tls","active":true,"hosting":true}
+account required pam_exec.so quiet /usr/bin/fnrdp-host --physical-login # FNRDP physical takeover
+Oct 26 09:00:10 flufflinux-live fnrdp-host[4400]: TLS + PAM account authentication accepted
+Oct 26 09:00:15 flufflinux-live fnrdp-host[4400]: Desktop capture started: 800x800
+Oct 26 09:00:23 flufflinux-live fnrdp-host[4400]: Transport ended; reconnect window revoked
