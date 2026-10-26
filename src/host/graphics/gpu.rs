@@ -7,6 +7,11 @@ use std::ffi::{CString, c_void};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
 type Handle = *mut c_void;
+fn hardware_renderer(name: &str) -> bool {
+    let name = name.trim().to_ascii_lowercase();
+    !name.is_empty() && !["llvmpipe", "softpipe", "swrast", "software",
+        "swiftshader", "gdi generic", "lavapipe"].iter().any(|cpu| name.contains(cpu))
+}
 type ImageTarget = unsafe extern "C" fn(u32, Handle);
 type CreateImage = unsafe extern "C" fn(Handle, Handle, u32, Handle, *const i32) -> Handle;
 type DestroyImage = unsafe extern "C" fn(Handle, Handle) -> u32;
@@ -412,7 +417,12 @@ impl Converter {
                 return None;
             }
             let renderer=glGetString(0x1f01);
-            if !renderer.is_null(){eprintln!("Headless conversion renderer: {}",std::ffi::CStr::from_ptr(renderer.cast()).to_string_lossy());}
+            if renderer.is_null() { return None; }
+            let renderer = std::ffi::CStr::from_ptr(renderer.cast()).to_string_lossy();
+            eprintln!("Headless conversion renderer: {renderer}");
+            // A working EGL context may still run shaders on the CPU. Do not
+            // advertise that as GPU color conversion or reconstruction.
+            if !hardware_renderer(&renderer) { return None; }
             let vertex = compile(0x8b31, VERTEX)?;
             let fragment = compile(0x8b30, fragment_source)?;
             c.program = glCreateProgram();
@@ -1030,6 +1040,17 @@ impl Drop for Converter {
 #[cfg(test)]
 mod presentation_tests {
     use super::*;
+    #[test]
+    fn software_gl_cannot_qualify_as_gpu_color_conversion() {
+        for name in ["", "  ", "llvmpipe (LLVM 23.1.3, 128 bits)",
+            "softpipe", "Software Rasterizer", "SwiftShader Device", "GDI Generic",
+            "zink Vulkan 1.4 (llvmpipe)", "swrast", "lavapipe"] {
+            assert!(!hardware_renderer(name), "CPU renderer accepted: {name}");
+        }
+        for name in ["Mesa Intel(R) UHD Graphics", "AMD Radeon Graphics", "NVIDIA GeForce", "virgl"] {
+            assert!(hardware_renderer(name), "Hardware renderer rejected: {name}");
+        }
+    }
     #[test]
     fn packed_views_reject_format_dependent_and_unknown_modifiers() {
         for modifier in [0,0x0100_0000_0000_0001,0x0100_0000_0000_0002] {assert!(packed_modifier(modifier));}
