@@ -174,6 +174,7 @@ Item {
         parent: panel
         model: 2
         MouseArea {
+            id: resizeGrip
             required property int index
             objectName: index === 0 ? "connectionBarResizeLeft" : "connectionBarResizeRight"
             x: dock.sideEdge || index === 0 ? 0 : panel.width - width
@@ -187,11 +188,31 @@ Item {
             onPositionChanged: function(mouse) { if (pressed) dock.resizeTo(mapToItem(dock, mouse.x, mouse.y), index === 0) }
             onReleased: dock.endResize()
             onCanceled: dock.endResize()
-            Rectangle {
+            Shape {
+                id: resizeOutline
+                parent: panel
                 anchors.centerIn: parent
-                width: dock.sideEdge ? 16 : 2; height: dock.sideEdge ? 2 : 16; radius: 1
-                color: dock.handleColor
-                visible: parent.containsMouse || parent.pressed
+                width: outline.width
+                height: outline.height
+                rotation: outline.rotation
+                preferredRendererType: Shape.CurveRenderer
+                visible: resizeGrip.containsMouse || resizeGrip.pressed
+                // Match the tapered outline, including which end maps to the
+                // leading grip after bottom/left docking rotates the bar.
+                readonly property bool leading: (dock.edge === "bottom" || dock.edge === "left")
+                    ? resizeGrip.index !== 0 : resizeGrip.index === 0
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: dock.handleColor
+                    strokeWidth: 2
+                    capStyle: ShapePath.RoundCap
+                    startX: resizeOutline.leading ? 0.5 : outline.width - 0.5
+                    startY: 0.5
+                    PathLine {
+                        x: resizeOutline.leading ? outline.taper + 0.5 : outline.width - outline.taper - 0.5
+                        y: outline.height - 0.5
+                    }
+                }
             }
         }
     }
