@@ -153,7 +153,9 @@ Item {
                 preferredRendererType: Shape.CurveRenderer
                 readonly property real taper: Math.min(dock.endPadding, height * 0.75)
                 ShapePath {
-                    fillColor: dock.backgroundColor
+                    // Keep the theme's RGB and the controls opaque; blend only the backdrop.
+                    fillColor: Qt.rgba(dock.backgroundColor.r, dock.backgroundColor.g,
+                        dock.backgroundColor.b, dock.backgroundColor.a * 0.85)
                     strokeColor: dock.borderColor
                     strokeWidth: 1
                     joinStyle: ShapePath.RoundJoin
