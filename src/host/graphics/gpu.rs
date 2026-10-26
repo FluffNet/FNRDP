@@ -142,6 +142,7 @@ impl Drop for ConvertedFrames {
 const VERTEX: &str = "#version 330 core\nvoid main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.0-1.0,0,1); }";
 const FRAGMENT: &str = r#"#version 330 core
 uniform sampler2D source;
+uniform int desktop601;
 uniform ivec2 visible;
 uniform int codedWidth;
 uniform int part;
@@ -150,6 +151,7 @@ out vec4 result;
 ivec3 yuv(ivec2 p) {
     ivec3 bgr=ivec3(round(texelFetch(source,clamp(p,ivec2(0),visible-1),0).rgb*255.0));
     int b=bgr.r,g=bgr.g,r=bgr.b;
+    if(desktop601!=0) return clamp(ivec3((19595*r+38470*g+7471*b+32768)>>16, ((-11059*r-21709*g+32768*b+32768)>>16)+128, ((32768*r-27439*g-5329*b+32768)>>16)+128),ivec3(0),ivec3(255));
     return ivec3((54*r+183*g+18*b)>>8, ((-29*r-99*g+128*b)>>8)+128, ((128*r-116*g-12*b)>>8)+128);
 }
 void main(){
@@ -175,6 +177,7 @@ void main(){
 const COMPUTE:&str=r#"#version 430 core
 layout(local_size_x=8,local_size_y=4) in;
 uniform sampler2D source;
+uniform int desktop601;
 uniform ivec2 visible;
 uniform ivec2 coded;
 uniform int parts;
@@ -184,6 +187,7 @@ layout(r8,binding=2) writeonly uniform image2D auxY;
 layout(rg8,binding=3) writeonly uniform image2D auxUV;
 vec3 yuv(ivec2 p){
     vec3 bgr=round(texelFetch(source,clamp(p,ivec2(0),visible-1),0).rgb*255.0);
+    if(desktop601!=0) return clamp(floor((vec3(dot(bgr,vec3(7471,38470,19595)),dot(bgr,vec3(32768,-21709,-11059)),dot(bgr,vec3(-5329,-27439,32768)))+32768.0)/65536.0)+vec3(0,128,128),vec3(0),vec3(255));
     // All products and sums are exact integers within float's 24-bit mantissa.
     // Division by 256 is exact; floor preserves signed arithmetic-shift rules.
     return floor(vec3(dot(bgr,vec3(18,183,54)),dot(bgr,vec3(128,-99,-29)),dot(bgr,vec3(-12,-116,128)))/256.0)+vec3(0,128,128);
@@ -217,6 +221,7 @@ void main(){
 const PACKED_COMPUTE:&str=r#"#version 430 core
 layout(local_size_x=4,local_size_y=4) in;
 uniform sampler2D source;
+uniform int desktop601;
 uniform ivec2 visible;
 uniform ivec2 coded;
 uniform int parts;
@@ -226,6 +231,7 @@ layout(rgba8,binding=2) writeonly uniform image2D auxY;
 layout(rgba8,binding=3) writeonly uniform image2D auxUV;
 vec3 yuv(ivec2 p){
     vec3 bgr=round(texelFetch(source,clamp(p,ivec2(0),visible-1),0).rgb*255.0);
+    if(desktop601!=0) return clamp(floor((vec3(dot(bgr,vec3(7471,38470,19595)),dot(bgr,vec3(32768,-21709,-11059)),dot(bgr,vec3(-5329,-27439,32768)))+32768.0)/65536.0)+vec3(0,128,128),vec3(0),vec3(255));
     return floor(vec3(dot(bgr,vec3(18,183,54)),dot(bgr,vec3(128,-99,-29)),dot(bgr,vec3(-12,-116,128)))/256.0)+vec3(0,128,128);
 }
 void main(){
@@ -264,6 +270,7 @@ struct Target {
 struct PresentTarget {texture:u32,image:std::sync::Arc<crate::gpu_image::GpuImage>}
 pub(crate) struct Converter {
     hardware: bool,
+    desktop601: bool,
     display: Handle,
     context: Handle,
     gbm: Handle,
@@ -293,6 +300,10 @@ pub(crate) struct Converter {
 }
 impl Converter {
     pub fn hardware(&self) -> bool { self.hardware }
+    pub(super) fn set_desktop601(&mut self) {
+        self.desktop601 = true;
+        for target in &mut self.targets { target.part = None; }
+    }
     pub(super) fn detach(self)->Option<Detached>{unsafe{(eglMakeCurrent(self.display,ptr::null_mut(),ptr::null_mut(),ptr::null_mut())!=0).then_some(Detached(self))}}
     #[cfg(test)]
     pub(super) fn compute_conversion(&self)->bool{self.compute!=0}
@@ -379,6 +390,7 @@ impl Converter {
                 packed:false,
                 conditional_stores:false,
                 retained_frames:0,
+                desktop601:false,
                 compute_times:[std::time::Duration::ZERO;2],
                 compute_count:0,
                 compute_started:std::time::Instant::now(),
@@ -588,6 +600,7 @@ impl Converter {
         unsafe {
             let (frame,index)=self.allocate_target(frames)?;
             glUseProgram(self.program);
+            glUniform1i(glGetUniformLocation(self.program,c"desktop601".as_ptr()),i32::from(self.desktop601));
             glBindVertexArray(self.vao);
             texture(self.source_texture.get());
             glUniform1i(
@@ -699,7 +712,8 @@ impl Converter {
             let retain=allow_retain && self.conditional_stores && indices.iter().enumerate().all(|(part,&index)|self.targets[index].part==Some(part));
             self.compute_times[0]+=allocation.elapsed();
             let dispatch=std::time::Instant::now();
-            glUseProgram(self.compute);texture(self.source_texture.get());
+            glUseProgram(self.compute);
+            glUniform1i(glGetUniformLocation(self.compute,c"desktop601".as_ptr()),i32::from(self.desktop601));texture(self.source_texture.get());
             glUniform1i(glGetUniformLocation(self.compute,c"source".as_ptr()),0);
             glUniform2i(glGetUniformLocation(self.compute,c"visible".as_ptr()),self.width as i32,self.height as i32);
             let (w,h)=((*result.0[0]).width,(*result.0[0]).height);
@@ -792,6 +806,7 @@ impl Converter {
             let sync_time=sync_started.elapsed();
             let reconstruction_started=std::time::Instant::now();
             glUseProgram(self.program);
+            glUniform1i(glGetUniformLocation(self.program,c"desktop601".as_ptr()),i32::from(self.desktop601));
             glUniform1i(glGetUniformLocation(self.program,c"nativeRgba".as_ptr()),i32::from(rgba));
             glBindVertexArray(self.vao);
             for (unit, name) in [c"mainY", c"mainUV", c"auxY", c"auxUV"].iter().enumerate() {

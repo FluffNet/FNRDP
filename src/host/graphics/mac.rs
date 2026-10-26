@@ -25,6 +25,21 @@ fn yuv(pixel: &[u8]) -> [u8; 3] {
         sample(32768 * r - 27439 * g - 5329 * b + 128 * 65536),
     ]
 }
+pub(super) fn convert420(pixels: &[u8], w: usize, h: usize, strides: [u32; 3], planes: &mut [Vec<u8>; 3]) {
+    for y in (0..h).step_by(2) {
+        for x in (0..w).step_by(2) {
+            let mut uv = [0u32; 2];
+            for dy in 0..2 { for dx in 0..2 {
+                let color = yuv(&pixels[((y + dy) * w + x + dx) * 4..][..4]);
+                planes[0][(y + dy) * strides[0] as usize + x + dx] = color[0];
+                uv[0] += u32::from(color[1]); uv[1] += u32::from(color[2]);
+            }}
+            for c in 0..2 {
+                planes[c + 1][y / 2 * strides[c + 1] as usize + x / 2] = (uv[c] / 4) as u8;
+            }
+        }
+    }
+}
 pub(super) fn encode(
     encoder: &mut H264,
     pixels: &[u8],

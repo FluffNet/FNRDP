@@ -297,7 +297,7 @@ struct State {
     preference: String,
     flow: Flow,
     generation: u64,
-    compatibility_encoder: bool,
+    mac_client: bool,
 }
 unsafe extern "C" fn caps(context: *mut HostGfx, pdu: *const HostGfxCaps) -> u32 {
     unsafe {
@@ -320,14 +320,15 @@ unsafe extern "C" fn caps(context: *mut HostGfx, pdu: *const HostGfxCaps) -> u32
         }
         // Windows App for macOS acknowledges low-delay AVC444 without showing
         // pixels. Its capability profile also identifies versions that report
-        // an unspecified OS type. Their compatibility encoder runs on the CPU.
-        state.compatibility_encoder |= advertised.iter().any(|c| {
+        // an unspecified OS type. Codec negotiation must not force a CPU
+        // encoder: standard AVC420 can use the host's hardware encoder.
+        state.mac_client |= advertised.iter().any(|c| {
             c.version == RDPGFX_CAPVERSION_103 && c.flags & RDPGFX_CAPS_FLAG_AVC_DISABLED != 0
         }) && advertised
             .iter()
             .any(|c| c.version == RDPGFX_CAPVERSION_107 && c.flags & 0x80 != 0)
             && advertised.iter().any(|c| c.version == 0xb0300);
-        let preference = if state.compatibility_encoder && state.preference != "uncompressed" {
+        let preference = if state.mac_client && state.preference != "uncompressed" {
             "avc420"
         } else {
             &state.preference
@@ -537,7 +538,7 @@ impl Channel {
                     "Full-color encoding shared between the GPU and CPU"
                 } else if hardware {
                     ""
-                } else if self.state.compatibility_encoder {
+                } else if self.state.mac_client {
                     "Compatibility encoder selected for this client"
                 } else {
                     "Hardware H.264 encoding is unavailable for this desktop; using software"
@@ -581,7 +582,7 @@ impl Channel {
                     suspended: false,
                 },
                 generation: 0,
-                compatibility_encoder: matches!(
+                mac_client: matches!(
                     freerdp_settings_get_uint32((*rdp).settings, FreeRDP_OsMajorType),
                     3 | 6
                 ),
@@ -674,7 +675,7 @@ impl Channel {
                 && self.state.mode.is_some()
                 && self.native.is_none()
                 && self.native_offer_started.get_or_insert_with(Instant::now).elapsed() < Duration::from_secs(8)
-                && !self.state.compatibility_encoder
+                && !self.state.mac_client
                 && !matches!(
                     std::env::var("FNRDP_HOST_ENCODER").as_deref(),
                     Ok("freerdp" | "x264")
@@ -824,7 +825,7 @@ impl Channel {
                 return false;
             }
             if self.state.mode != Some(Mode::Raw)
-                && !self.state.compatibility_encoder
+                && !self.state.mac_client
                 && std::env::var("FNRDP_HOST_ENCODER").as_deref() != Ok("freerdp")
                 && (self.state.mode.is_some_and(Mode::native)
                     || std::env::var("FNRDP_HOST_DIRECT_RDPGFX").as_deref()==Ok("1")
@@ -907,10 +908,14 @@ impl Channel {
                 return false;
             }
             self.realtime = if self.state.mode != Some(Mode::Raw)
-                && !self.state.compatibility_encoder
                 && std::env::var("FNRDP_HOST_ENCODER").as_deref() != Ok("freerdp")
             {
                 encoder::Encoder::new(w, h, self.target_rate)
+                    .filter(|encoder| !self.state.mac_client || encoder.hardware())
+                    .and_then(|mut encoder| {
+                        if self.state.mac_client { encoder.desktop601()?; }
+                        Some(encoder)
+                    })
             } else {
                 None
             };
@@ -919,7 +924,7 @@ impl Channel {
                 self.state.mode = Some(Mode::Raw);
             }
             self.apply_encoder_policy(self.realtime.as_ref().is_some_and(encoder::Encoder::fully_accelerated));
-            if self.state.compatibility_encoder {
+            if self.state.mac_client && self.realtime.is_none() {
                 eprintln!(
                     "Graphics compatibility: system encoder selected for macOS AVC interoperability"
                 );
@@ -1108,7 +1113,7 @@ impl Channel {
                 } else {
                     pixels
                 };
-                if self.state.compatibility_encoder && matches!(mode, Mode::Avc444v2 | Mode::Avc420) {
+                if self.state.mac_client && matches!(mode, Mode::Avc444v2 | Mode::Avc420) {
                     encoded = mac::encode(encoder, pixels, coded_width, coded_height, mode);
                     if let Some(streams) = &mut encoded {
                         let meta = HostH264Meta {

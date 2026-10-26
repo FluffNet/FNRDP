@@ -160,6 +160,8 @@ impl Drop for Auxiliary {
     }
 }
 pub struct Encoder {
+    desktop601: bool,
+    color_range: Option<super::range::FullRange>,
     auxiliary:Option<Auxiliary>,
     preparation:Option<super::prepare::Worker>,
     low_power:bool,
@@ -197,6 +199,14 @@ fn rate_control<T>(bounded: bool, mut open: impl FnMut(bool) -> Option<T>) -> Op
     open(false)
 }
 impl Encoder {
+    pub(super) fn desktop601(&mut self) -> Option<()> {
+        let mut range = super::range::FullRange::new()?;
+        range.desktop601()?;
+        self.color_range = Some(range);
+        self.desktop601 = true;
+        if let Some(gpu) = &mut self.gpu { gpu.set_desktop601(); }
+        Some(())
+    }
     pub fn backend(&self) -> &'static str {
         if self.auxiliary.as_ref().is_some_and(|aux|aux.software){"h264_vaapi + libx264 (color)"}else{self.backend}
     }
@@ -211,7 +221,12 @@ impl Encoder {
     }
     pub fn encode_video(&mut self, pixels: &[u8], mode: Mode, region: &HostRectangle) -> Option<[Vec<u8>; 2]> {
         if !self.supports_video_mode(mode) { return None; }
-        let result = self.encode(pixels, mode, region);
+        let mut result = self.encode(pixels, mode, region);
+        if let Some(streams) = &mut result && let Some(range) = &mut self.color_range {
+            for stream in streams.iter_mut().filter(|stream| !stream.is_empty()) {
+                *stream = range.apply(stream)?;
+            }
+        }
         if !self.supports_video_mode(mode) { None } else { result }
     }
     pub fn encode_video_capture(&mut self, capture: &crate::host::desktop::dmabuf::Frame, mode: Mode) -> Option<[Vec<u8>; 2]> {
@@ -318,6 +333,8 @@ impl Encoder {
                 return None;
             }
             let mut encoder = Self {
+                desktop601: false,
+                color_range: None,
                 auxiliary:None,
                 preparation:None,
                 low_power,
@@ -408,6 +425,9 @@ impl Encoder {
                 ],
                 "h264_vaapi" => &[
                     (c"async_depth", c"1"),
+                    // RDP owns presentation timing; do not introduce a
+                    // second HRD buffering/picture-timing clock in the stream.
+                    (c"sei", c"identifier+recovery_point"),
                     (c"rc_mode", c"CQP"),
                     (c"qp", c"22"),
                     (c"profile", c"constrained_baseline"),
@@ -592,7 +612,9 @@ impl Encoder {
             return output;
         }
         eprintln!("H.264 hardware encoder failed; replacing it with a fresh software encoder");
+        let desktop601 = self.desktop601;
         *self = Self::with_backend(self.width, self.height, "libx264", self.refresh_rate)?;
+        if desktop601 { self.desktop601()?; }
         let _ = region;
         // The caller must reset its surface/codec history before changing the
         // wire codec. Never retry AVC444 or a native stream on the CPU here.
@@ -655,7 +677,10 @@ impl Encoder {
             };
             let mut luma = self.planes[0].each_mut().map(|p| p.as_mut_ptr());
             let mut chroma = self.planes[1].each_mut().map(|p| p.as_mut_ptr());
-            let converted = if mode == Mode::Avc420 {
+            let converted = if mode == Mode::Avc420 && self.desktop601 {
+                super::mac::convert420(pixels, coded_width as usize, coded_height as usize, self.stride, &mut self.planes[0]);
+                1
+            } else if mode == Mode::Avc420 {
                 yuv420_context_encode(
                     self.yuv,
                     pixels.as_ptr(),
@@ -985,6 +1010,31 @@ mod tests {
         let result = probe.wait_with_output().unwrap();
         assert!(result.status.success());
         assert!(String::from_utf8(result.stdout).unwrap().contains("420"));
+    }
+    #[test]
+    fn mac_avc420_hardware_failure_preserves_software_colors_and_metadata() {
+        use std::io::Write;
+        let (w, h) = (64u32, 64u32);
+        let mut encoder = Encoder::with_backend(w, h, "libx264", 60.0).unwrap();
+        encoder.desktop601().unwrap();
+        encoder.backend = "h264_vaapi";
+        let region = HostRectangle { left: 0, top: 0, right: w as u16, bottom: h as u16 };
+        assert!(encoder.encode_video(&[], Mode::Avc420, &region).is_none());
+        assert_eq!(encoder.backend(), "libx264");
+        assert!(encoder.desktop601);
+        let pixels = vec![128; (w * h * 4) as usize];
+        let streams = encoder.encode_video(&pixels, Mode::Avc420, &region).unwrap();
+        assert!(encoder.planes[0][0].iter().take((w * h) as usize).all(|&v| v == 128));
+        let mut probe = std::process::Command::new("ffprobe")
+            .args(["-v", "error", "-f", "h264", "-i", "pipe:0", "-show_entries", "stream=pix_fmt,color_range,color_space,color_transfer,color_primaries"])
+            .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        probe.stdin.take().unwrap().write_all(&streams[0]).unwrap();
+        let result = probe.wait_with_output().unwrap();
+        assert!(result.status.success());
+        let metadata = String::from_utf8(result.stdout).unwrap();
+        for expected in ["420p", "color_range=pc", "color_space=smpte170m", "color_transfer=iec61966-2-1", "color_primaries=bt709"] {
+            assert!(metadata.contains(expected), "{metadata}");
+        }
     }
     #[test]
     fn unsupported_bitrate_controls_retry_the_same_hardware_before_software_fallback() {
@@ -1530,6 +1580,71 @@ mod tests {
             bytes += encoded.iter().map(Vec::len).sum::<usize>();
         }
         println!("Desktop codec probe: {bytes} bytes, {:.2} ms/frame", start.elapsed().as_secs_f64()*1000.0/120.0);
+    }
+    #[test]
+    #[ignore = "requires VA-API/EGL; compares macOS AVC420 GPU color planes with the working software conversion"]
+    fn hardware_mac_avc420_planes_match_software() {
+        for (w, h) in [(150u32, 130u32), (1350, 900)] {
+            let mut encoder = Encoder::with_backend(w, h, "h264_vaapi", 60.0).unwrap();
+            encoder.desktop601().unwrap();
+            assert!(encoder.fully_accelerated());
+            let cw = encoder.stride[0] as usize;
+            let ch = h.div_ceil(16) as usize * 16;
+            let mut expected = std::array::from_fn(|p| vec![0; encoder.stride[p] as usize * ch]);
+            for n in 0..5usize {
+                let pixels = (0..w as usize * h as usize).flat_map(|i| {
+                    let v = ((i + n * 31) % 256) as u8;
+                    if n == 0 { [v, v, v, 255] } else { [v, (i * 7) as u8, (i * 13 + n * 17) as u8, 255] }
+                }).collect::<Vec<_>>();
+                let mut padded = vec![0; cw * ch * 4];
+                for y in 0..ch { for x in 0..cw {
+                    let from = (y.min(h as usize - 1) * w as usize + x.min(w as usize - 1)) * 4;
+                    padded[(y * cw + x) * 4..][..4].copy_from_slice(&pixels[from..][..4]);
+                }}
+                super::super::mac::convert420(&padded, cw, ch, encoder.stride, &mut expected);
+                unsafe {
+                    let gpu = encoder.gpu.as_mut().unwrap();
+                    assert!(gpu.upload(&pixels));
+                    let frames = gpu.convert_images(encoder.hardware_frames, 1).unwrap();
+                    assert!(av_frame_make_writable(encoder.frame) >= 0);
+                    assert!(av_hwframe_transfer_data(encoder.frame, frames.frames()[0], 0) >= 0);
+                    let cpu = &*encoder.frame;
+                    for p in 0..3 { for y in 0..ch / if p == 0 {1} else {2} {
+                        for x in 0..cw / if p == 0 {1} else {2} {
+                            let got = if p == 0 { *cpu.data[0].add(y * cpu.linesize[0] as usize + x) }
+                                else { *cpu.data[1].add(y * cpu.linesize[1] as usize + x * 2 + p - 1) };
+                            let reference = expected[p][y * encoder.stride[p] as usize + x];
+                            assert!(got.abs_diff(reference) <= 1, "{w}x{h} frame {n}, plane {p}, {x},{y}: {got} vs {reference}");
+                        }
+                    }}
+                }
+            }
+        }
+    }
+    #[test]
+    #[ignore = "requires VA-API; exports standard AVC420 frames for an independent decoder interoperability check"]
+    fn hardware_avc420_interoperability_stream() {
+        use std::io::Write;
+        let directory = std::env::var("FNRDP_AVC420_PROBE_DIR").expect("explicit probe output directory");
+        std::fs::create_dir_all(&directory).unwrap();
+        let (w, h) = (1920u32, 1200u32);
+        let mut encoder = Encoder::with_backend(w, h, "h264_vaapi", 60.0).unwrap();
+        encoder.desktop601().unwrap();
+        assert!(encoder.fully_accelerated());
+        let region = HostRectangle { left: 0, top: 0, right: w as u16, bottom: h as u16 };
+        let mut output = std::fs::File::create(format!("{directory}/hardware.h264")).unwrap();
+        for n in 0..12u32 {
+            let pixels = (0..w * h).flat_map(|i| {
+                let (x, y) = (i % w, i / w);
+                if (x + n * 19) % 300 < 130 && (y + n * 11) % 240 < 90 {
+                    [25, 180, 230, 255]
+                } else { [48, 38, 29, 255] }
+            }).collect::<Vec<_>>();
+            let streams = encoder.encode_video(&pixels, Mode::Avc420, &region).unwrap();
+            assert!(!streams[0].is_empty());
+            assert!(streams[1].is_empty());
+            output.write_all(&streams[0]).unwrap();
+        }
     }
     #[test]
     fn real_desktop_colors_survive_a_moving_avc444_roundtrip() {
