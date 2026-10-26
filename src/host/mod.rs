@@ -570,7 +570,9 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                 }
             }
         }
-        if let Err(error) = audio::routes::remember() {
+        if let Err(error) = audio::routes::remember(
+            freerdp_settings_get_bool(settings, FreeRDP_RemoteConsoleAudio) != 0,
+        ) {
             eprintln!("Native audio selection could not be saved: {error}");
         }
         if let Some(login) = &mut s.login {

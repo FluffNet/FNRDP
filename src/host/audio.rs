@@ -16,6 +16,7 @@ use std::{
     time::Instant,
 };
 pub(super) mod local;
+mod hardware_mixer;
 mod native;
 pub(crate) mod physical;
 mod recovery;

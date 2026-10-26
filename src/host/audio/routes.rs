@@ -69,7 +69,7 @@ fn route(sink: &J) -> J {
 fn resolve<'a>(saved: &J, sinks: &'a J) -> Option<&'a J> {
     let identity = &saved["identity"];
     let compatible = |s: &&J| {
-        native(s)
+        usable(s)
             && KEYS
                 .iter()
                 .all(|&k| identity[k].str().is_empty() || identity[k] == s["properties"][k])
@@ -284,7 +284,7 @@ fn cold_selection(saved: &J, configured: &str) -> bool {
 }
 /// Called before prepare() switches away from the native seat and ALSA nodes
 /// disappear. A reconnect or cold-start remote login must not overwrite it.
-pub(crate) fn remember() -> Result<(), String> {
+pub(crate) fn remember(physical_playback: bool) -> Result<(), String> {
     let previous = path().ok().and_then(|p| load(&p));
     if super::super::session::owns_physical_console(super::super::auth::uid()) {
         let sinks = listing("sinks")?;
@@ -310,11 +310,16 @@ pub(crate) fn remember() -> Result<(), String> {
                     streams.push(saved);
                 }
             }
+            let preferred = previous.as_ref().filter(|saved| {
+                saved["fallbackName"].str() == name && resolve(&saved["default"], &sinks).is_none()
+            }).map(|saved| saved["default"].clone()).unwrap_or_else(|| route(default));
             return save(&J::obj([
                 ("pending", true.into()),
                 ("boot", boot().into()),
-                ("default", route(default)),
+                ("default", preferred),
+                ("fallbackName", previous.as_ref().map(|saved| saved["fallbackName"].clone()).unwrap_or(J::Null)),
                 ("streams", J::Array(streams)),
+                ("hardwareMixer", if physical_playback { super::hardware_mixer::snapshot() } else { J::Null }),
             ]));
         }
     }
@@ -327,6 +332,20 @@ pub(crate) fn remember() -> Result<(), String> {
         save(&previous)?;
     }
     Ok(())
+}
+pub(super) fn hardware_mixer() -> J {
+    path().ok().and_then(|p| load(&p))
+        .map(|saved| saved["hardwareMixer"].clone()).unwrap_or(J::Null)
+}
+fn usable(sink: &J) -> bool {
+    native(sink) && !sink["ports"].arr().iter().any(|port| {
+        port["name"] == sink["active_port"]
+            && matches!(port["available"].str(), "no" | "not available")
+    })
+}
+fn fallback<'a>(sinks: &'a J, current: &str) -> Option<&'a J> {
+    sinks.arr().iter().find(|sink| usable(sink) && sink["name"].str() == current)
+        .or_else(|| sinks.arr().iter().find(|sink| usable(sink)))
 }
 /// Include applications opened during RDP, without replacing an existing
 /// application's original per-device selection. No settings of other users.
@@ -394,12 +413,19 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool, complete: bool) -> Result
         }
         // The preparatory pass must not wait on missing hardware before the
         // recovery helper gets a chance to refresh its enumeration.
+        if complete && started.elapsed() >= Duration::from_secs(3)
+            && fallback(&sinks, &pulse(&["get-default-sink"]).unwrap_or_default()).is_some()
+        {
+            break sinks;
+        }
         if !complete || started.elapsed() >= Duration::from_secs(3) {
             return Err("The saved native playback device is not available yet".into());
         }
         thread::sleep(Duration::from_millis(100));
     };
-    let target = resolve(&saved["default"], &sinks).unwrap();
+    let preferred = resolve(&saved["default"], &sinks);
+    let target = preferred.or_else(|| fallback(&sinks, &pulse(&["get-default-sink"]).unwrap_or_default()))
+        .ok_or("No native playback device is available")?;
     if !local() {
         return Ok(());
     }
@@ -420,14 +446,14 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool, complete: bool) -> Result
             if !local() || started.elapsed() >= Duration::from_secs(10) {
                 return Ok(());
             }
-            if let Some(original) = original_stream(saved["streams"].arr(), stream, streams.arr())
-                && let Some(sink) = resolve(&original["route"], &sinks)
-            {
+            if let Some(original) = original_stream(saved["streams"].arr(), stream, streams.arr()) {
+                let original_sink = resolve(&original["route"], &sinks);
+                let sink = original_sink.unwrap_or(target);
                 if let Some(graph) = &graph {
                     restore_target(
                         graph,
                         stream,
-                        (!original["followDefault"].bool()).then_some(sink),
+                        (!original["followDefault"].bool() && original_sink.is_some()).then_some(sink),
                     )?;
                 } else {
                     pulse(&[
@@ -443,7 +469,10 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool, complete: bool) -> Result
         return Ok(());
     }
     // Save the recreated name for the next cold boot; retain stable identity.
-    set(&mut saved, "default", route(target));
+    if preferred.is_some() {
+        set(&mut saved, "default", route(target));
+    }
+    set(&mut saved, "fallbackName", if preferred.is_none() { target["name"].clone() } else { J::Null });
     if complete || saved["boot"].str() != boot() {
         set(&mut saved, "streams", J::Array(Vec::new()));
     }
@@ -459,6 +488,19 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool, complete: bool) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn native_preference_wins_over_remote_monitor_and_missing_hardware_has_a_native_fallback() {
+        let preferred = J::parse(br#"{"name":"alsa_output.headphones","active_port":"headphones","properties":{"device.serial":"USB-123"}}"#).unwrap();
+        let saved = route(&preferred);
+        let sinks = J::parse(br#"[{"name":"fnrdp_host_1000_USB_0"},{"name":"auto_null"},{"name":"alsa_output.headphones.2","properties":{"device.serial":"USB-123"}},{"name":"alsa_output.monitor","active_port":"hdmi","ports":[{"name":"hdmi","available":"yes"}]}]"#).unwrap();
+        let target = resolve(&saved, &sinks).or_else(|| fallback(&sinks, "alsa_output.monitor")).unwrap();
+        assert_eq!(target["name"].str(), "alsa_output.headphones.2");
+        let absent = J::parse(br#"[{"name":"fnrdp_host_1000_USB_0"},{"name":"auto_null"},{"name":"alsa_output.unplugged","active_port":"hdmi","ports":[{"name":"hdmi","available":"no"}]},{"name":"alsa_output.monitor","active_port":"hdmi","ports":[{"name":"hdmi","available":"yes"}]}]"#).unwrap();
+        assert!(resolve(&saved, &absent).is_none());
+        assert_eq!(fallback(&absent, "fnrdp_host_1000_USB_0").unwrap()["name"].str(), "alsa_output.monitor");
+        assert_eq!(saved["name"].str(), "alsa_output.headphones");
+        assert!(fallback(&J::parse(br#"[{"name":"auto_null"},{"name":"fnrdp_host_1000_HDMI_0"}]"#).unwrap(), "auto_null").is_none());
+    }
     #[test]
     fn graph_restart_matches_only_one_stream_from_the_original_process() {
         let mut stream = J::obj([
