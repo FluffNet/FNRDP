@@ -611,20 +611,10 @@ pub fn run_desktop() -> Result<(), String> {
     if let Err(error) = super::plasma::prepare_activity() {
         eprintln!("Plasma activity preparation: {error}");
     }
-    let mut desktop = Command::new("/usr/bin/startplasma-wayland");
-    // Some VM display adapters expose only a primary DRM node. After returning
-    // that node to the greeter, newly created Qt Quick surfaces cannot initialize
-    // EGL. Use the system's software renderer only on these adapters.
-    let render_node = fs::read_dir("/dev/dri").is_ok_and(|entries| {
-        entries
-            .flatten()
-            .any(|entry| entry.file_name().to_string_lossy().starts_with("renderD"))
-    });
-    if !render_node && std::env::var_os("QT_QUICK_BACKEND").is_none() {
-        desktop.env("QT_QUICK_BACKEND", "software");
-        eprintln!("No DRM render node; using Qt Quick software rendering for this desktop");
-    }
-    let mut child = desktop
+    // Keep Plasma's normal Qt Quick backend, including Mesa's CPU OpenGL
+    // fallback on adapters without a DRM render node. Forcing Qt's raster
+    // backend changes desktop rendering and drops shader-based effects.
+    let mut child = Command::new("/usr/bin/startplasma-wayland")
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("DBUS_SESSION_BUS_ADDRESS", &bus)
         .env_remove("WAYLAND_DISPLAY")

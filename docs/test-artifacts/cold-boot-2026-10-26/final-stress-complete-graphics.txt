@@ -1,0 +1,50 @@
+Oct 26 02:53:22 mai-pc fnrdp-host[1078]: Graphics pipeline negotiated: H.264 AVC420, capability 0xa0701, transport TCP
+Oct 26 02:53:22 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:53:22 mai-pc fnrdp-host[1078]: Graphics surface ready: 800x800, H.264 AVC420
+Oct 26 02:53:22 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.03 ms, composition 1.39 ms, encode/delivery 108.83 ms
+Oct 26 02:53:27 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.73 ms, encode/delivery 7.39 ms
+Oct 26 02:53:30 mai-pc fnrdp-host[1078]: Native graphics fallback: Client did not negotiate native graphics
+Oct 26 02:53:32 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.62 ms, encode/delivery 7.12 ms
+Oct 26 02:53:37 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.61 ms, encode/delivery 7.10 ms
+Oct 26 02:53:42 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.57 ms, encode/delivery 6.67 ms
+Oct 26 02:53:47 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.57 ms, encode/delivery 7.28 ms
+Oct 26 02:53:52 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.61 ms, encode/delivery 7.12 ms
+Oct 26 02:53:57 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.67 ms, encode/delivery 6.80 ms
+Oct 26 02:54:02 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.57 ms, encode/delivery 7.01 ms
+Oct 26 02:54:07 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.56 ms, encode/delivery 7.38 ms
+Oct 26 02:54:12 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.61 ms, encode/delivery 7.24 ms
+Oct 26 02:54:17 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.59 ms, encode/delivery 6.89 ms
+Oct 26 02:54:22 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.63 ms, encode/delivery 7.07 ms
+Oct 26 02:54:27 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.64 ms, encode/delivery 7.62 ms
+Oct 26 02:54:32 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.63 ms, encode/delivery 6.83 ms
+Oct 26 02:54:34 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:54:34 mai-pc fnrdp-host[1078]: Graphics surface ready: 1280x720, H.264 AVC420
+Oct 26 02:54:37 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.81 ms, encode/delivery 8.70 ms
+Oct 26 02:54:42 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:54:42 mai-pc fnrdp-host[1078]: Graphics surface ready: 1920x1080, H.264 AVC420
+Oct 26 02:54:42 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 1.13 ms, encode/delivery 9.67 ms
+Oct 26 02:54:48 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.03 ms, composition 2.99 ms, encode/delivery 23.31 ms
+Oct 26 02:54:51 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:54:51 mai-pc fnrdp-host[1078]: Graphics surface ready: 1024x768, H.264 AVC420
+Oct 26 02:54:53 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.03 ms, composition 2.14 ms, encode/delivery 17.01 ms
+Oct 26 02:54:59 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:54:59 mai-pc fnrdp-host[1078]: Graphics surface ready: 1600x900, H.264 AVC420
+Oct 26 02:54:59 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.74 ms, encode/delivery 9.22 ms
+Oct 26 02:55:04 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.03 ms, composition 1.92 ms, encode/delivery 15.44 ms
+Oct 26 02:55:07 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:55:07 mai-pc fnrdp-host[1078]: Graphics surface ready: 800x800, H.264 AVC420
+Oct 26 02:55:09 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.03 ms, composition 1.53 ms, encode/delivery 11.95 ms
+Oct 26 02:55:17 mai-pc fnrdp-host[1078]: Graphics pipeline negotiated: H.264 AVC420, capability 0xa0701, transport TCP
+Oct 26 02:55:17 mai-pc fnrdp-host[1078]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:55:17 mai-pc fnrdp-host[1078]: Graphics surface ready: 800x800, H.264 AVC420
+Oct 26 02:55:20 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.66 ms, encode/delivery 8.55 ms
+Oct 26 02:55:25 mai-pc fnrdp-host[1078]: Native graphics fallback: Client did not negotiate native graphics
+Oct 26 02:55:25 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.83 ms, encode/delivery 7.81 ms
+Oct 26 02:55:30 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.76 ms, encode/delivery 7.67 ms
+Oct 26 02:55:35 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.54 ms, encode/delivery 5.94 ms
+Oct 26 02:55:40 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.67 ms, encode/delivery 7.32 ms
+Oct 26 02:55:45 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.58 ms, encode/delivery 7.07 ms
+Oct 26 02:55:51 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.56 ms, encode/delivery 6.58 ms
+Oct 26 02:55:56 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.61 ms, encode/delivery 7.39 ms
+Oct 26 02:56:01 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.63 ms, encode/delivery 7.53 ms
+Oct 26 02:56:08 mai-pc fnrdp-host[1078]: Graphics host stages/frame: capture 0.02 ms, composition 0.57 ms, encode/delivery 7.25 ms

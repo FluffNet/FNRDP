@@ -1,0 +1,15 @@
+{
+  "boot": "2026-10-26 02:36:53",
+  "bootId": "3867e990-4711-4315-96c8-0d6e6bda0538",
+  "package": "fnrdp 2026.11-1",
+  "rendererEnvironment": {
+    "1548": []
+  },
+  "sessions": [
+    " 1  952 plasmalogin -     966  manager-early -    no -",
+    " 2 1000 mai         -     1298 user          -    no -",
+    " 3 1000 mai         -     1321 manager       -    no -",
+    " 6 1000 mai         seat0 1460 user          tty8 no -",
+    "c1  952 plasmalogin seat0 848  greeter       tty1 no -"
+  ]
+}
