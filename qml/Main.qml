@@ -1430,10 +1430,12 @@ Kirigami.ApplicationWindow {
         maximumHeight: Screen.height - Kirigami.Units.gridUnit * 4
         padding: root.pageMargin
         Component.onCompleted: {
-            background.border.width = 1
+            // Native dialog windows use the same compositor decoration as the
+            // client. Only embedded dialogs need our rounded border/shadow.
+            background.border.width = Qt.binding(function() { return popupType === Popup.Item ? 1 : 0 })
             background.border.color = Qt.binding(function() { return root.borderColor })
             background.color = Qt.binding(function() { return root.surfaceColor })
-            background.radius = root.cornerRadius
+            background.radius = Qt.binding(function() { return popupType === Popup.Item ? root.cornerRadius : 0 })
             if (footer) {
                 footer.leftPadding = root.pageMargin
                 footer.rightPadding = root.pageMargin
