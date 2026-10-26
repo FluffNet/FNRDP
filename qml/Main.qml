@@ -392,7 +392,12 @@ Kirigami.ApplicationWindow {
         leftPadding: 4; rightPadding: 4
         topPadding: 4; bottomPadding: 4
         leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
-        background: ButtonSurface { control: button; flat: true; implicitWidth: 32; implicitHeight: 32 }
+        background: ButtonSurface {
+            control: button; flat: true; implicitWidth: 32; implicitHeight: 32
+            // Blend feedback over the translucent bar instead of adding an opaque tile.
+            color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b,
+                !button.enabled ? 0 : button.down ? 0.18 : button.hovered ? 0.12 : button.checked ? 0.08 : 0)
+        }
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
