@@ -11,11 +11,15 @@ use std::{
 };
 static STOP_DESKTOP: AtomicBool = AtomicBool::new(false);
 static START_DESKTOP: AtomicBool = AtomicBool::new(false);
+const DESKTOP_STARTUP_TIMEOUT: Duration = Duration::from_secs(40);
+#[repr(C)]
+struct MonotonicTime { seconds: std::ffi::c_long, nanoseconds: std::ffi::c_long }
 extern "C" fn stop_desktop(_: i32) {
     STOP_DESKTOP.store(true, Ordering::Relaxed);
 }
 unsafe extern "C" {
     fn kill(pid: i32, signal: i32) -> i32;
+    fn clock_gettime(clock: i32, time: *mut MonotonicTime) -> i32;
 }
 extern "C" fn start_desktop(_: i32) {
     START_DESKTOP.store(true, Ordering::Relaxed);
@@ -348,6 +352,41 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
     if desktop_exists(uid) && !guard::sessions(uid).is_empty() {
         return lock(uid).map(|()| None);
     }
+    let unit = format!("fnrdp-desktop@{user}.service");
+    if output("/usr/bin/systemctl", &["is-active", &unit]).is_ok_and(|s| s == "active") {
+        let launched = output("/usr/bin/systemctl", &[
+            "show", &unit, "--value", "-p", "ActiveEnterTimestampMonotonic",
+        ]).ok().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+        // show loads an inactive target without starting it. Inactive target
+        // timestamps may have disappeared when systemd garbage-collected it.
+        let phase = output("/usr/bin/timeout", &[
+            "5", "/usr/bin/systemctl", "--user", &format!("--machine={user}@.host"),
+            "show", "graphical-session.target", "--value", "-p", "ActiveState",
+        ]).unwrap_or_default();
+        let age = monotonic_usec().and_then(|now| now.checked_sub(launched))
+            .filter(|_| launched != 0).map(Duration::from_micros);
+        if !retired_desktop(desktop_exists(uid), &phase, age) {
+            return Err("The remote desktop session is still starting or shutting down".into());
+        }
+        eprintln!("Retiring the launcher of an ended remote desktop for {user}");
+        // Plasma can retain its shutdown D-Bus helper after a rejected reboot.
+        // It otherwise ignores all subsequent logout/reboot requests. Stop only
+        // that user's obsolete helper, after the graphical session has ended.
+        output("/usr/bin/timeout", &[
+            "5", "/usr/bin/systemctl", "--user", &format!("--machine={user}@.host"),
+            "stop", "dbus-*-org.kde.Shutdown@*.service",
+        ])?;
+        output("/usr/bin/systemctl", &["stop", "--no-block", &unit])?;
+        let closing = Instant::now();
+        while output("/usr/bin/systemctl", &["show", &unit, "--value", "-p", "ActiveState"])
+            .is_ok_and(|s| s == "active" || s == "deactivating")
+        {
+            if closing.elapsed() >= Duration::from_secs(5) {
+                return Err("The previous remote desktop is still closing; try connecting again shortly".into());
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
     let previous = active_session();
     let return_path = format!("/run/fnrdp-host-auth-{user}/return-session");
     // Keep an already signed-in different user on the physical console after
@@ -374,10 +413,6 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
         &["list-sessions", "--no-legend", "--no-pager"],
     )?;
     let vt = free_vt(&rows)?;
-    let unit = format!("fnrdp-desktop@{user}.service");
-    if output("/usr/bin/systemctl", &["is-active", &unit]).is_ok_and(|s| s == "active") {
-        return Err("The remote desktop session is still starting or shutting down".into());
-    }
     output(
         "/usr/bin/systemd-run",
         &[
@@ -441,7 +476,7 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
         &["kill", "--kill-whom=main", "--signal=USR2", &unit],
     )?;
     let started = Instant::now();
-    while started.elapsed() < Duration::from_secs(40) {
+    while started.elapsed() < DESKTOP_STARTUP_TIMEOUT {
         if desktop_exists(uid) && compositor_locked(uid) {
             eprintln!("Started a locked desktop for {user} on tty{vt}");
             return Ok(pause);
@@ -456,6 +491,15 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
     // Never unlock or activate an unconfirmed startup. Stop only our new unit.
     let _ = output("/usr/bin/systemctl", &["stop", &unit]);
     Err("The new desktop did not become ready in locked mode".into())
+}
+fn monotonic_usec() -> Option<u64> {
+    let mut time = MonotonicTime { seconds: 0, nanoseconds: 0 };
+    if unsafe { clock_gettime(1, &mut time) } != 0 { return None; } // CLOCK_MONOTONIC
+    u64::try_from(time.seconds).ok()?.checked_mul(1_000_000)?
+        .checked_add(u64::try_from(time.nanoseconds).ok()? / 1_000)
+}
+fn retired_desktop(compositor: bool, phase: &str, age: Option<Duration>) -> bool {
+    !compositor && phase == "inactive" && age.is_some_and(|age| age >= DESKTOP_STARTUP_TIMEOUT)
 }
 pub fn remote_ready(uid: u32) -> Result<(), String> {
     // The host has already disabled every physical output. A greeter (or
@@ -642,6 +686,20 @@ pub fn run_desktop() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ended_desktop_recovery_never_retires_a_live_or_unconfirmed_startup() {
+        let old = Some(DESKTOP_STARTUP_TIMEOUT);
+        assert!(retired_desktop(false, "inactive", old));
+        assert!(!retired_desktop(true, "inactive", old));
+        for phase in ["active", "activating", "deactivating", "", "error"] {
+            assert!(!retired_desktop(false, phase, old));
+        }
+        for age in [None, Some(Duration::ZERO), Some(DESKTOP_STARTUP_TIMEOUT - Duration::from_micros(1))] {
+            assert!(!retired_desktop(false, "inactive", age));
+        }
+        let before = monotonic_usec().unwrap();
+        assert!(monotonic_usec().unwrap() >= before);
+    }
     #[test]
     fn login_screen_recovery_targets_only_the_active_seat_greeter() {
         let rows = "c1 956 plasmalogin seat0 100 greeter tty1\nc2 957 otherdm seat1 200 greeter tty2\n4 1002 fnrdpqa seat0 300 user tty8\n";

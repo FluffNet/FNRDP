@@ -1,0 +1,81 @@
+Selected D-Bus messages from the successful reproduction, 2026-10-26.
+Full capture remains on the dev VM in rdp-cold-boot-investigation/reboot-dbus-final.log.
+
+‣ Type=method_call  Endian=l  Flags=0  Version=1 Cookie=14  Timestamp="Mon 2026-10-26 05:24:43.189479 UTC"
+  Sender=:1.2516  Destination=org.freedesktop.login1  Path=/org/freedesktop/login1  Interface=org.freedesktop.login1.Manager  Member=Reboot
+  UniqueName=:1.2516
+  MESSAGE "b" {
+          BOOLEAN true;
+  };
+
+‣ Type=method_call  Endian=l  Flags=0  Version=1 Cookie=6210  Timestamp="Mon 2026-10-26 05:24:43.202468 UTC"
+  Sender=:1.5  Destination=org.freedesktop.PolicyKit1  Path=/org/freedesktop/PolicyKit1/Authority  Interface=org.freedesktop.PolicyKit1.Authority  Member=CheckAuthorization
+  UniqueName=:1.5
+  MESSAGE "(sa{sv})sa{ss}us" {
+          STRUCT "sa{sv}" {
+                  STRING "system-bus-name";
+                  ARRAY "{sv}" {
+                          DICT_ENTRY "sv" {
+                                  STRING "name";
+                                  VARIANT "s" {
+                                          STRING ":1.2516";
+                                  };
+                          };
+                  };
+          };
+          STRING "org.freedesktop.login1.reboot";
+          ARRAY "{ss}" {
+          };
+          UINT32 0;
+          STRING "";
+  };
+
+‣ Type=method_call  Endian=l  Flags=0  Version=1 Cookie=6234  Timestamp="Mon 2026-10-26 05:24:43.243086 UTC"
+  Sender=:1.5  Destination=org.freedesktop.PolicyKit1  Path=/org/freedesktop/PolicyKit1/Authority  Interface=org.freedesktop.PolicyKit1.Authority  Member=CheckAuthorization
+  UniqueName=:1.5
+  MESSAGE "(sa{sv})sa{ss}us" {
+          STRUCT "sa{sv}" {
+                  STRING "system-bus-name";
+                  ARRAY "{sv}" {
+                          DICT_ENTRY "sv" {
+                                  STRING "name";
+                                  VARIANT "s" {
+                                          STRING ":1.2516";
+                                  };
+                          };
+                  };
+          };
+          STRING "org.freedesktop.login1.reboot";
+          ARRAY "{ss}" {
+          };
+          UINT32 1;
+          STRING "";
+  };
+
+‣ Type=signal  Endian=l  Flags=1  Version=1 Cookie=6239  Timestamp="Mon 2026-10-26 05:24:43.249374 UTC"
+  Sender=:1.5  Path=/org/freedesktop/login1  Interface=org.freedesktop.login1.Manager  Member=PrepareForShutdownWithMetadata
+  UniqueName=:1.5
+  MESSAGE "ba{sv}" {
+          BOOLEAN true;
+          ARRAY "{sv}" {
+                  DICT_ENTRY "sv" {
+                          STRING "type";
+                          VARIANT "s" {
+                                  STRING "reboot";
+                          };
+                  };
+          };
+  };
+
+‣ Type=signal  Endian=l  Flags=1  Version=1 Cookie=6240  Timestamp="Mon 2026-10-26 05:24:43.249393 UTC"
+  Sender=:1.5  Path=/org/freedesktop/login1  Interface=org.freedesktop.login1.Manager  Member=PrepareForShutdown
+  UniqueName=:1.5
+  MESSAGE "b" {
+          BOOLEAN true;
+  };
+
+‣ Type=method_return  Endian=l  Flags=1  Version=1 Cookie=6244  ReplyCookie=14  Timestamp="Mon 2026-10-26 05:24:43.256472 UTC"
+  Sender=:1.5  Destination=:1.2516
+  UniqueName=:1.5
+  MESSAGE "" {
+  };

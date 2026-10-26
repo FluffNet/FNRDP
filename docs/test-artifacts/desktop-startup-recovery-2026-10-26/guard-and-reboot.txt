@@ -1,0 +1,34 @@
+Oct 26 06:35:32 mai-pc fnrdp-host[1033]: com.flufflinux.FNRDP.Host: automatic sleep inhibited during the remote session
+Oct 26 06:35:33 mai-pc fnrdp-host[1033]: Physical console remains protected by session c1; remote desktop unlocked
+Oct 26 06:36:18 mai-pc fnrdp-host[1033]: Desktop login: Call failed: The name is not activatable
+Oct 26 06:37:33 mai-pc fnrdp-host[1033]: Desktop login: The remote desktop session is still starting or shutting down
+Oct 26 06:37:44 mai-pc fnrdp-host[1033]: Desktop login: The remote desktop session is still starting or shutting down
+Oct 26 06:38:21 mai-pc fnrdp-host[1033]: Desktop login: The remote desktop session is still starting or shutting down
+Oct 26 07:08:58 mai-pc systemd[1]: Stopping FNRDP local account and seat guard for mai...
+Oct 26 07:08:59 mai-pc systemd[1]: fnrdp-host-guard@mai.service: Deactivated successfully.
+Oct 26 07:08:59 mai-pc systemd[1]: Stopped FNRDP local account and seat guard for mai.
+Oct 26 07:08:59 mai-pc systemd[1]: fnrdp-host-guard@mai.service: Consumed 12.406s CPU time over 4h 5min 25.607s wall clock time, 26.6M memory peak.
+Oct 26 07:09:00 mai-pc systemd[1]: Started FNRDP local account and seat guard for mai.
+Oct 26 07:09:00 mai-pc fnrdp-host[15751]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 26 07:09:45 mai-pc fnrdp-host[15751]: Desktop login: The remote desktop session is still starting or shutting down
+Oct 26 07:19:50 mai-pc systemd[1]: Stopping FNRDP local account and seat guard for mai...
+Oct 26 07:19:51 mai-pc systemd[1]: fnrdp-host-guard@mai.service: Deactivated successfully.
+Oct 26 07:19:51 mai-pc systemd[1]: Stopped FNRDP local account and seat guard for mai.
+Oct 26 07:19:52 mai-pc systemd[1]: Started FNRDP local account and seat guard for mai.
+Oct 26 07:19:52 mai-pc fnrdp-host[16815]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 26 07:20:13 mai-pc fnrdp-host[16815]: Desktop login: The remote desktop session is still starting or shutting down
+Oct 26 07:23:20 mai-pc fnrdp-host[16815]: Retiring the launcher of an ended remote desktop for mai
+Oct 26 07:23:21 mai-pc fnrdp-host[16815]: Started a locked desktop for mai on tty8
+Oct 26 07:23:22 mai-pc fnrdp-host[16815]: com.flufflinux.FNRDP.Host: automatic sleep inhibited during the remote session
+Oct 26 07:23:25 mai-pc fnrdp-host[16815]: Physical console remains protected by session c1; remote desktop unlocked
+Oct 26 07:24:43 mai-pc systemd[1]: Stopping FNRDP local account and seat guard for mai...
+Oct 26 07:24:43 mai-pc systemd[1]: fnrdp-host-guard@mai.service: Deactivated successfully.
+Oct 26 07:24:43 mai-pc systemd[1]: Stopped FNRDP local account and seat guard for mai.
+Oct 26 07:24:58 mai-pc systemd[1]: Started FNRDP local account and seat guard for mai.
+Oct 26 07:24:58 mai-pc fnrdp-host[1072]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 26 07:26:10 mai-pc fnrdp-host[1072]: Started a locked desktop for mai on tty8
+Oct 26 07:26:10 mai-pc fnrdp-host[1072]: com.flufflinux.FNRDP.Host: automatic sleep inhibited during the remote session
+Oct 26 07:26:13 mai-pc fnrdp-host[1072]: Physical console remains protected by session c1; remote desktop unlocked
+active
+active
+2026-10-26 07:24:54

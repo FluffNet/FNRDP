@@ -1,0 +1,59 @@
+cmake -S . -B "build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="/usr"
+-- Configuring done (0.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build
+cmake --build "build" --parallel "4"
+make[1]: Entering directory '/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build'
+[  3%] Built target fnrdp_wallet_pam
+[  7%] Built target pointer_core
+[ 10%] Generating cargo/release/libfnrdp_core.a, cargo/release/fnrdp-host
+[ 10%] Built target kcm_fnrdphost-kcm-desktop-gen
+[ 10%] Built target fnrdp_pointer_qml_autogen_timestamp_deps
+   Compiling fnrdp-core v2026.11.0 (/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT)
+[ 10%] Built target kcm_fnrdphost_autogen_timestamp_deps
+[ 14%] Built target fnrdp_pointer_qml_autogen
+[ 17%] Built target kcm_fnrdphost_autogen
+[ 28%] Built target fnrdp_pointer_qml
+[ 50%] Built target kcm_fnrdphost
+    Finished `release` profile [optimized] target(s) in 1m 10s
+[ 50%] Built target rust_core
+[ 50%] Built target fnrdp_autogen_timestamp_deps
+[ 53%] Built target fnrdp_autogen
+[ 57%] Linking CXX executable fnrdp
+[100%] Built target fnrdp
+make[1]: Leaving directory '/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build'
+sh scripts/prepare-fakeroot.sh "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build" "cmake"
+-- Install configuration: "Release"
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/bin/fnrdp
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/applications/com.flufflinux.FNRDP.desktop
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/mime/packages/com.flufflinux.FNRDP.xml
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/licenses/fnrdp/LICENSE
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/security/pam_fnrdp_wallet.so
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/pointer/bbf0972a20980eefd/native/libfnrdp_pointer_qml_bf0972a20980eefd.so
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/pointer/bbf0972a20980eefd/native/qmldir
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/pointer/bbf0972a20980eefd/main.qml
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/pointer/entrypoint
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/qt6/plugins/plasma/kcms/systemsettings/kcm_fnrdphost.so
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/applications/kcm_fnrdphost.desktop
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/bin/fnrdp-host
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/cups/backend/fnrdp
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/remote-printer.ppd
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/HostDropRelay.qml
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/fnrdp/HostWindowRecovery.qml
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-host@.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-host.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-name.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-router.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-network.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/dbus-1/system-services/com.flufflinux.FNRDP.Network.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/dbus-1/system.d/com.flufflinux.FNRDP.Network.conf
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-host-guard@.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-seat.service
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/lib/systemd/system/fnrdp-host@.service.d/20-seat-guard.conf
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/etc/pam.d/fnrdp-wallet
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/etc/pam.d/fnrdp-host
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/etc/pam.d/fnrdp-host-session
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/applications/com.flufflinux.FNRDP.Host.desktop
+-- Installing: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-stage.mndoYf/usr/share/polkit-1/actions/com.flufflinux.fnrdp.policy
+Previous staging preserved at /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/fakeroot-backup.sLnkvg/fakeroot
+Copied to fakeroot.

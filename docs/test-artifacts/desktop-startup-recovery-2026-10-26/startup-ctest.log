@@ -1,0 +1,1296 @@
+UpdateCTestConfiguration  from :/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/DartConfiguration.tcl
+Test project /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: rust_core_tests
+
+1: Test command: /usr/bin/cmake "-E" "env" "CARGO_TARGET_DIR=/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/cargo" "/usr/bin/cargo" "test" "--locked" "--offline" "--manifest-path" "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/Cargo.toml"
+1: Working Directory: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build
+1: Test timeout computed to be: 10000000
+1:     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+1:      Running unittests src/lib.rs (cargo/debug/deps/fnrdp_core-056c1e8332e442ff)
+1: 
+1: running 397 tests
+1: test cadence::tests::independent_outputs_measure_their_own_frames_and_expire_while_idle ... ok
+1: test clipboard::tests::marker_loss_does_not_echo_remote_text_or_hide_local_changes ... ok
+1: test clipboard::tests::obsolete_replies_and_drop_acks_are_ignored ... ok
+1: test clipboard::tests::publication_fallback_requires_failure_and_preserves_newer_local_copy ... ok
+1: test clipboard::tests::png_fallback_serialization_and_text ... ok
+1: test drop_protocol::tests::native_drop_coordinates_are_bounded_and_exact ... ok
+1: test cadence::tests::frame_intervals_expose_stalls_and_expire_after_idle ... ok
+1: test files::tests::incoming_url_fallback_preserves_unicode_and_folders_without_traversal ... ok
+1: test host::audio::local::tests::a_new_remote_connection_or_different_physical_user_cancels_recovery ... ok
+1: test host::audio::local::tests::healthy_audio_is_never_restarted ... ok
+1: test host::audio::local::tests::restart_the_smallest_service_first_and_escalate_only_on_failed_playback ... ok
+1: test host::audio::local::tests::unrecoverable_audio_never_loops_or_restarts_repeatedly ... ok
+1: test host::audio::physical::tests::enumerates_playback_without_capture_only_devices ... ok
+1: test host::audio::physical::tests::permissions_exclude_capture_midi_and_path_traversal ... ok
+1: test host::audio::physical::tests::monitors_require_a_connected_valid_eld_and_native_routes_are_reused ... ok
+1: test host::audio::recovery::tests::pipewire_short_listing_retains_module_handles ... ok
+1: test host::audio::recovery::tests::recovery_never_owns_unrelated_audio_modules ... ok
+1: test host::audio::routes::tests::live_restore_retains_default_following_and_explicit_routes ... ignored, Requires a disposable PipeWire graph with FNRDP_ROUTE_TEST_OUTPUTS set
+1: test host::audio::routes::tests::a_reused_sink_name_cannot_select_a_different_physical_device ... ok
+1: test host::audio::routes::tests::cold_boot_repair_preserves_a_later_native_user_selection ... ok
+1: test host::audio::routes::tests::recreated_native_names_resolve_by_hardware_and_pcm_not_display_label ... ok
+1: test host::audio::routes::tests::recovery_distinguishes_default_following_from_explicit_application_outputs ... ok
+1: test host::audio::routes::tests::stream_ids_cannot_move_an_unrelated_reused_process_or_untracked_application ... ok
+1: test host::audio::routes::tests::graph_restart_matches_only_one_stream_from_the_original_process ... ok
+1: test host::camera::access::tests::only_capture_device_paths_can_enter_the_journal ... ok
+1: test host::camera::tests::a_one_fps_device_default_does_not_override_its_thirty_fps_mode ... ok
+1: test host::camera::tests::malformed_and_unbounded_camera_formats_are_rejected ... ok
+1: test host::clipboard::request_tests::repeated_format_announcements_cannot_swap_data_responses ... ok
+1: test host::clipboard::tests::html_roundtrip ... ok
+1: test host::clipboard::tests::invalid_offsets_are_bounded ... ok
+1: test host::auth::tests::restrict_accounts ... ok
+1: test host::audio::silence::tests::quietest_samples_in_either_channel_survive_without_thresholding ... ok
+1: test host::camera::tests::channel_names_cannot_alias_another_rdp_channel ... ok
+1: test host::cursor::tests::metadata_rejects_truncation_overflow_dimensions_and_stride ... ok
+1: test host::clipboard::tests::files_cannot_fall_back_to_an_explorer_thumbnail_or_old_text ... ok
+1: test host::cursor::tests::selects_visible_monitor_and_hides_only_when_all_readers_agree ... ok
+1: test host::cursor::tests::spa_objects_have_aligned_property_values ... ok
+1: test host::audio::silence::tests::trailing_silence_in_a_capture_counts_towards_tail ... ok
+1: test host::camera::access::tests::output_and_codec_devices_do_not_receive_camera_permissions ... ok
+1: test host::cursor::tests::encoded_pointer_roundtrips_through_system_freerdp_decoder ... ok
+1: test host::cursor::tests::metadata_alpha_stride_hotspot_and_position_only_updates ... ok
+1: test host::camera::decoder::tests::raw_rgb_preserves_colors_orientation_and_rejects_partial_samples ... ok
+1: test host::cursor::tests::rdp_bottom_up_masks_and_legacy_size_fallback ... ok
+1: test host::desktop::dmabuf::tests::capture_modifier_is_explicit_and_format_checked ... ok
+1: test host::desktop::outputs::tests::exact_client_cadence_wins_over_nearby_standard_modes ... ok
+1: test host::desktop::capture_tests::capture_preparation_wait_can_be_stopped_while_the_desktop_is_idle ... ok
+1: test host::devices::cache::tests::eof_cache_and_mutations_are_bounded ... ok
+1: test host::devices::location::live_tests::real_mount_dolphin_network_hotplug_disconnect_and_crash ... ignored, Requires user systemd, FUSE, KIO and FNRDP_FOLDER_TEST_HOST; uses private fixtures
+1: test host::connection::tests::idle_probe_settings_are_socket_local_and_peer_closure_is_observable ... ok
+1: test host::devices::printing::tests::printer_announcements_are_bounded_and_unicode ... ok
+1: test host::file_progress::source_tests::source_label_matches_only_this_sessions_virtual_files ... ok
+1: test host::devices::wire::tests::sixty_four_bit_offsets_and_unicode_are_lossless ... ok
+1: test host::display::tests::live_layouts_bound_negative_positions_and_allocations ... ok
+1: test files::tests::paths_limits_and_directory_links ... ok
+1: test host::file_view::tests::copied_files_remain_writable_but_the_virtual_source_rejects_writes ... ok
+1: test files::tests::incoming_alias_uses_private_temporary_fallback_and_never_deletes_source ... ok
+1: test host::file_view::tests::largest_supported_file_metadata_does_not_overflow ... ok
+1: test credentials::tests::rejected_wallet_password_is_never_returned_and_retry_waits ... ok
+1: test files::tests::image_file_fallback_is_private_bounded_and_cleaned_on_disconnect ... ok
+1: test host::devices::cache::tests::large_offset_reads_never_wrap_or_cross_cached_bounds ... ok
+1: test files::tests::fallback_preserves_deleted_files_and_old_clipboard_generations ... ok
+1: test host::devices::location::tests::network_location_is_session_scoped_and_preserves_other_locations ... ok
+1: test host::files::tests::false_empty_descriptor_cannot_publish_an_empty_native_file ... ok
+1: test host::files::tests::descriptors_reject_traversal ... ok
+1: test host::files::tests::huge_files_stream_and_pinned_handles_survive_rename ... ok
+1: test host::file_view::tests::cancelled_or_failed_streams_error_and_metadata_names_remain_ordinary_files ... ok
+1: test host::files::tests::cache_reclaims_dead_sessions_and_checks_disk_capacity ... ok
+1: test host::files::tests::rejects_remote_and_invalid_urls ... ok
+1: test host::file_view::tests::stream_waits_for_real_bytes_and_never_returns_partial_eof ... ok
+1: test host::devices::tests::client_paths_and_payloads_are_bounded ... ok
+1: test host::files::tests::missing_descriptor_size_is_obtained_from_the_source_including_empty_files ... ok
+1: test host::graphics::desktop::tests::invalid_geometry_and_short_frames_do_not_create_commands ... ok
+1: test host::files::tests::verifies_every_group_size_before_publishing_or_requesting_contents ... ok
+1: test host::graphics::encoder::tests::hardware_av1_cpu_gpu_decode_comparison ... ignored, requires hardware AV1 encode/decode; compares both monitors with identical CPU/GPU decoder packets
+1: test host::graphics::encoder::tests::hardware_av1_full_color_quality_and_bandwidth ... ignored, requires hardware AV1; compares decoded full-color desktop quality, bytes and processing against H.264
+1: test host::graphics::encoder::tests::hardware_avc444_preserves_moving_desktop_colors ... ignored, requires an accessible VA-API H.264 encoder
+1: test host::graphics::encoder::tests::hardware_gpu_planes_match_protocol_reference ... ignored, requires writable EGL/VA-API surfaces; compares GPU packing with the system FreeRDP reference
+1: test host::graphics::encoder::tests::hardware_gpu_preparation_context_moves_to_its_own_thread ... ignored, requires VA-API/EGL; validates exclusive EGL context migration and shared immutable frame storage
+1: test host::graphics::encoder::tests::hardware_h264_cpu_gpu_decode_comparison ... ignored, requires hardware H.264 encode/decode; checks native full-color GPU reconstruction on both outputs
+1: test host::graphics::encoder::tests::hardware_h264_media_throughput ... ignored, requires VA-API; measures the full-color media-engine floor without capture or conversion
+1: test host::graphics::encoder::tests::hardware_independent_h264_cpu_gpu_decode_comparison ... ignored, requires hardware H.264 encode/decode; validates independent brightness/color histories on both outputs
+1: test host::graphics::encoder::tests::hardware_retained_gpu_planes_match_reference_across_surface_reuse ... ignored, requires EGL/VA-API and FNRDP_HOST_CONDITIONAL_STORES=1; verifies reused surfaces with moving, unchanged and padded-edge content
+1: test host::files::tests::partial_files_and_inconsistent_size_responses_are_never_published ... ok
+1: test host::audio::silence::tests::arbitrary_capture_boundaries_only_emit_complete_stereo_frames ... ok
+1: [libx264 @ 0x7f6b58001200] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b68061680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: test host::audio::silence::tests::tail_flushes_legacy_packets_then_stops_exactly ... ok
+1: test host::graphics::encoder::tests::software_desktop_compression_probe ... ignored, owned desktop compression and codec timing measurement
+1: [libx264 @ 0x7f6b58001200] profile Main, level 1.1, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b68061680] profile Main, level 1.2, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b5830bb80] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b5830bb80] profile Main, level 1.1, 4:2:0, 8-bit
+1: test host::file_view::disconnect_tests::controller_disconnect_releases_a_blocked_native_reader ... ok
+1: test host::graphics::desktop::tests::fractional_multiple_outputs_use_surface_relative_cache_coordinates ... ok
+1: test host::graphics::desktop::tests::video_bypasses_exact_transfers_then_one_settling_update_repairs_only_ui ... ok
+1: test host::files::tests::arbitrary_files_are_published_only_when_complete_with_matching_size_and_sha256 ... ok
+1: test host::graphics::gpu::presentation_tests::exported_rgb_imports_reuse_textures_and_readback_restores_the_callers_context ... ignored, requires DMA-BUF-capable EGL hardware; validates imported RGB and screenshot context ownership
+1: test host::graphics::gpu::presentation_tests::packed_views_reject_format_dependent_and_unknown_modifiers ... ok
+1: test host::graphics::encoder::tests::unsupported_bitrate_controls_retry_the_same_hardware_before_software_fallback ... ok
+1: test host::graphics::gpu::presentation_tests::software_gl_cannot_qualify_as_gpu_color_conversion ... ok
+1: test host::graphics::tests::avc444_subpictures_share_a_frame_and_use_their_own_payloads ... ok
+1: test host::graphics::tests::capabilities_select_only_advertised_supported_formats ... ok
+1: test host::graphics::tests::graphics_fallbacks_are_bounded_and_keep_enhanced_formats_first ... ok
+1: test host::graphics::tests::graphics_timestamps_pack_utc_components_and_roll_over_at_midnight ... ok
+1: test host::graphics::tests::graphics_warning_reports_sustained_slowness_instead_of_missing_high_refresh ... ok
+1: test host::graphics::tests::slow_clients_cannot_accumulate_a_video_queue ... ok
+1: test host::graphics::tests::software_streams_use_avc420_while_hardware_keeps_its_mode ... ok
+1: test host::graphics::mac::tests::desktop_matrix_preserves_grays_and_has_no_dark_rounding_bias ... ok
+1: test host::graphics::tiles::tests::combined_width_does_not_reach_the_encoder_and_large_monitors_are_split ... ok
+1: test host::graphics::tiles::tests::hardware_wide_and_portrait_monitors_preserve_colors_and_frame_boundaries ... ignored, requires an accessible VA-API or NVENC encoder for both full-size monitors
+1: test host::graphics::tiles::tests::mixed_portrait_outputs_are_independent_and_preserve_gaps ... ok
+1: [libx264 @ 0x7f6b84000d40] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b84000d40] profile Main, level 5.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b8c001080] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b8c001080] profile Main, level 5.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6ba4005340] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b80000c80] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b64003c40] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b64003c40] profile High 4:4:4 Predictive, level 1.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6ba4005340] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b80000c80] profile Main, level 1.2, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6ba4005340] frame I:2     Avg QP: 0.00  size:   378
+1: [libx264 @ 0x7f6ba4005340] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6ba4005340] final ratefactor: -17.23
+1: [libx264 @ 0x7f6ba4005340] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6ba4005340] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+1: [libx264 @ 0x7f6ba4005340] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6ba4005340] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6ba4005340] kb/s:181.68
+1: test host::desktop::capture_tests::capture_mapping_retains_sample_until_last_read_and_releases_it_afterwards ... ok
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test host::desktop::capture_tests::cursor_only_samples_cannot_replace_a_pending_desktop_image ... ok
+1: test host::desktop::capture_tests::completed_image_can_precede_a_pending_gpu_image_without_losing_the_final_frame ... ok
+1: test host::desktop::capture_tests::idle_refresh_can_prepare_the_cached_image_without_waiting_for_mouse_motion ... ok
+1: test host::desktop::capture_tests::prepared_final_frame_wakes_capture_without_another_compositor_update ... ok
+1: test host::desktop::capture_tests::samples_already_consumed_by_gpu_preparation_cannot_restart_an_idle_encode ... ok
+1: test host::graphics::worker::tests::hardware_pipeline_benchmark ... ignored, requires a hardware H.264 encoder; records a repeatable two-output processing workload
+1: test host::graphics_tests::live_graphics_motion_and_input ... ignored, requires the authorized live host, account and GraphicsMotion.qml fixture
+1: test host::graphics_tests::live_graphics_transport_stability ... ignored, requires an authorized live host and account; checks 75 seconds of UDP graphics
+1: test host::guard::tests::an_unprepared_login_does_not_send_a_desktop_disconnect ... ok
+1: test host::input::tests::desktop_targeting_preserves_relative_source_and_capture ... ok
+1: test host::input::tests::pointer_coordinates_follow_fractional_and_mixed_monitor_scaling ... ok
+1: test host::input::tests::relative_and_absolute_button_transitions_share_held_state ... ok
+1: test host::input::tests::right_modifiers_meta_and_navigation_use_evdev_positions ... ok
+1: test host::input::tests::surrogate_press_and_release_can_be_interleaved ... [libx264 @ 0x7f6ba4005340] okusing cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: 
+1: test host::layout::tests::remembered_remote_scales_are_bounded_and_contain_no_output_ownership ... ok
+1: test host::layout::tests::each_display_retains_its_client_maximum_when_a_lower_mode_is_selected ... ok
+1: test host::layout::tests::remote_scaling_keeps_adjusted_positions_but_never_adopts_physical_outputs ... ok
+1: test host::login::tests::real_sign_in_eye_hides_on_submit_rejection_and_escape ... ignored, Requires FNRDP_LOGIN_APP and a private FNRDP_HOST_RUNTIME for the real offscreen Qt screen
+1: [libx264 @ 0x7f6ba4005340] profile High, level 3.0, 4:2:0, 8-bit
+1: test host::guard::tests::only_successfully_prepared_logins_send_lock_or_recovery_requests ... ok
+1: test host::login::tests::sign_in_uses_primary_monitor_with_negative_origin_and_portrait_layout ... ok
+1: test host::manager::tests::authentication_modes_do_not_silently_downgrade ... ok
+1: test host::manager::tests::only_local_desktop_accounts_are_discovered ... ok
+1: test host::names::tests::own_netbios_queries_and_malformed_packets ... ok
+1: test host::native_drop::tests::paste_fallback_requires_a_real_file_offer_and_valid_drop_position ... ok
+1: test host::output::tests::a_paused_client_resumes_with_a_full_redraw_even_if_pixels_did_not_change ... ok
+1: [libx264 @ 0x7f6ba4005340] frame I:2     Avg QP: 0.00  size:   378
+1: [libx264 @ 0x7f6ba4005340] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6ba4005340] final ratefactor: -17.23
+1: [libx264 @ 0x7f6ba4005340] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6ba4005340] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+1: [libx264 @ 0x7f6ba4005340] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6ba4005340] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6ba4005340] kb/s:181.68
+1: test host::output::tests::refresh_while_paused_never_unpauses_the_client ... ok
+1: test host::ownership::tests::bounded_pending_authentication_does_not_evict_the_desktop ... ok
+1: test host::ownership::tests::replacement_waits_for_all_previous_cleanup ... ok
+1: test host::ownership::tests::revoked_physical_generation_cannot_claim_or_evict ... ok
+1: test host::ownership::tests::shutdown_waits_until_every_peer_has_finished_cleanup ... ok
+1: test host::file_view::private_payload_tests::concurrent_readers_cancel_independently_and_repeated_paste_fetches_again ... ok
+1: test host::graphics::desktop::tests::cached_pages_and_small_changes_reconstruct_exact_pixels_without_idle_updates ... ok
+1: test host::panels::tests::cloning_keeps_vertical_layout_and_settings_without_reusing_applet_ids ... ok
+1: [libx264 @ 0x7f6ba4005340] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: test host::panels::tests::live_launcher_lists_keep_commas_inside_paths_and_tray_preferences ... ok
+1: test host::plasma::tests::native_positions_win_without_discarding_remote_resolution_or_files ... ok
+1: [libx264 @ 0x7f6ba4005340] profile High, level 3.0, 4:2:0, 8-bit
+1: test host::plasma::tests::repair_saved_selection_before_folder_models_exist ... ok
+1: test host::plasma::tests::wait_until_current_activity_and_all_output_desktops_are_registered ... ok
+1: test host::pointer_observer::tests::fragmented_status_and_disconnect_preserve_the_last_generation ... ok
+1: test host::pointer_observer::tests::only_the_bounded_versioned_observer_status_is_accepted ... ok[libx264 @ 0x7f6ba4005340] 
+1: frame I:2     Avg QP: 0.00  size:   378
+1: [libx264 @ 0x7f6ba4005340] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6ba4005340] final ratefactor: -17.23
+1: [libx264 @ 0x7f6ba4005340] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6ba4005340] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+1: [libx264 @ 0x7f6ba4005340] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6ba4005340] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6ba4005340] kb/s:181.68
+1: test host::pointer_observer::tests::position_queries_ignore_lock_notifications_and_preserve_fractional_coordinates ... ok
+1: test host::quality::tests::initial_bandwidth_sample_handles_coarse_clocks_without_inventing_capacity ... ok
+1: test host::quality::tests::optional_probe_failure_and_timeout_allow_desktop_activation ... ok
+1: test host::quality::tests::real_rtt_ignores_stale_and_duplicate_replies ... ok
+1: test host::quality::tests::sequence_wrap_and_expired_samples_are_bounded ... ok
+1: [libx264 @ 0x7f6ba4005340] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6ba4005340] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6ba4005340] frame I:2     Avg QP: 0.00  size:   378
+1: [libx264 @ 0x7f6ba4005340] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6ba4005340] final ratefactor: -17.23
+1: [libx264 @ 0x7f6ba4005340] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6ba4005340] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+1: [libx264 @ 0x7f6ba4005340] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6ba4005340] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6ba4005340] kb/s:181.68
+1: test host::quality::tests::sparse_idle_sampling_recovers_after_lost_replies ... ok
+1: test host::graphics::tests::recreated_graphics_surface_receives_a_complete_avc444_picture ... ok
+1: test host::reconnect::tests::malformed_protocol_fields_are_rejected ... ok
+1: test host::reconnect::tests::grants_require_a_drop_and_are_one_use_only ... ok
+1: test host::reconnect::tests::standard_hmac_matches_rfc_2104_vector ... ok
+1: test host::reconnect::tests::rotation_revocation_expiry_and_desktop_change_reject_old_proofs ... ok
+1: test host::router::tests::stale_windows_hint_does_not_block_the_actual_login ... ok
+1: test host::seat::tests::authenticated_greeter_replacement_recovers_even_when_activation_was_missed ... ok
+1: test host::recovery::tests::classic_logon_uses_a_plain_notification_and_tls_retains_long_logon_info ... ok
+1: test host::seat::tests::device_scan_skips_virtual_relays_and_sound_without_opening_evdev ... ok
+1: test host::seat::tests::login_hook_preserves_policy_migrates_and_removes_only_owned_lines ... ok
+1: test host::seat::tests::physical_vt_keys_are_exact ... ok
+1: test host::seat::tests::input_protection_is_retained_until_the_last_hosted_account_ends ... ok
+1: test host::seat::tests::remote_startup_requires_the_exact_system_manager_cgroup ... ok
+1: test host::seat::tests::user_bus_proxy_and_remote_logins_are_not_physical_takeovers ... ok
+1: test host::session::tests::ended_desktop_recovery_never_retires_a_live_or_unconfirmed_startup ... ok
+1: test host::session::tests::login_screen_recovery_targets_only_the_active_seat_greeter ... ok
+1: test host::session::tests::logout_returns_only_the_departed_physical_terminal_to_the_greeter ... ok
+1: test host::tests::capture_clock_avoids_a_second_limiter_but_keeps_the_client_ceiling ... ok
+1: test host::tests::desktop_bounds ... ok
+1: test host::tests::live_file_clipboard_fixture ... ignored, explicit same-user Wayland clipboard fixture; private command directory required
+1: test host::tests::live_file_drop_fallback_never_pastes_a_replaced_selection ... ignored, explicit same-user Wayland clipboard ownership check
+1: test host::tests::live_file_image_roundtrip ... ignored, explicit VM result check for Windows pixel clipboard pasted and saved in native Draw
+1: test host::tests::live_file_ui_output_fixture ... ignored, explicit VM-only UI fixture; holds a temporary output until its private stop file is created
+1: test host::tests::live_file_view_crash_controller ... ignored, explicit VM child for abrupt clipboard-controller death testing
+1: test host::tests::live_file_view_crash_releases_native_copy_and_mount ... ignored, requires same-user systemd/FUSE; kills only its own clipboard-controller child
+1: test host::tests::live_host_stop_delivers_terminal_server_reason ... ignored, requires the authorized live host and a controller stopping its worker service
+1: test host::tests::live_monitor_layouts_and_pixels ... ignored, requires the authorized live FNRDP Host and account credentials
+1: test host::tests::live_paused_output_and_refresh_resume_without_protocol_errors ... ignored, requires the authorized live FNRDP Host and account credentials
+1: test host::tests::live_rejects_invalid_credentials_and_security_downgrades ... ignored, requires the authorized live FNRDP Host and account credentials
+1: test host::tests::live_takeover_delivers_server_reason ... ignored, requires the authorized host and a physical-console takeover during the test
+1: test host::tests::live_tls_cookie_recovers_without_password_and_rejects_replay ... ignored, requires the authorized live TLS host; deliberately breaks its own test socket
+1: test host::tests::refresh_clock_preserves_phase_through_jitter_but_never_bursts_after_idle ... ok
+1: test host::session::tests::startup_never_reuses_an_occupied_terminal ... ok
+1: test host::graphics::desktop::tests::sustained_motion_uses_video_and_recovers_exact_desktop_after_it_stops ... ok
+1: test host::video::tests::classic_bitmaps_use_negotiated_depth_bottom_up_rows_and_padding ... ok
+1: [h264_vaapi @ 0x7f6ba0001240] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: test host::audio::silence::tests::initial_and_sustained_silence_use_no_packets ... ok
+1: test input::tests::alt_tab_and_meta_forward_as_scancodes_and_release_on_focus_loss ... ok
+1: test input::tests::button_and_wheel_flags_release_without_stuck_buttons ... ok
+1: test input::tests::release_shortcut_is_consumed_locally_and_releases_held_input ... ok
+1: test input::tests::releasing_captured_buttons_never_replays_stale_absolute_coordinates ... ok
+1: test input::tests::repeated_release_keeps_key_down_until_real_release ... ok
+1: test host::legacy::tests::legacy_channel_fragments_preserve_headers_and_propagate_transport_failure ... ok
+1: test host::video::tests::raw_legacy_bitmaps_do_not_advertise_a_compressed_bitmap_header ... ok
+1: test host::transfer_stage::tests::payload_capability_is_cloned_without_exposing_the_home_directory ... ok
+1: test host::transfer_stage::tests::fresh_session_reclaims_abandoned_payloads_but_not_live_or_unrelated_paths ... ok
+1: test input::tests::side_buttons_use_extended_pdus_and_release_on_focus_loss ... ok
+1: test interaction::tests::unchanged_status_is_retained_but_motion_and_idle_transitions_are_sent ... ok
+1: test json::tests::system_parser_and_canonical_format ... ok
+1: test interaction::tests::failed_writes_are_retried_and_a_new_connection_gets_its_initial_status ... ok
+1: test microphone::client::tests::audio_device_notifications_ignore_stream_and_inventory_client_churn ... ok
+1: test launch::tests::desktop_profile_paths_escape_reserved_and_unicode_characters ... ok
+1: test microphone::client::tests::device_names_preserve_unicode_quotes_and_monitor_filtering ... ok
+1: test microphone::client::tests::output_pipe_probe_observes_progress_without_consuming_samples ... ok
+1: test microphone::client::tests::a_paused_audio_reader_cannot_accumulate_a_third_second_in_its_pipe ... ok
+1: [h264_vaapi @ 0x7f6b30003980] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: test microphone::client::tests::output_recovery_requires_fresh_audio_and_a_non_consuming_player ... ok
+1: test microphone::tests::fragmented_packets_reject_overflow_and_recover_at_next_first ... ok
+1: test microphone::tests::rejects_duplicate_ids_multiple_defaults_and_bad_labels ... ok
+1: test microphone::client::tests::slow_device_discovery_leaves_live_audio_io_available ... ok
+1: test monitors::tests::initial_single_fullscreen_uses_launcher_output_but_windowed_does_not_request_monitors ... ok
+1: test monitors::tests::fixed_shared_desktop_fits_whole_frame_on_primary ... ok
+1: test microphone::client::tests::delayed_playback_keeps_the_recent_stereo_samples_after_a_large_burst ... ok
+1: test monitors::tests::preserves_each_clients_refresh_limit_through_repeated_layout_validation ... ok
+1: test monitors::tests::portrait_negative_mirror_remove_and_limits ... ok
+1: test monitors::tests::wayland_output_transform_overrides_ambiguous_qt_orientation ... ok
+1: test host::files::tests::outgoing_nested_folders_exceed_former_host_entry_cap ... ok
+1: test monitors::tests::native_pixels_preserve_fractional_and_mixed_scale_edges ... ok
+1: test native_graphics::client::tests::fallback_or_close_cannot_be_undone_by_an_inflight_decode ... ok
+1: test monitors::tests::single_fullscreen_follows_window_output_without_changing_multi_monitor_policy ... ok
+1: test native_graphics::client::tests::whole_sender_window_fits_when_decoder_has_not_been_scheduled ... ok
+1: test native_graphics::client::tests::presentation_transfers_pixels_once_and_resets_its_wake_without_changing_gdi ... ok
+1: test native_graphics::decoder::tests::native_codec_selection_requires_accelerated_decoding_and_conversion ... ok
+1: test native_graphics::flow::tests::low_latency_legacy_and_invalid_feedback_remain_bounded ... ok
+1: test native_graphics::decoder::tests::hardware_format_is_bound_to_each_devices_context_not_global_state ... ok
+1: test native_graphics::flow::tests::decoder_backlog_cannot_inflate_the_window_and_growth_is_delayed ... ok
+1: test native_graphics::flow::tests::recovery_headroom_cannot_override_a_slow_decoder ... ok
+1: test native_graphics::flow::tests::network_blackout_is_not_a_decoder_failure_but_a_responsive_hang_is ... ok
+1: test native_graphics::flow::tests::wan_window_covers_transit_without_a_fixed_sixty_fps_ceiling ... ok
+1: test network_focus::service::tests::crash_journal_recovers_and_never_overwrites_a_newer_owner_or_admin ... ok
+1: test network_focus::service::tests::focus_leases_are_owner_bound_expire_and_release_independently ... [h264_vaapi @ 0x7f6b70001500] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: ok
+1: test native_graphics::flow::tests::transit_jitter_has_a_small_budget_instead_of_an_unbounded_queue ... ok
+1: test network_focus::service::tests::independent_adapters_hotplug_disconnect_and_original_settings ... ok
+1: test files::tests::staging_does_not_preload_large_files_or_cap_generations ... ok
+1: test network_focus::service::tests::disk_journal_round_trip_retains_adapter_generation_and_original ... ok
+1: test network_focus::service::tests::no_setting_changes_without_a_durable_original ... ok
+1: test ping::tests::rdp_peers_request_only_echo_and_reject_cached_handshake_results ... ok
+1: test ping::tests::replies_must_match_family_sequence_and_payload ... ok
+1: test ping::tests::system_echo_uses_unprivileged_ipv4_and_ipv6_sockets ... ignored, requires permission for the system's unprivileged ping sockets
+1: test ping::tests::fallback_handshake_sends_no_application_data_and_does_not_wait_for_it ... ok
+1: test ping::tests::results_expire_and_never_cross_peers ... ok
+1: test ping::tests::frequent_ui_samples_do_not_create_frequent_probe_connections ... ok
+1: test pointer_mode::tests::malformed_or_future_wire_modes_are_rejected ... ok
+1: test pointer_mode::tests::observer_loss_releases_and_stale_generation_cannot_override_local_release ... ok
+1: test pointer_mode::tests::emergency_release_survives_duplicate_status_until_new_lock_cycle ... ok
+1: test native_graphics::flow::tests::delayed_return_feedback_does_not_pause_an_unblocked_forward_decoder ... ok
+1: test preflight::tests::rejects_closed_ports_and_honors_cancellation ... ok
+1: test places::tests::sidebar_is_idempotent_removes_duplicates_and_preserves_other_entries ... ok
+1: test presentation::tests::unchanged_output_retains_pixels_and_revision_when_another_output_advances ... ok
+1: test presentation::tests::unequal_outputs_and_tiles_stitch_on_request_with_black_gaps_and_checked_bounds ... ok
+1: test rdp::audio::tests::malformed_and_unrelated_pdus_cannot_enable_pacing ... ok
+1: test rdp::audio::tests::fragmented_announcement_retains_only_header_and_exact_audio_version ... ok
+1: test rdp::audio::tests::modern_device_callbacks_preserve_latency_and_free_restores_original_close ... ok
+1: test rdp::audio::tests::cancellation_wakes_audio_wait_without_waiting_for_a_large_packet ... ok
+1: test rdp::audio::tests::twelve_second_burst_keeps_every_block_with_bounded_playback_lead ... ok
+1: test rdp::files::tests::system_clipboard_locks_keep_their_own_streams_across_new_copies ... ignored, Requires a working system FreeRDP FUSE clipboard in a logged-in desktop
+1: [h264_vaapi @ 0x7f6bac015540] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: test preflight::tests::only_rdp_services_pass_before_credentials ... ok
+1: test rdp::drive::posix::tests::paths_cannot_escape_and_links_preserve_identity ... ok
+1: test rdp::image::tests::indexed_top_down_padding_and_dib_v5_masks ... ok
+1: test rdp::image::tests::image_roundtrip_uses_rust_and_system_png ... ok
+1: test rdp::image::tests::png_alpha_and_dib_rgb_orientation ... ok
+1: test rdp::security::tests::accepted_certificate_is_scoped_and_rejection_blocks_retry ... ok
+1: test rdp::image::tests::rejects_truncated_and_hostile_images ... ok
+1: [libx264 @ 0x7f6b487bbb40] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: test host::files::tests::streaming_uses_declared_sizes_and_queries_missing_or_empty_sizes ... ok
+1: test resolver::tests::accepts_real_windows_reply_and_compressed_names ... ok
+1: test host::login::tests::password_keyboard_respects_shift_release_and_french_layout ... ok
+1: [libx264 @ 0x7f6b487bbb40] profile High, level 3.0, 4:2:0, 8-bit
+1: test resolver::tests::ip_dns_and_concise_failure_without_helpers ... ok
+1: test host::graphics::desktop::tests::blurred_photographs_and_small_noisy_animations_do_not_flood_exact_updates ... ok
+1: [h264_vaapi @ 0x7f6ba0001240] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: test resolver::tests::rejects_compression_cycles_and_out_of_bounds_names ... ok
+1: test resolver::tests::rejects_wrong_transactions_names_flags_and_addresses ... ok
+1: test resolver::tests::workstation_query_encoding_and_bounds ... ok
+1: test session::tests::cancellation_and_answers_wake_the_session_thread ... ok
+1: test session::tests::cancellation_wakes_certificate_and_caps_bound_layout ... ok
+1: test session::tests::captured_camera_counts_survive_backlog_and_button_transitions ... ok
+1: test host::login::tests::sign_in_honors_client_numlock_and_capslock ... ok
+1: test session::tests::certificate_policies_prompt_reject_or_accept_temporarily_and_honor_cancellation ... ok
+1: test session::tests::controller_reconnects_and_always_cleans_up ... ok
+1: [h264_vaapi @ 0x7f6b30003980] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: test session::tests::deliberate_server_endings_never_trigger_automatic_reconnect ... ok
+1: test session::tests::disabled_clipboard_cancels_late_replies_and_can_enable_after_login ... ok
+1: [h264_vaapi @ 0x7f6bac015540] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: [h264_vaapi @ 0x7f6b70001500] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: [libx264 @ 0x7f6b9400acc0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b9400acc0] profile Main, level 5.0, 4:2:0, 8-bit
+1: test session::tests::delayed_hover_keeps_latest_position_but_preserves_drag_and_click_order ... ok
+1: test session::tests::independent_ping_excludes_graphics_dispatch_with_rdp_and_legacy_fallbacks ... ok
+1: test session::tests::initial_compatibility_retry_is_bounded_and_reports_only_final_rejection ... ok
+1: test native_graphics::tests::native_frame_validation_rejects_truncation_duplicates_and_impossible_rectangles ... ok
+1: test session::tests::negotiated_clipboard_formats_and_stale_replies_share_one_policy ... ok
+1: test session::tests::owned_input_snapshots_coalesce_without_native_payloads ... ok
+1: [h264_vaapi @ 0x7f6ba0001240] Hardware does not support encoding at size 128x96 (constraints: width 128-4096 height 128-4096).
+1: test session::tests::ping_boundaries_and_freshness ... ok
+1: test json::tests::file_metadata_does_not_inherit_settings_document_size_cap ... ok
+1: test session::tests::refused_desktop_reports_an_error_without_retrying_or_rejecting_credentials ... ok
+1: test session::tests::recovery_route_rejects_idle_duplicate_and_expired_sessions ... ok
+1: test settings::tests::legacy_ini_migrates_lists_and_paths ... ok
+1: [h264_vaapi @ 0x7f6bac015540] Hardware does not support encoding at size 64x64 (constraints: width 128-4096 height 128-4096).
+1: test settings::tests::roundtrip_preferences_accounts_and_unicode ... ok
+1: test shared_folder::tests::friendly_names_preserve_spaces_and_unicode_without_path_injection ... ok
+1: test state::tests::accounts_do_not_leak_to_new_hosts_and_only_success_saves ... ok
+1: test state::tests::automatic_bar_width_migrates_only_the_previous_default ... ok
+1: [h264_vaapi @ 0x7f6ba0001240] Hardware does not support encoding at size 128x96 (constraints: width 128-4096 height 128-4096).
+1: test state::tests::credentials_wait_for_successful_preflight_for_current_destination ... ok
+1: test resolver::tests::parser_never_panics_on_packet_noise ... ok
+1: test state::tests::disconnect_confirmation_is_global_and_survives_restart ... ok
+1: test state::tests::manual_resolution_requires_a_connected_single_monitor_server ... ok
+1: test rdp::tests::real_monitor_definitions_controls_hotplug_and_fractional_dpi ... ok
+1: test state::tests::profile_utf16_and_invalid_bytes ... ok
+1: test credentials::tests::cancelled_derivation_cannot_create_vault ... ok
+1: test state::tests::history_is_bounded_and_removal_forgets_all_known_accounts ... ok
+1: test state::tests::removed_program_settings_and_tab_migrate_once ... ok
+1: test rdp::tests::client_really_advertises_h264_and_avc444_to_system_freerdp ... ok
+1: test crypto::tests::system_crypto ... ok
+1: test state::tests::password_saving_requires_explicit_consent_and_success ... ok
+1: test host::ownership::tests::timeout_does_not_admit_overlapping_desktop_resources ... ok
+1: [libx264 @ 0x7f6b5830bb80] frame I:1     Avg QP:19.00  size:   666
+1: [libx264 @ 0x7f6b5830bb80] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b5830bb80] coded y,uvDC,uvAC intra: 0.0% 6.2% 0.0%
+1: [libx264 @ 0x7f6b5830bb80] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6b5830bb80] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6b5830bb80] kb/s:639.36
+1: test storage::tests::active_and_crashed_locks ... ok
+1: test state::tests::shortcut_forwarding_defaults_on_and_keeps_an_explicit_opt_out ... ok
+1: test state::tests::removed_security_switch_is_not_restored_or_saved ... ok
+1: test tests::hostnames_ips_ports ... ok
+1: test host::graphics::encoder::tests::failed_hardware_does_not_retry_avc444_on_the_cpu ... ok
+1: test surface::tests::fractional_native_pixels_align_without_filtering ... ok
+1: test tests::multi_monitor_profile_and_display_channel ... ok
+1: test tests::legacy_profile_cannot_disable_automatic_security_negotiation ... ok
+1: test tests::old_profiles_and_options_cannot_launch_an_alternate_program ... ok
+1: test tests::preserves_domain_authentication_after_name_resolution ... ok
+1: test tests::camera_sharing_is_opt_in_and_profile_restrictions_never_broaden ... ok
+1: test storage::tests::prior_boot_is_recovered_without_touching_foreign_host_or_namespace_locks ... ok
+1: test tests::profiles_round_trip_no_passwords ... ok
+1: test tests::rdp_string_colons_and_password_blobs ... ok
+1: test tests::rejects_argument_injection_and_bad_dimensions ... ok
+1: test tests::profile_preserves_certificate_policy_and_administrative_session_request ... ok
+1: test tests::wallet_identity_normalizes_and_separates_accounts ... ok
+1: test traffic::tests::reconnects_and_zero_intervals_cannot_show_spikes ... ok
+1: test traffic::tests::measures_elapsed_time_and_becomes_zero_when_idle ... ok
+1: test tests::saved_account_destinations_normalize_and_stay_separate ... ok
+1: test transport::bulk::tests::encoded_h264_video_bypasses_bulk_but_raw_surface_data_still_compresses ... ok
+1: test rdp::tests::administrative_session_reaches_system_freerdp_settings ... ok
+1: test transport::probe::tests::three_failures_stop_probing_until_a_new_connection ... ok
+1: test storage::tests::releasing_a_lock_does_not_wait_for_an_inherited_helper_descriptor ... ok
+1: test transport::reliable::tests::congestion_notification_is_answered_once_then_awaits_the_response_ack ... ok
+1: test state::tests::session_changes_require_reconnect_only_for_negotiated_settings ... ok
+1: test transport::reliable::tests::duplicate_ack_vectors_and_two_reordered_packets_do_not_trigger_fast_retries ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: test transport::reliable::tests::idle_keepalives_are_sparse_but_new_data_is_immediate ... ok
+1: test transport::reliable::tests::largest_fragment_still_fits_with_maximum_selective_ack_overhead ... ok
+1: test transport::bulk::tests::fragmented_messages_preserve_data_and_other_packets ... ok
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: test transport::reliable::tests::malformed_packets_and_queues_are_bounded ... ok
+1: test transport::reliable::tests::multiple_gaps_in_one_flight_reduce_congestion_once_and_retry_once ... ok
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test transport::reliable::tests::receiving_empty_keepalives_cannot_postpone_our_own_forever ... ok
+1: test transport::reliable::tests::retransmission_advances_coded_sequence_and_ack_reset_trims_history ... ok
+1: test transport::reliable::tests::retransmission_deadline_covers_twice_the_measured_round_trip ... ok
+1: test transport::reliable::tests::selective_ack_never_discards_a_missing_older_source_packet ... ok
+1: test transport::reliable::tests::selective_loss_recovers_before_the_timer_and_preserves_tls_order_across_wrap ... ok
+1: test transport::reliable::tests::selectively_acked_packets_cannot_advance_beyond_a_gap_in_the_receive_window ... ok
+1: test transport::reliable::tests::staggered_loss_timers_reduce_congestion_once_per_round_trip ... ok
+1: test transport::reliable::tests::startup_doubles_a_full_flight_then_loss_switches_to_additive_growth ... ok
+1: test tests::resource_settings_round_trip_all_combinations_in_rdp_profiles ... ok
+1: test transport::reliable::tests::windows_fec_coded_numbers_do_not_discard_valid_source_data_or_acks ... ok
+1: test transport::reliable::tests::windows_zero_length_run_acknowledges_one_datagram ... ok
+1: test transport::socket::tests::a_full_reliable_flight_survives_a_receiver_scheduling_delay ... ok
+1: test transport::tests::local_bootstrap_release_preserves_request_binding_and_rejects_bad_packets ... ok
+1: test transport::tests::migration_lists_are_bounded_and_support_multiple_dynamic_channels ... ok
+1: test transport::reliable::tests::reordering_loss_duplicates_and_wrap_preserve_exact_bytes ... ok
+1: test transport::tests::reused_dynamic_channel_ids_follow_the_new_create_transport ... ok
+1: test transport::tests::tcp_feedback_is_one_complete_native_ack_for_every_dynamic_id_width ... ok
+1: test transport::tests::transport_reply_cannot_modify_unrelated_channel_packets ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test settings::tests::host_save_migrates_legacy_preferences_without_nested_writer_deadlock ... ok
+1: test transport::tunnel::tests::a_large_decrypted_flight_parses_every_pdu_and_retains_its_partial_tail ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: test transport::bulk::tests::system_decoder_accepts_lossless_matches_literals_and_boundaries ... ok
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test transport::tunnel::tests::concurrent_udp_publication_and_empty_reset_cannot_lose_a_wake ... ok
+1: test transport::tests::graphics_compression_cannot_hold_up_static_audio_or_control_channels ... ok
+1: test transport::tunnel::tests::udp_inbound_wakes_the_session_and_clears_only_after_drain ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: test transport::bulk::tests::distance_and_length_codes_match_the_independent_system_decoder ... ok
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b64003c40] frame I:1     Avg QP: 0.00  size:  3252
+1: [libx264 @ 0x7f6b64003c40] frame P:1     Avg QP: 0.00  size:  2744
+1: [libx264 @ 0x7f6b64003c40] mb I  I16..4..PCM:  0.0%  0.0% 87.5% 12.5%
+1: [libx264 @ 0x7f6b64003c40] mb P  I16..4..PCM:  0.0% 75.0%  0.0% 25.0%  P16..4:  0.0%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b64003c40] 8x8 transform intra:46.2%
+1: [libx264 @ 0x7f6b64003c40] coded y,uvDC,uvAC intra: 100.0% 100.0% 100.0%
+1: [libx264 @ 0x7f6b64003c40] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 71% 17%  0%  8%  0%  0%  0%  4%  0%
+1: [libx264 @ 0x7f6b64003c40] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  1% 64%  1%  9%  0%  0%  0%  1% 24%
+1: [libx264 @ 0x7f6b64003c40] i8c dc,h,v,p:  0% 62% 38%  0%
+1: [libx264 @ 0x7f6b64003c40] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b64003c40] kb/s:1439.04
+1: test host::graphics::mac::tests::packed_avc444v2_planes_survive_a_real_codec_round_trip ... ok
+1: test wallet::tests::live_sleep_inhibitors_release_independently ... ignored, requires logind sleep-inhibition permission; checks owned descriptor lifecycle
+1: test wallet::tests::live_wallet_roundtrip_removes_its_temporary_entry ... ignored, Requires an authorized desktop with an unlocked system wallet
+1: test transport::tests::reconnect_rearms_hooks_and_clears_old_udp_routes_without_affecting_other_sessions ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [h264_nvenc @ 0x7f6ba0001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [h264_vaapi @ 0x7f6bac015540] Hardware does not support encoding at size 64x64 (constraints: width 128-4096 height 128-4096).
+1: [h264_vaapi @ 0x7f6b5c001880] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: [h264_vaapi @ 0x7f6b6440dd40] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test transport::tunnel::tests::inbound_burst_is_byte_bounded_and_refunds_consumed_or_rejected_messages ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test rdp::tests::automatic_security_and_compatibility_retry_use_real_system_settings ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test transport::tls::tests::tls_requires_the_tcp_servers_public_key_before_application_data ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: test transport::reliable::tests::expanded_window_preserves_a_reversed_full_flight_across_sequence_wrap ... ok
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [h264_nvenc @ 0x7f6ba0001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [libx264 @ 0x7f6ba0001240] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6ba0001240] profile Main, level 1.2, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   440
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.15
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.0% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 55% 20% 25%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:210.96
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b3811a140] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b3811a140] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b3811a140] frame I:2     Avg QP: 0.75  size:   447
+1: [libx264 @ 0x7f6b3811a140] mb I  I16..4: 98.4%  0.0%  1.6%
+1: [libx264 @ 0x7f6b3811a140] final ratefactor: -19.14
+1: [libx264 @ 0x7f6b3811a140] 8x8 transform intra:0.0%
+1: [libx264 @ 0x7f6b3811a140] coded y,uvDC,uvAC intra: 0.4% 15.6% 0.0%
+1: [libx264 @ 0x7f6b3811a140] i16 v,h,dc,p: 56% 21% 24%  0%
+1: [libx264 @ 0x7f6b3811a140] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b3811a140] i8c dc,h,v,p: 69% 12% 19%  0%
+1: [libx264 @ 0x7f6b3811a140] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: test host::auth::tests::certificate_renewal_keeps_healthy_identities_and_reuses_existing_keys ... ok
+1: test vault::tests::existing_qt_vault_is_compatible ... ok
+1: [libx264 @ 0x7f6ba0001240] frame I:1     Avg QP:19.00  size:   706
+1: [libx264 @ 0x7f6ba0001240] frame P:23    Avg QP:26.35  size:    89
+1: [libx264 @ 0x7f6ba0001240] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6ba0001240] mb P  I16..4: 69.1%  0.0%  0.0%  P16..4: 30.9%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6ba0001240] coded y,uvDC,uvAC intra: 0.5% 2.7% 1.5% inter: 0.4% 24.0% 22.0%
+1: [libx264 @ 0x7f6ba0001240] i16 v,h,dc,p: 97%  1%  2%  0%
+1: [libx264 @ 0x7f6ba0001240] i8c dc,h,v,p: 83%  7%  9%  1%
+1: [libx264 @ 0x7f6ba0001240] ref P L0:  0.0% 100.0%
+1: [libx264 @ 0x7f6ba0001240] kb/s:110.08
+1: [h264_nvenc @ 0x7f6bac015540] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [h264_vaapi @ 0x7f6b6440dd40] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: [h264_vaapi @ 0x7f6b5c001880] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [h264_nvenc @ 0x7f6bac015540] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [h264_vaapi @ 0x7f6ba0001240] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: [libx264 @ 0x7f6bac015540] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6bac015540] profile Main, level 1.1, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: test vault::tests::persistence_conflicts_tampering_and_permissions ... ok
+1: [h264_vaapi @ 0x7f6ba0001240] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: [h264_vaapi @ 0x7f6b9c187ec0] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [h264_vaapi @ 0x7f6ba0001240] Hardware does not support encoding at size 160x112 (constraints: width 128-4096 height 128-4096).
+1: test host::file_view::tests::large_manifest_is_visible_through_the_native_file_view ... ok
+1: [h264_vaapi @ 0x7f6b9c187ec0] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [h264_vaapi @ 0x7f6ba0001240] Hardware does not support encoding at size 160x112 (constraints: width 128-4096 height 128-4096).
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   752
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.19
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.0% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 65% 10% 25%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:210.96
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: [h264_nvenc @ 0x7f6ba0001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [libx264 @ 0x7f6b38002680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [h264_vaapi @ 0x7f6b9c187ec0] Hardware does not support encoding at size 128x64 (constraints: width 128-4096 height 128-4096).
+1: [libx264 @ 0x7f6b38002680] profile High, level 3.0, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b38002680] frame I:1     Avg QP: 0.00  size:   767
+1: [libx264 @ 0x7f6b38002680] frame P:1     Avg QP: 0.00  size:   127
+1: [libx264 @ 0x7f6b38002680] mb I  I16..4: 96.9%  0.0%  3.1%
+1: [libx264 @ 0x7f6b38002680] mb P  I16..4: 96.9%  0.0%  0.0%  P16..4:  3.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b38002680] final ratefactor: -19.18
+1: [libx264 @ 0x7f6b38002680] 8x8 transform intra:0.0% inter:100.0%
+1: [libx264 @ 0x7f6b38002680] coded y,uvDC,uvAC intra: 0.4% 20.6% 0.0% inter: 100.0% 100.0% 0.0%
+1: [libx264 @ 0x7f6b38002680] i16 v,h,dc,p: 66% 10% 24%  0%
+1: [libx264 @ 0x7f6b38002680] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu:  0%  0% 100%  0%  0%  0%  0%  0%  0%
+1: [libx264 @ 0x7f6b38002680] i8c dc,h,v,p: 63%  8% 29%  0%
+1: [libx264 @ 0x7f6b38002680] Weighted P-Frames: Y:0.0% UV:0.0%
+1: [libx264 @ 0x7f6b38002680] kb/s:214.56
+1: test host::graphics::tests::software_video_repaints_pixels_overwritten_by_exact_desktop_updates ... ok
+1: test session::tests::appearance_choices_survive_settings_profiles_and_ignored_legacy_presets ... ok
+1: test host::graphics::tiles::tests::monitor_images_decode_independently_in_one_atomic_frame ... ok
+1: [h264_nvenc @ 0x7f6ba0001240] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [h264_vaapi @ 0x7f6b9c187ec0] Hardware does not support encoding at size 128x64 (constraints: width 128-4096 height 128-4096).
+1: [libx264 @ 0x7f6ba0001240] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6ba0001240] profile Main, level 1.3, 4:2:0, 8-bit
+1: test host::graphics::tiles::tests::preview_on_one_output_preserves_exact_pixels_and_history_on_the_other ... ok
+1: [libx264 @ 0x7f6ba0001240] frame I:1     Avg QP:19.00  size:   709
+1: [libx264 @ 0x7f6ba0001240] frame P:23    Avg QP:25.30  size:    87
+1: [libx264 @ 0x7f6ba0001240] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6ba0001240] mb P  I16..4: 78.3%  0.0%  0.0%  P16..4: 21.7%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6ba0001240] coded y,uvDC,uvAC intra: 0.4% 3.8% 2.9% inter: 0.3% 14.9% 14.3%
+1: [libx264 @ 0x7f6ba0001240] i16 v,h,dc,p: 98%  1%  2%  0%
+1: [libx264 @ 0x7f6ba0001240] i8c dc,h,v,p: 92%  1%  7%  0%
+1: [libx264 @ 0x7f6ba0001240] ref P L0:  0.0% 100.0%
+1: [libx264 @ 0x7f6ba0001240] kb/s:108.68
+1: [h264_nvenc @ 0x7f6b9c187ec0] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: test transport::tunnel::tests::fragmented_sixty_fps_stream_drains_without_an_artificial_message_rate_ceiling ... ok
+1: [h264_nvenc @ 0x7f6b9c187ec0] dl_fn->cuda_dl->cuInit(0) failed -> CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+1: [h264_vaapi @ 0x7f6ba0001240] No usable encoding entrypoint found for profile VAProfileH264High (7).
+1: [libx264 @ 0x7f6b9c187ec0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b9c187ec0] profile Main, level 1.2, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6bac015540] frame I:1     Avg QP:19.00  size:   666
+1: [libx264 @ 0x7f6bac015540] frame P:1     Avg QP:14.00  size:    34
+1: [libx264 @ 0x7f6bac015540] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6bac015540] mb P  I16..4: 100.0%  0.0%  0.0%  P16..4:  0.0%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6bac015540] coded y,uvDC,uvAC intra: 0.0% 6.2% 0.0%
+1: [libx264 @ 0x7f6bac015540] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6bac015540] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6bac015540] kb/s:336.00
+1: [libx264 @ 0x7f6b9c187ec0] frame I:1     Avg QP:19.00  size:   676
+1: [libx264 @ 0x7f6b9c187ec0] frame P:1     Avg QP:16.00  size:    41
+1: [libx264 @ 0x7f6b9c187ec0] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b9c187ec0] mb P  I16..4: 100.0%  0.0%  0.0%  P16..4:  0.0%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b9c187ec0] coded y,uvDC,uvAC intra: 0.0% 3.1% 0.0%
+1: [libx264 @ 0x7f6b9c187ec0] i16 v,h,dc,p: 75%  0% 25%  0%
+1: [libx264 @ 0x7f6b9c187ec0] i8c dc,h,v,p: 100%  0%  0%  0%
+1: [libx264 @ 0x7f6b9c187ec0] kb/s:344.16
+1: test host::graphics::worker::completion_tests::completion_wakes_the_peer_and_results_can_be_collected_without_waiting ... ok
+1: [h264_vaapi @ 0x7f6ba0001240] No usable encoding entrypoint found for profile VAProfileH264ConstrainedBaseline (13).
+1: test storage::tests::killed_writer_is_recovered_without_losing_saved_contents ... ok
+1: test host::audio::silence::tests::resumed_audio_is_immediate_and_preserves_interleaved_silence ... ok
+1: test transport::bulk::tests::mixed_stream_crosses_receiver_history_wrap_without_pixel_loss ... ok
+1: [libx264 @ 0x7f6b487bbb40] frame I:36    Avg QP:10.62  size:  8104
+1: [libx264 @ 0x7f6b487bbb40] frame P:12    Avg QP: 7.30  size:  5093
+1: [libx264 @ 0x7f6b487bbb40] mb I  I16..4: 48.9% 18.4% 32.7%
+1: [libx264 @ 0x7f6b487bbb40] mb P  I16..4: 39.0%  6.0%  2.6%  P16..4: 45.5%  3.9%  3.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b487bbb40] final ratefactor: 2.33
+1: [libx264 @ 0x7f6b487bbb40] 8x8 transform intra:17.6% inter:22.9%
+1: [libx264 @ 0x7f6b487bbb40] coded y,uvDC,uvAC intra: 33.5% 34.3% 34.2% inter: 20.1% 36.9% 20.6%
+1: [libx264 @ 0x7f6b487bbb40] i16 v,h,dc,p: 35% 59%  0%  6%
+1: [libx264 @ 0x7f6b487bbb40] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 43% 43% 12%  1%  0%  0%  0%  0%  1%
+1: [libx264 @ 0x7f6b487bbb40] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu: 43% 43%  9%  1%  0%  0%  2%  0%  1%
+1: [libx264 @ 0x7f6b487bbb40] i8c dc,h,v,p: 51% 12% 26% 11%
+1: [libx264 @ 0x7f6b487bbb40] Weighted P-Frames: Y:100.0% UV:100.0%
+1: [libx264 @ 0x7f6b487bbb40] ref P L0:  0.1%  0.1% 84.4% 15.5%
+1: [libx264 @ 0x7f6b487bbb40] kb/s:3528.68
+1: [libx264 @ 0x7f6b48001cc0] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b48001cc0] profile High, level 3.0, 4:2:0, 8-bit
+1: test host::files::tests::large_selection_exceeds_former_count_and_descriptor_byte_caps ... ok
+1: test files::tests::large_folder_selection_can_be_validated_staged_and_offered ... ok
+1: [libx264 @ 0x7f6b80000c80] frame I:1     Avg QP:19.00  size:   760
+1: [libx264 @ 0x7f6b80000c80] frame P:299   Avg QP:15.79  size:   103
+1: [libx264 @ 0x7f6b80000c80] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b80000c80] mb P  I16..4:  8.0%  0.0%  0.0%  P16..4:  7.4%  0.0%  0.0%  0.0%  0.0%    skip:84.6%
+1: [libx264 @ 0x7f6b80000c80] coded y,uvDC,uvAC intra: 0.0% 67.7% 65.0% inter: 0.0% 7.9% 7.9%
+1: [libx264 @ 0x7f6b80000c80] i16 v,h,dc,p: 99%  0%  1%  0%
+1: [libx264 @ 0x7f6b80000c80] i8c dc,h,v,p: 13%  0% 87%  0%
+1: [libx264 @ 0x7f6b80000c80] kb/s:101.11
+1: [libx264 @ 0x7f6b68061680] frame I:1     Avg QP:19.00  size:   706
+1: [libx264 @ 0x7f6b68061680] frame P:299   Avg QP:15.00  size:    23
+1: [libx264 @ 0x7f6b68061680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b68061680] mb P  I16..4:  5.0%  0.0%  0.0%  P16..4:  3.6%  0.0%  0.0%  0.0%  0.0%    skip:91.4%
+1: [libx264 @ 0x7f6b68061680] coded y,uvDC,uvAC intra: 0.0% 1.2% 0.0% inter: 0.0% 0.0% 0.0%
+1: [libx264 @ 0x7f6b68061680] i16 v,h,dc,p: 93%  6%  1%  0%
+1: [libx264 @ 0x7f6b68061680] i8c dc,h,v,p: 26%  6% 68%  0%
+1: [libx264 @ 0x7f6b68061680] kb/s:24.29
+1: [libx264 @ 0x7f6b68061680] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b68061680] profile Main, level 1.3, 4:2:0, 8-bit
+1: [libx264 @ 0x7f6b9c000c80] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+1: [libx264 @ 0x7f6b9c000c80] profile Main, level 1.3, 4:2:0, 8-bit
+1: test settings::tests::disconnect_preference_writes_wait_for_other_writers_and_preserve_host_settings ... ok
+1: [libx264 @ 0x7f6b48001cc0] frame I:27    Avg QP: 9.50  size:  8724
+1: [libx264 @ 0x7f6b48001cc0] frame P:21    Avg QP: 8.14  size:  6254
+1: [libx264 @ 0x7f6b48001cc0] mb I  I16..4: 62.5% 16.9% 20.7%
+1: [libx264 @ 0x7f6b48001cc0] mb P  I16..4: 36.2%  4.4%  3.1%  P16..4: 46.5%  5.5%  4.5%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b48001cc0] final ratefactor: 2.04
+1: [libx264 @ 0x7f6b48001cc0] 8x8 transform intra:15.1% inter:28.3%
+1: [libx264 @ 0x7f6b48001cc0] coded y,uvDC,uvAC intra: 26.0% 37.8% 37.8% inter: 23.6% 23.5% 23.2%
+1: [libx264 @ 0x7f6b48001cc0] i16 v,h,dc,p: 78% 11%  1%  9%
+1: [libx264 @ 0x7f6b48001cc0] i8 v,h,dc,ddl,ddr,vr,hd,vl,hu: 49% 36% 12%  0%  0%  2%  0%  0%  0%
+1: [libx264 @ 0x7f6b48001cc0] i4 v,h,dc,ddl,ddr,vr,hd,vl,hu: 54% 15% 18%  1%  1%  9%  1%  1%  0%
+1: [libx264 @ 0x7f6b48001cc0] i8c dc,h,v,p: 36% 11% 43% 10%
+1: [libx264 @ 0x7f6b48001cc0] Weighted P-Frames: Y:100.0% UV:100.0%
+1: [libx264 @ 0x7f6b48001cc0] ref P L0:  0.1%  0.0% 53.5% 46.3%  0.0%
+1: [libx264 @ 0x7f6b48001cc0] kb/s:3668.85
+1: test host::graphics::tests::moving_preview_cannot_overwrite_exact_surrounding_desktop_pixels ... ok
+1: test rdp::tests::explicit_appearance_survives_all_presets_info_regeneration_and_reconnect ... ok
+1: test transport::reliable::tests::backpressure_retains_a_full_queue_until_acknowledged_bytes_drain ... ok
+1: [libx264 @ 0x7f6b9c000c80] frame I:1     Avg QP:19.00  size:   764
+1: [libx264 @ 0x7f6b9c000c80] frame P:299   Avg QP:15.56  size:   104
+1: [libx264 @ 0x7f6b9c000c80] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b9c000c80] mb P  I16..4:  5.5%  0.0%  0.0%  P16..4:  4.9%  0.0%  0.0%  0.0%  0.0%    skip:89.6%
+1: [libx264 @ 0x7f6b9c000c80] coded y,uvDC,uvAC intra: 0.0% 66.7% 64.2% inter: 0.0% 5.2% 5.2%
+1: [libx264 @ 0x7f6b9c000c80] i16 v,h,dc,p: 99%  0%  1%  0%
+1: [libx264 @ 0x7f6b9c000c80] i8c dc,h,v,p: 15%  0% 85%  0%
+1: [libx264 @ 0x7f6b9c000c80] kb/s:101.70
+1: [libx264 @ 0x7f6b68061680] frame I:1     Avg QP:19.00  size:   709
+1: [libx264 @ 0x7f6b68061680] frame P:299   Avg QP:15.00  size:    23
+1: [libx264 @ 0x7f6b68061680] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b68061680] mb P  I16..4:  3.3%  0.0%  0.0%  P16..4:  2.5%  0.0%  0.0%  0.0%  0.0%    skip:94.2%
+1: [libx264 @ 0x7f6b68061680] coded y,uvDC,uvAC intra: 0.0% 1.0% 0.0% inter: 0.0% 0.0% 0.0%
+1: [libx264 @ 0x7f6b68061680] i16 v,h,dc,p: 93%  5%  1%  0%
+1: [libx264 @ 0x7f6b68061680] i8c dc,h,v,p: 27%  5% 67%  0%
+1: [libx264 @ 0x7f6b68061680] kb/s:24.46
+1: test host::graphics::encoder::tests::long_h264_history_preserves_colors_without_recurring_short_keyframe_bursts ... ok
+1: [libx264 @ 0x7f6b9400acc0] frame I:1     Avg QP:19.00  size: 25776
+1: [libx264 @ 0x7f6b9400acc0] frame P:11    Avg QP:20.73  size:  8592
+1: [libx264 @ 0x7f6b9400acc0] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b9400acc0] mb P  I16..4: 12.4%  0.0%  0.0%  P16..4: 12.4%  0.0%  0.0%  0.0%  0.0%    skip:75.2%
+1: [libx264 @ 0x7f6b9400acc0] coded y,uvDC,uvAC intra: 7.7% 29.4% 21.8% inter: 0.4% 10.5% 9.9%
+1: [libx264 @ 0x7f6b9400acc0] i16 v,h,dc,p: 87% 11%  2%  0%
+1: [libx264 @ 0x7f6b9400acc0] i8c dc,h,v,p: 48% 12% 40%  0%
+1: [libx264 @ 0x7f6b9400acc0] ref P L0: 81.7% 18.3%
+1: [libx264 @ 0x7f6b9400acc0] kb/s:9622.80
+1: [libx264 @ 0x7f6b8c001080] frame I:1     Avg QP:19.00  size: 26890
+1: [libx264 @ 0x7f6b8c001080] frame P:11    Avg QP:24.27  size:  3421
+1: [libx264 @ 0x7f6b8c001080] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b8c001080] mb P  I16..4: 10.2%  0.0%  0.0%  P16..4:  7.5%  0.0%  0.0%  0.0%  0.0%    skip:82.3%
+1: [libx264 @ 0x7f6b8c001080] coded y,uvDC,uvAC intra: 5.3% 15.7% 10.1% inter: 0.3% 3.1% 2.5%
+1: [libx264 @ 0x7f6b8c001080] i16 v,h,dc,p: 82% 16%  2%  0%
+1: [libx264 @ 0x7f6b8c001080] i8c dc,h,v,p: 61% 17% 21%  0%
+1: [libx264 @ 0x7f6b8c001080] ref P L0: 94.7%  5.3%
+1: [libx264 @ 0x7f6b8c001080] kb/s:5162.00
+1: test host::graphics::encoder::tests::independent_h264_histories_preserve_moving_desktop_colors_in_cpu_fallback ... ok
+1: test host::graphics::encoder::tests::moving_colors_roundtrip_without_chroma_trails_after_odd_resize ... ok
+1: [libx264 @ 0x7f6b84000d40] frame I:1     Avg QP:19.00  size: 26671
+1: [libx264 @ 0x7f6b84000d40] frame P:39    Avg QP:26.62  size:  6295
+1: [libx264 @ 0x7f6b84000d40] mb I  I16..4: 100.0%  0.0%  0.0%
+1: [libx264 @ 0x7f6b84000d40] mb P  I16..4: 80.2%  0.0%  0.0%  P16..4: 19.8%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+1: [libx264 @ 0x7f6b84000d40] coded y,uvDC,uvAC intra: 1.6% 4.2% 3.1% inter: 1.9% 26.5% 24.0%
+1: [libx264 @ 0x7f6b84000d40] i16 v,h,dc,p: 98%  2%  0%  0%
+1: [libx264 @ 0x7f6b84000d40] i8c dc,h,v,p: 86%  5%  9%  0%
+1: [libx264 @ 0x7f6b84000d40] ref P L0:  0.3% 99.7%
+1: [libx264 @ 0x7f6b84000d40] kb/s:6532.66
+1: test host::graphics::encoder::tests::real_desktop_colors_survive_a_moving_avc444_roundtrip ... ok
+1: test host::graphics::desktop::tests::bounded_cache_rollover_cannot_restore_reassigned_slots_or_cross_connections ... ok
+1: test session::tests::first_image_recovery_reuses_credentials_and_security_and_is_bounded ... ok
+1: test host::ownership::tests::slow_previous_cleanup_can_finish_within_the_fifteen_second_handoff ... ok
+1: 
+1: test result: ok. 363 passed; 0 failed; 34 ignored; 0 measured; 0 filtered out; finished in 9.05s
+1: 
+1:      Running unittests src/bin/fnrdp-host.rs (cargo/debug/deps/fnrdp_host-9af25a1a4dc82f7f)
+1: 
+1: running 0 tests
+1: 
+1: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+1: 
+1:      Running tests/compositor_observer.rs (cargo/debug/deps/compositor_observer-f43c55d31a930d10)
+1: 
+1: running 3 tests
+1: test observer::tests::position_reply_rejects_invalid_values_and_preserves_fixed_precision ... ok
+1: test observer::tests::status_is_small_versioned_and_contains_no_protocol_arguments ... ok
+1: test observer::tests::real_wayland_logger_tracks_lock_destroy_and_display_cleanup ... ok
+1: 
+1: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+1: 
+1:      Running tests/negotiation_probe.rs (cargo/debug/deps/negotiation_probe-76a44437c82a20a5)
+1: 
+1: running 1 test
+1: test tests::parses_selection_rejection_and_old_server_confirmation ... ok
+1: 
+1: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+1: 
+1:      Running tests/packaging.rs (cargo/debug/deps/packaging-ae39d398b62ddaec)
+1: 
+1: running 4 tests
+1: test client_network_service_activates_independently_and_preserves_crash_recovery ... ok
+1: test every_packaged_host_helper_is_pulled_in_when_the_host_starts ... ok
+1: test rdp_defaults_preserve_other_handlers_and_survive_upgrade_and_removal ... ok
+1: test upgrade_drops_all_old_host_owners_and_preserves_inactive_services ... ok
+1: 
+1: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+1: 
+1:      Running tests/systemd.rs (cargo/debug/deps/systemd-c3dfb19f4b821888)
+1: 
+1: running 1 test
+1: test live_upgrade_pulls_new_helpers_and_bounds_an_unresponsive_worker ... ignored, requires root on an authorized systemd test VM; creates only temporary isolated units
+1: 
+1: test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+1: 
+1:    Doc-tests fnrdp_core
+1: 
+1: running 0 tests
+1: 
+1: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+1: 
+1/1 Test #1: rust_core_tests ..................   Passed    9.66 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   9.66 sec

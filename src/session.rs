@@ -834,7 +834,11 @@ impl Session {
                         .into_owned()
                 }
             };
-            failure = format!("{}\n{}", text(error.message), text(error.name));
+            failure = if error.code == 0x10007 {
+                "The remote computer could not start or resume your desktop. It may still be restarting. Try connecting again.".into()
+            } else {
+                format!("{}\n{}", text(error.message), text(error.name))
+            };
         }
         (cb.cleanup)(owner);
         status(
@@ -855,6 +859,47 @@ impl Session {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn refused_desktop_reports_an_error_without_retrying_or_rejecting_credentials() {
+        use super::*;
+        #[derive(Default)]
+        struct Probe { attempts: usize, rejected: bool, cleaned: bool, states: Vec<(String, String)> }
+        unsafe fn probe<'a>(p: *mut c_void) -> &'a mut Probe { unsafe { &mut *p.cast() } }
+        fn connect(p: *mut c_void) -> bool { unsafe { probe(p).attempts += 1; } false }
+        fn error(_: *mut c_void) -> NativeError {
+            NativeError {
+                code: 0x10007, protocol: 1, authentication: false,
+                compatibility_retry: crate::rdp::security::Decisions::default().compatibility_retry(1, 0x10007),
+                message: c"Server denied connection".as_ptr(), name: c"ERRINFO_SERVER_DENIED_CONNECTION".as_ptr(),
+            }
+        }
+        fn status(p: *mut c_void, state: *const c_char, message: *const c_char) {
+            unsafe { probe(p).states.push((
+                std::ffi::CStr::from_ptr(state).to_string_lossy().into_owned(),
+                std::ffi::CStr::from_ptr(message).to_string_lossy().into_owned(),
+            )); }
+        }
+        let callbacks = Callbacks {
+            initialize: |_,_,_,_,_,_| 0, connect,
+            step: |_| panic!("Refused desktop must not enter the connected event loop"),
+            reconnect: |_| panic!("Server refusal must not reconnect"),
+            retry_secret: |_| panic!("Server refusal must not retry credentials"), error,
+            cleanup: |p| unsafe { probe(p).cleaned = true; }, status,
+            rejected: |p| unsafe { probe(p).rejected = true; },
+        };
+        let session = Session::new(J::obj([
+            ("computer", "192.0.2.1".into()), ("username", "qa".into()), ("reconnect", "1".into()),
+        ]), b"test".to_vec());
+        let mut result = Probe::default();
+        session.run((&mut result as *mut Probe).cast(), &callbacks);
+        assert_eq!(result.attempts, 1);
+        assert!(result.cleaned);
+        assert!(!result.rejected);
+        let (state, message) = result.states.last().unwrap();
+        assert_eq!(state, "error");
+        assert!(message.contains("could not start or resume your desktop"));
+        assert!(!message.contains("password"));
+    }
     #[test]
     fn deliberate_server_endings_never_trigger_automatic_reconnect() {
         for (code, authentication, expected) in [

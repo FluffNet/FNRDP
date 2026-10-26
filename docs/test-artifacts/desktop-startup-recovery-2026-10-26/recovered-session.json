@@ -1,0 +1,266 @@
+{
+  "seq": 1,
+  "result": null,
+  "snapshot": {
+    "clipboard": {
+      "files": [],
+      "first": "",
+      "height": 0,
+      "last": "",
+      "remote": false,
+      "text": "",
+      "width": 0
+    },
+    "state": "connected",
+    "vault": {
+      "busy": false,
+      "message": "",
+      "warningVisible": false
+    },
+    "connectionProgressVisible": false,
+    "waitingDialog": {
+      "visible": false,
+      "opened": false,
+      "popupType": 0,
+      "width": 466,
+      "height": 112
+    },
+    "surfaceSize": {
+      "width": 800,
+      "height": 800,
+      "autoResize": false,
+      "managerFullscreen": true
+    },
+    "capabilities": {
+      "clipboard": true,
+      "displayControl": true,
+      "files": true,
+      "maxMonitors": 8,
+      "multiMonitor": false,
+      "securityProtocol": 1
+    },
+    "width": 800,
+    "height": 800,
+    "remoteResolutions": [
+      {
+        "name": "",
+        "width": 800,
+        "height": 800
+      }
+    ],
+    "resolutionLabels": [
+      "Remote desktop: 800 \u00d7 800"
+    ],
+    "authentication": "TLS",
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0
+    },
+    "pixelRatio": 1,
+    "hostScreens": [
+      {
+        "desktopScaleFactor": 100,
+        "height": 800,
+        "name": "",
+        "orientation": 0,
+        "physicalHeight": 203.2,
+        "physicalWidth": 203.2,
+        "primary": true,
+        "refreshRate": 60,
+        "scale": 1,
+        "width": 800,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "projections": [
+      {
+        "screen": "",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "windowScreen": "",
+        "windowWidth": 800,
+        "windowHeight": 800,
+        "windowScale": 1,
+        "visibility": 5,
+        "visible": true,
+        "active": true,
+        "barVisible": true,
+        "barPaintVisible": true,
+        "waitingTintVisible": false
+      }
+    ],
+    "shortcuts": {
+      "active": false,
+      "available": false
+    },
+    "mouseCapture": {
+      "active": false,
+      "automatic": true,
+      "available": false,
+      "requested": false,
+      "supported": true,
+      "x": 0,
+      "y": 0
+    },
+    "graphics": {
+      "captureOutputs": [
+        {
+          "sourceFps": 0,
+          "sourceFrames": 12,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "captureRate": 60,
+      "codec": "H.264 AVC420",
+      "deliveredOutputs": [
+        {
+          "frameIntervals": {
+            "maxMs": 0,
+            "p50Ms": 0,
+            "p95Ms": 0,
+            "samples": 0
+          },
+          "gpuPresentation": false,
+          "height": 800,
+          "presentedFps": 0,
+          "presentedUpdates": 14,
+          "width": 800,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "encodeMs": 5.204847319071557,
+      "encoder": "libx264",
+      "fallbackReason": "No fully accelerated native encoder; using AVC420",
+      "frameFlow": {
+        "ackMs": 0,
+        "adaptive": true,
+        "baseAckMs": 0,
+        "clientQueueMs": 0,
+        "inFlight": 0,
+        "inFlightBytes": 0,
+        "maxWindow": 32,
+        "transitJitterMs": 0,
+        "window": 2
+      },
+      "gpuConversion": false,
+      "graphicsLimited": false,
+      "hardwareEncoding": false,
+      "monitors": [
+        {
+          "maxRefreshRate": 60,
+          "name": "Virtual-FNRDP-1792992204460-1",
+          "refreshRate": 60
+        }
+      ],
+      "refreshRate": 60,
+      "reported": true,
+      "surfaces": [
+        {
+          "encoder": "libx264",
+          "gpuCapture": false,
+          "gpuConversion": false,
+          "height": 800,
+          "id": 1,
+          "width": 800,
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    "graphicsDetailsVisible": false,
+    "windowActive": true,
+    "remoteFocused": true,
+    "networkSessionFocused": true,
+    "remoteWidth": 800,
+    "remoteHeight": 800,
+    "fullscreen": true,
+    "monitorCount": 1,
+    "hostMonitorCount": 1,
+    "config": {
+      "admin": "0",
+      "audio": "0",
+      "authentication": "2",
+      "bitmapCache": "1",
+      "camera": "0",
+      "clipboard": "1",
+      "colorDepth": "32",
+      "computer": "192.168.0.93",
+      "connectionBar": "1",
+      "disableAnimations": "0",
+      "disableDrag": "0",
+      "disableThemes": "0",
+      "disableWallpaper": "0",
+      "domain": "",
+      "dynamicResolution": "1",
+      "fontSmoothing": "1",
+      "gateway": "",
+      "height": "720",
+      "hideConnectionBarHandle": "0",
+      "keyboardMode": "1",
+      "microphone": "0",
+      "printers": "0",
+      "reconnect": "1",
+      "screenMode": "2",
+      "shareFolder": "",
+      "smartcards": "0",
+      "useMultimon": "1",
+      "username": "mai",
+      "width": "1280"
+    },
+    "ping": 1,
+    "traffic": {
+      "downloadKBps": 0.3696997875514946,
+      "uploadKBps": 0
+    },
+    "trafficLabels": [
+      "Download: Measuring\u2026",
+      "Upload: Measuring\u2026"
+    ],
+    "launcher": {
+      "expanded": false,
+      "tab": 0,
+      "computerFocused": false,
+      "connectedView": true,
+      "saved": {
+        "width": 578,
+        "height": 262,
+        "x": 2,
+        "y": 2,
+        "screenName": "",
+        "expanded": false,
+        "tab": 0
+      },
+      "visibility": 5,
+      "persisted": {
+        "compactHeight": 400,
+        "compactWidth": 720,
+        "expanded": false,
+        "expandedHeight": 740,
+        "expandedWidth": 800,
+        "tab": 0
+      },
+      "minimumWidth": 400,
+      "maximumWidth": 16777215,
+      "minimumHeight": 300,
+      "maximumHeight": 16777215
+    },
+    "position": {
+      "x": 0,
+      "y": 0,
+      "screen": ""
+    },
+    "reconnectRequired": false,
+    "aboutOpen": false,
+    "aboutPosition": {
+      "x": 756,
+      "y": 107
+    }
+  }
+}
