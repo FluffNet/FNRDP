@@ -1,0 +1,22 @@
+cmake -S . -B "build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="/usr"
+-- Configuring done (0.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build
+cmake --build "build" --parallel "4"
+make[1]: Entering directory '/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build'
+[  3%] Built target rust_core
+[  7%] Built target fnrdp_wallet_pam
+[ 10%] Built target pointer_core
+[ 10%] Built target kcm_fnrdphost-kcm-desktop-gen
+[ 10%] Built target fnrdp_autogen_timestamp_deps
+[ 10%] Built target fnrdp_pointer_qml_autogen_timestamp_deps
+[ 10%] Built target kcm_fnrdphost_autogen_timestamp_deps
+[ 14%] Built target fnrdp_pointer_qml_autogen
+[ 17%] Built target kcm_fnrdphost_autogen
+[ 21%] Built target fnrdp_autogen
+[ 25%] Generating qt_entry.o
+[ 35%] Built target fnrdp_pointer_qml
+[ 57%] Built target kcm_fnrdphost
+[ 60%] Linking CXX executable fnrdp
+[100%] Built target fnrdp
+make[1]: Leaving directory '/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build'

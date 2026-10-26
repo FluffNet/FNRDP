@@ -48,6 +48,7 @@ const DEFAULTS: &[(&str, &str)] = &[
     ("connectionBar", "1"),
     ("hideConnectionBarHandle", "0"),
     ("dynamicResolution", "1"),
+    ("maximizeToFullscreen", "1"),
     ("clipboard", "1"),
     ("audio", "0"),
     ("microphone", "0"),
@@ -833,7 +834,7 @@ mod tests {
             ("op", "status".into()),
             ("state", "connected".into()),
         ]));
-        for key in ["clipboard", "useMultimon", "dynamicResolution", "reconnect"] {
+        for key in ["clipboard", "useMultimon", "dynamicResolution", "reconnect", "maximizeToFullscreen"] {
             option(&mut state, key, "0");
             assert!(!state.view()["reconnectRequired"].bool(), "{key}");
         }

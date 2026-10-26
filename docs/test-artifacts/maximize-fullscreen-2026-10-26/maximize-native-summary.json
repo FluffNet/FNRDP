@@ -1,0 +1,1026 @@
+{
+  "checks": "passed",
+  "commands": 40,
+  "steps": [
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "restore",
+      "arguments": {
+        "width": 1080,
+        "height": 700
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "capture",
+      "arguments": {
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/windowed-default.png"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "quick",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "capture",
+      "arguments": {
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/quick-general.png",
+        "name": "quickSettingsWindow"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "close",
+      "arguments": {
+        "name": "quickSettingsDialog"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "maximize",
+      "arguments": {},
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "capture",
+      "arguments": {
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/fullscreen-default.png"
+      },
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "connectionBarFullscreenButton"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "quick",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "quickMaximizeToFullscreen"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "capture",
+      "arguments": {
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/quick-general-unchecked.png",
+        "name": "quickSettingsWindow"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "close",
+      "arguments": {
+        "name": "quickSettingsDialog"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "maximize",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "capture",
+      "arguments": {
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/maximized-legacy.png"
+      },
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "connectionBarFullscreenButton"
+      },
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "connectionBarFullscreenButton"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "quick",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "quickMaximizeToFullscreen"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "close",
+      "arguments": {
+        "name": "quickSettingsDialog"
+      },
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 2,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "maximize",
+      "arguments": {},
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "confirmation",
+      "arguments": {
+        "enabled": false
+      },
+      "visibility": 5,
+      "fullscreen": true,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": true
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": true
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "disconnect",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "optionsButton",
+        "animate": true
+      },
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "capture",
+      "arguments": {
+        "path": "/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/maximize-native-6/client/expanded-general.png"
+      },
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "maximizeToFullscreen"
+      },
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "0",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "click",
+      "arguments": {
+        "name": "maximizeToFullscreen"
+      },
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    },
+    {
+      "action": "snapshot",
+      "arguments": {},
+      "visibility": 4,
+      "fullscreen": false,
+      "option": "1",
+      "controls": [
+        {
+          "name": "connectionBarMinimizeButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarFullscreenButton",
+          "visible": false
+        },
+        {
+          "name": "connectionBarDisconnectButton",
+          "visible": false
+        }
+      ],
+      "reconnectRequired": false
+    }
+  ],
+  "visibilityHistory": [
+    {
+      "visibility": 5,
+      "time": 1793017022654,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017027971,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 4,
+      "time": 1793017031127,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 5,
+      "time": 1793017031131,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 4,
+      "time": 1793017031136,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 5,
+      "time": 1793017031136,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017032892,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017032895,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017032895,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 4,
+      "time": 1793017036552,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 5,
+      "time": 1793017038447,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017039652,
+      "managerFullscreen": true,
+      "updating": false
+    },
+    {
+      "visibility": 4,
+      "time": 1793017042320,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 5,
+      "time": 1793017042321,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 2,
+      "time": 1793017043788,
+      "managerFullscreen": false,
+      "updating": false
+    },
+    {
+      "visibility": 4,
+      "time": 1793017043794,
+      "managerFullscreen": false,
+      "updating": false
+    }
+  ]
+}

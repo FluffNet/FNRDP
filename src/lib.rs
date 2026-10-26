@@ -254,6 +254,7 @@ const PROFILE: &[(&str, &str, &str, &str)] = &[
     ("bitmapcachepersistenable", "bitmapCache", "i", "1"),
     ("keyboardhook", "keyboardMode", "i", "1"),
     ("fnrdp shared folder", "shareFolder", "s", ""),
+    ("fnrdp maximize to fullscreen", "maximizeToFullscreen", "i", "1"),
 ];
 
 pub fn credential_identity(input: &str) -> Result<String, String> {
@@ -487,6 +488,11 @@ mod tests {
         assert_eq!(c["computer"], "DESKTOP-D61H0EF");
         assert_eq!(c["username"], "DOMAIN\\mai");
         assert_eq!(c["screenMode"], "2");
+        assert_eq!(c["maximizeToFullscreen"], "1");
+        let legacy = export_profile("computer\thost\nmaximizeToFullscreen\t0\n").unwrap();
+        assert!(legacy.contains("fnrdp maximize to fullscreen:i:0\r\n"));
+        let loaded = config(&import_profile(&legacy).unwrap()).unwrap();
+        assert_eq!(loaded["maximizeToFullscreen"], "0");
     }
     #[test]
     fn profile_preserves_certificate_policy_and_administrative_session_request() {

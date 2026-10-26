@@ -15,6 +15,15 @@ Item {
     property bool forgettingPassword: false
     property var fileFixture
     property bool copiedIncoming: false
+    property var visibilityHistory: []
+    Connections {
+        target: check.window
+        function onVisibilityChanged() {
+            if (check.launch && check.has("--ui-agent"))
+                check.visibilityHistory.push({visibility: check.window.visibility, time: Date.now(),
+                    managerFullscreen: check.displays.fullscreen, updating: check.displays.updating})
+        }
+    }
     function has(flag) {
         return launch.args.indexOf(flag) >= 0;
     }
@@ -633,7 +642,7 @@ Item {
         window.connectedView = true;
         // Exercise the real dialog and its input while remaining offline.
         find("quickSettingsTabs").enabled = true;
-        find("quickSettingsTabs").currentIndex = 1;
+        find("quickSettingsTabs").currentIndex = 2;
         find("quickSettingsPages").enabled = true;
         const previous = rdp.config.audio;
         let checks = 0;
@@ -963,6 +972,9 @@ Item {
                 networkSessionFocused: displays.networkSessionFocused,
                 remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
                 fullscreen: window.visibility === Window.FullScreen,
+                windowVisibility: window.visibility,
+                visibilityHistory: check.visibilityHistory,
+                barWindowControls: ["connectionBarMinimizeButton", "connectionBarFullscreenButton", "connectionBarDisconnectButton"].map(function(name) { return {name:name, visible:find(name).visible}; }),
                 monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
                 config: rdp.config, ping: rdp.networkQuality.latencyMs,
                 traffic: qtBridge.io({ op: "traffic-info" }).value,
@@ -994,6 +1006,7 @@ Item {
                     case "resize-current": rdp.resizeDesktop(window.width, window.height, displayPlatform.pixelRatio(window)); break;
                     case "monitor-layout": rdp.setMonitorScreens(command.monitors); break;
                     case "fullscreen": displays.startFullscreen(); break;
+                    case "toggle-fullscreen": window.toggleFullscreen(); break;
                     case "native-window-state": {
                         const view = displays.views.find(v => v.name === command.screen);
                         require(view !== undefined, "Requested client monitor is missing");
@@ -1508,6 +1521,7 @@ Item {
             return !displays.fullscreen && rdp.remoteWidth === Math.round(window.width * displayPlatform.pixelRatio(window));
         }, function () {
             dialog.open();
+            tabs.currentIndex = 1;
             after(400, function () {
                 click("quickAutoResize");
                 find("quickResolutionWidth").text = "1024";
@@ -1522,7 +1536,7 @@ Item {
                     after(1100, function () {
                         require(rdp.remoteWidth === 1024 && rdp.remoteHeight === 768, "Fixed resolution changed on resize");
                         click("quickAutoResize");
-                        tabs.currentIndex = 1;
+                        tabs.currentIndex = 2;
                         after(300, function () {
                             if (rdp.config.clipboard === "0")
                                 click("quickClipboard");
@@ -1544,7 +1558,7 @@ Item {
                             click("quickCameraSharing");
                             require(!rdp.reconnectRequired, "Reverted camera remained pending");
                             resources.contentY = 0;
-                            tabs.currentIndex = 2;
+                            tabs.currentIndex = 3;
                             after(300, function () {
                                 capture(dialog, out + "/experience.png");
                                 click("quickWallpaper");
@@ -1559,7 +1573,7 @@ Item {
                                 }, function () {
                                     rdp.setOption("disableWallpaper", "0");
                                     dialog.open();
-                                    tabs.currentIndex = 2;
+                                    tabs.currentIndex = 3;
                                     after(400, function () {
                                         capture(dialog, out + "/reconnected.png");
                                         done(0);
