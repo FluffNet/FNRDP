@@ -362,7 +362,7 @@ pub(crate) fn remember_remote_streams(names: &[String]) {
     set(&mut saved, "streams", J::Array(entries));
     let _ = save(&saved);
 }
-pub(crate) fn restore(mut local: impl FnMut() -> bool) -> Result<(), String> {
+pub(crate) fn restore(mut local: impl FnMut() -> bool, complete: bool) -> Result<(), String> {
     let Some(mut saved) = path()
         .ok()
         .and_then(|p| load(&p))
@@ -392,7 +392,9 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool) -> Result<(), String> {
         if resolve(&saved["default"], &sinks).is_some() {
             break sinks;
         }
-        if started.elapsed() >= Duration::from_secs(3) {
+        // The preparatory pass must not wait on missing hardware before the
+        // recovery helper gets a chance to refresh its enumeration.
+        if !complete || started.elapsed() >= Duration::from_secs(3) {
             return Err("The saved native playback device is not available yet".into());
         }
         thread::sleep(Duration::from_millis(100));
@@ -442,11 +444,15 @@ pub(crate) fn restore(mut local: impl FnMut() -> bool) -> Result<(), String> {
     }
     // Save the recreated name for the next cold boot; retain stable identity.
     set(&mut saved, "default", route(target));
+    if complete || saved["boot"].str() != boot() {
+        set(&mut saved, "streams", J::Array(Vec::new()));
+    }
     set(&mut saved, "boot", boot().into());
-    set(&mut saved, "pending", false.into());
-    set(&mut saved, "streams", J::Array(Vec::new()));
+    set(&mut saved, "pending", (!complete).into());
     save(&saved)?;
-    eprintln!("Native playback selection and affected application routes restored");
+    if complete {
+        eprintln!("Native playback selection and affected application routes restored");
+    }
     Ok(())
 }
 
@@ -571,7 +577,16 @@ mod tests {
             pulse(&["set-default-sink", b]).unwrap();
             pulse(&["move-sink-input", &stream_index.to_string(), b]).unwrap();
             thread::sleep(Duration::from_millis(150));
-            restore(|| true).unwrap();
+            restore(|| true, false).unwrap();
+            let prepared = load(&state).unwrap();
+            assert!(prepared["pending"].bool());
+            assert_eq!(prepared["streams"].arr().len(), 1);
+            // Recovery can change the output again after that first pass.
+            // Retain enough state to restore this same application afterwards.
+            pulse(&["set-default-sink", b]).unwrap();
+            pulse(&["move-sink-input", &stream_index.to_string(), b]).unwrap();
+            restore(|| true, true).unwrap();
+            assert!(!load(&state).unwrap()["pending"].bool());
             thread::sleep(Duration::from_millis(150));
             assert_eq!(
                 follows_default(&policy().unwrap(), &original),

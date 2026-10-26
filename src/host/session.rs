@@ -587,7 +587,7 @@ pub fn recover_local_audio(user: &str) -> Result<(), String> {
     output("/usr/bin/timeout", &[
         "3", "/usr/bin/systemd-run", "--user", &format!("--machine={user}@.host"),
         "--quiet", "--collect", "--unit=fnrdp-local-audio-recovery",
-        "--property=RuntimeMaxSec=30s", "--property=TimeoutStopSec=2s",
+        "--property=RuntimeMaxSec=40s", "--property=TimeoutStopSec=2s",
         &format!("--setenv=FNRDP_HOST_RUNTIME=/run/fnrdp-host-{user}"),
         &format!("--setenv=FNRDP_HOST_STATE=/var/lib/fnrdp-host-{user}"),
         "/usr/bin/fnrdp-host", "--recover-local-audio",

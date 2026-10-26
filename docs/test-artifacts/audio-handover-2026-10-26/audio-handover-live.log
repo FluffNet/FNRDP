@@ -1,0 +1,45 @@
+dbus-daemon[382041]: [session uid=1000 pid=382041 pidfd=5] Activating service name='org.gtk.vfs.Daemon' requested by ':1.3' (uid=1000 pid=382046 comm="wireplumber")
+dbus-daemon[382041]: [session uid=1000 pid=382041 pidfd=5] Successfully activated service 'org.gtk.vfs.Daemon'
+
+running 1 test
+test host::audio::routes::tests::live_restore_retains_default_following_and_explicit_routes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 396 filtered out; finished in 1.15s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (build/cargo/debug/deps/fnrdp_core-056c1e8332e442ff)
+Native playback selection and affected application routes restored
+Native playback selection and affected application routes restored
+     Running unittests src/bin/fnrdp-host.rs (build/cargo/debug/deps/fnrdp_host-9af25a1a4dc82f7f)
+     Running tests/compositor_observer.rs (build/cargo/debug/deps/compositor_observer-f43c55d31a930d10)
+     Running tests/negotiation_probe.rs (build/cargo/debug/deps/negotiation_probe-76a44437c82a20a5)
+     Running tests/packaging.rs (build/cargo/debug/deps/packaging-ae39d398b62ddaec)
+     Running tests/systemd.rs (build/cargo/debug/deps/systemd-c3dfb19f4b821888)
+
+{"result": "passed", "policyRefreshSeconds": 0.137, "streamIndexRetained": 65, "playerAlive": true, "pulseServerPidRetained": 382045, "pipewirePidRetained": 382044, "activeLinks": 2, "physicalHardwareTouched": false}
+A connection to the bus can't be made
