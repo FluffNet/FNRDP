@@ -243,6 +243,20 @@ fn desktop_exists(uid: u32) -> bool {
 pub fn resumable(uid: u32) -> bool {
     desktop_exists(uid) && !guard::sessions(uid).is_empty()
 }
+fn graphical_desktop(properties: &str) -> bool {
+    let value = |key| properties.lines().find_map(|line| {
+        let (name, value) = line.split_once('=')?;
+        (name == key).then_some(value)
+    });
+    value("Type") == Some("wayland") && value("Class") == Some("user")
+        && value("Seat") == Some("seat0") && value("Remote") == Some("no")
+        && matches!(value("State"), Some("active" | "online"))
+}
+pub(super) fn is_graphical_desktop(id: &str) -> bool {
+    output("/usr/bin/loginctl", &[
+        "show-session", id, "-p", "Type", "-p", "Class", "-p", "Seat", "-p", "Remote", "-p", "State",
+    ]).is_ok_and(|properties| graphical_desktop(&properties))
+}
 pub(super) fn user_bus(uid: u32, args: &[&str]) -> Result<String, String> {
     let user = output("/usr/bin/id", &["-nu", &uid.to_string()])?;
     let machine = format!("--machine={user}@.host");
@@ -686,6 +700,17 @@ pub fn run_desktop() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn retained_desktops_include_native_autologin_but_exclude_other_seats_and_ttys() {
+        let native = "Type=wayland\nClass=user\nSeat=seat0\nRemote=no\nState=online\nService=plasmalogin-autologin\n";
+        assert!(graphical_desktop(native));
+        assert!(graphical_desktop(&native.replace("plasmalogin-autologin", "fnrdp-host-session")));
+        for (from, to) in [("wayland", "tty"), ("Class=user", "Class=greeter"),
+            ("seat0", "seat1"), ("Remote=no", "Remote=yes"), ("online", "closing")] {
+            assert!(!graphical_desktop(&native.replace(from, to)));
+        }
+        assert!(!graphical_desktop(""));
+    }
     #[test]
     fn ended_desktop_recovery_never_retires_a_live_or_unconfirmed_startup() {
         let old = Some(DESKTOP_STARTUP_TIMEOUT);

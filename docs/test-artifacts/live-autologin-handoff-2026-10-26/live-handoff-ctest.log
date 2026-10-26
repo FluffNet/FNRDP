@@ -1,0 +1,7 @@
+Test project /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build
+    Start 1: rust_core_tests
+1/1 Test #1: rust_core_tests ..................   Passed   11.64 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  11.64 sec

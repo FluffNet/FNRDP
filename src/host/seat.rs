@@ -329,20 +329,39 @@ struct Handoff {
     replacement_at: Option<Instant>,
     started: Instant,
 }
+fn retained_desktop(sessions: Vec<String>, display: &str) -> Vec<String> {
+    if sessions.iter().any(|id| id == display) {
+        vec![display.to_owned()]
+    } else if sessions.len() == 1 {
+        sessions
+    } else {
+        // Multiple launchers can share one per-user compositor. Never choose
+        // an arbitrary VT when logind cannot identify its retained display.
+        Vec::new()
+    }
+}
 impl Handoff {
     fn new(user: &str) -> Self {
+        let sessions = user_uid(user).ok().filter(|uid| session::resumable(*uid))
+            .map(guard::sessions).unwrap_or_default().into_iter()
+            .filter(|id| session::is_graphical_desktop(id)).collect();
+        let display = output("/usr/bin/loginctl", &["show-user", user, "--value", "-p", "Display"])
+            .unwrap_or_default();
         Self {
             user: user.into(),
-            sessions: user_uid(user)
-                .map(guard::sessions)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|id| session::is_remote_created(id))
-                .collect(),
+            sessions: retained_desktop(sessions, &display),
             greeter: active(),
             replacement_at: None,
             started: Instant::now(),
         }
+    }
+    fn duplicate_desktop(&self, id: &str, class: &str, user: &str) -> bool {
+        // PAM authenticated this account before this handoff was created. PLM
+        // can start another launcher instead of reusing its original compositor,
+        // particularly for a live ISO's existing autologin desktop.
+        !self.sessions.is_empty() && !self.greeter.is_empty() && !id.is_empty()
+            && !self.sessions.iter().any(|session| session == id)
+            && class == "user" && user == self.user
     }
     fn observe(&mut self, id: &str, class: &str) -> bool {
         // PAM account processing follows authentication. A replacement greeter
@@ -788,23 +807,40 @@ pub fn run() -> Result<(), String> {
             } else {
                 String::new()
             };
-            if class == "user" && handoff.as_ref().is_some_and(|h| !h.sessions.contains(&now)) {
+            let name = if class == "user" {
+                output("/usr/bin/loginctl", &["show-session", &now, "--value", "-p", "Name"])
+                    .unwrap_or_default()
+            } else { String::new() };
+            let same_account = handoff.as_ref().is_some_and(|h| h.duplicate_desktop(&now, &class, &name));
+            let duplicate = same_account && session::is_graphical_desktop(&now);
+            if class == "user" && !same_account && handoff.as_ref().is_some_and(|h| !h.sessions.contains(&now)) {
                 handoff = None;
             }
-            if handoff.as_mut().is_some_and(|h| h.observe(&now, &class)) {
+            let recover = handoff.as_mut().is_some_and(|h| {
+                if duplicate {
+                    // logind registers the new session before the display
+                    // manager's helper finishes its explicit VT switch.
+                    h.replacement_at.get_or_insert_with(Instant::now).elapsed() >= Duration::from_secs(1)
+                } else {
+                    h.observe(&now, &class)
+                }
+            });
+            if recover {
                 if let Some(h) = handoff.take() {
                     if let Some(id) = h.sessions.first() {
                         // Revalidate after authentication; the desktop may
                         // have logged out during greeter startup. Recovery
                         // failure must never terminate the shared seat broker.
-                        if user_uid(&h.user).map(guard::sessions).is_ok_and(|ids| ids.contains(id))
-                            && session::is_remote_created(id)
+                        if user_uid(&h.user).is_ok_and(|uid| session::resumable(uid) && guard::sessions(uid).contains(id))
+                            && session::is_graphical_desktop(id)
+                            && !std::path::Path::new(&format!("/run/fnrdp-host-{}/active", h.user)).exists()
                         {
                             match output("/usr/bin/loginctl", &["activate", id])
                                 .and_then(|_| session::restore_local_layout(&h.user))
+                                .and_then(|_| output("/usr/bin/loginctl", &["unlock-session", id]).map(|_| ()))
                             {
                                 Ok(()) => eprintln!(
-                                    "Restored the authenticated physical desktop after greeter replacement for {}",
+                                    "Restored the authenticated retained desktop after login handoff for {}",
                                     h.user
                                 ),
                                 Err(error) => {
@@ -825,9 +861,10 @@ pub fn run() -> Result<(), String> {
                     "/usr/bin/loginctl",
                     &["show-session", &now, "--value", "-p", "Name"],
                 ) {
-                    if user_uid(&user).is_ok() {
+                    if user_uid(&user).is_ok() && !same_account {
                         // A successful PAM sign-in already ended this account's
-                        // RDP session. Other users' channels remain untouched.
+                        // RDP session. A duplicate launcher must wait until its
+                        // retained desktop owns the VT before restoring outputs.
                         let _ = session::restore_local_layout(&user);
                     }
                 }
@@ -948,6 +985,31 @@ mod tests {
             "0::/system.slice/\n",
             "/system.slice/"
         ));
+    }
+    #[test]
+    fn retained_display_excludes_extra_launchers_and_ambiguous_sessions() {
+        assert_eq!(retained_desktop(vec!["1".into(), "17".into()], "1"), ["1"]);
+        assert_eq!(retained_desktop(vec!["8".into()], ""), ["8"]);
+        assert!(retained_desktop(vec!["1".into(), "17".into()], "").is_empty());
+        assert!(retained_desktop(vec!["1".into(), "17".into()], "another").is_empty());
+        assert!(retained_desktop(vec![], "1").is_empty());
+    }
+    #[test]
+    fn authenticated_duplicate_login_returns_only_to_that_users_retained_desktop() {
+        let mut handoff = Handoff {
+            user: "fluff".into(), sessions: vec!["1".into()], greeter: "c1".into(),
+            replacement_at: None, started: Instant::now(),
+        };
+        assert!(handoff.duplicate_desktop("17", "user", "fluff"));
+        for (id, class, user) in [("1", "user", "fluff"), ("", "user", "fluff"),
+            ("17", "greeter", "fluff"), ("17", "user", "another"), ("17", "user", "")] {
+            assert!(!handoff.duplicate_desktop(id, class, user));
+        }
+        handoff.sessions.clear();
+        assert!(!handoff.duplicate_desktop("17", "user", "fluff"));
+        handoff.sessions.push("1".into());
+        handoff.greeter.clear();
+        assert!(!handoff.duplicate_desktop("17", "user", "fluff"));
     }
     #[test]
     fn authenticated_greeter_replacement_recovers_even_when_activation_was_missed() {
