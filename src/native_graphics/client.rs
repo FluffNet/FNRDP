@@ -39,28 +39,6 @@ pub use crate::event::Ready;
 pub fn ready(context: *mut Context) -> Option<Arc<Ready>> {
     Some(route(context as usize)?.lock().ok()?.ready.clone())
 }
-#[derive(Default)]
-struct Recovery {
-    blocked_generation: Option<u64>,
-    retried_cpu: bool,
-}
-impl Recovery {
-    fn accepts(&mut self, generation: Option<u64>) -> bool {
-        if self.blocked_generation.is_some() && self.blocked_generation == generation {
-            return false;
-        }
-        self.blocked_generation = None;
-        true
-    }
-    fn request_cpu(&mut self, hardware: bool, generation: Option<u64>) -> bool {
-        if !hardware || self.retried_cpu || generation.is_none() {
-            return false;
-        }
-        self.retried_cpu = true;
-        self.blocked_generation = generation;
-        true
-    }
-}
 impl State {
     fn clear_pending(&mut self) {
         self.frame = None;
@@ -310,9 +288,11 @@ unsafe extern "C" fn connected(
             return 13;
         }
         let p = &*(*listener).pInterface.cast::<Plugin>();
-        let codec = decoder::preferred_codec();
-        let h264_fallback = codec == Codec::Av1
-            && decoder::Decoder::with_codec(64, 64, decoder::Preference::Gpu, Codec::H264Split).is_some();
+        let Some((codec, h264_fallback)) = decoder::preferred_hardware_codec() else {
+            *accept = 0;
+            *output = ptr::null_mut();
+            return 0;
+        };
         let Some(ready) = Ready::new() else {
             *accept = 0;
             return 0;
@@ -344,8 +324,7 @@ unsafe extern "C" fn connected(
         let worker = std::thread::Builder::new()
             .name("fnrdp-av1-decode".into())
             .spawn(move || {
-                let mut desktop = Desktop::new();
-                let mut recovery = Recovery::default();
+                let mut desktop = Desktop::with_preference(decoder::Preference::Gpu);
                 let mut current_codec = codec;
                 while let Ok(queued) = rx.recv() {
                     let queue_ms = queued.received.elapsed().as_secs_f64() * 1000.0;
@@ -363,15 +342,10 @@ unsafe extern "C" fn connected(
                                 return None;
                             }
                             current_codec = next;
-                            recovery = Recovery::default();
-                            desktop = Desktop::new();
+                            desktop = Desktop::with_preference(decoder::Preference::Gpu);
                         }
                         Update::decode(body).map(|u| (id, u))
                     });
-                    let generation = update.as_ref().map(|(_, u)| u.generation);
-                    if !recovery.accepts(generation) {
-                        continue;
-                    }
                     let decoded = update.and_then(|(id, u)| desktop.decode_codec(id, u, current_codec));
                     let mut s = worker_state.lock().unwrap();
                     if s.channel == 0 {
@@ -381,10 +355,12 @@ unsafe extern "C" fn connected(
                         continue;
                     }
                     if let Some(frame) = decoded {
-                        let mut frame = frame;
-                        if recovery.retried_cpu {
-                            frame.fallback =
-                                format!("GPU {} decoder failed; recovered using CPU", current_codec.name());
+                        if !frame.hardware || frame.images.iter().any(|image| image.gpu.is_none()) {
+                            s.enabled = false;
+                            s.active = false;
+                            s.clear_pending();
+                            send(&s, &packet(REJECT, 0, b"Native graphics lost full GPU acceleration; use AVC420"));
+                            continue;
                         }
                         let ms = started.elapsed().as_secs_f64() * 1000.0;
                         s.complete(frame, ms, queue_ms);
@@ -400,11 +376,6 @@ unsafe extern "C" fn connected(
                             send(&s, &packet(REJECT, 0, b"Injected native handover test"));
                             eprintln!("NATIVE_TEST_REJECTED=true");
                         }
-                    } else if recovery.request_cpu(desktop.uses_hardware(), generation) {
-                        desktop = Desktop::with_preference(decoder::Preference::Cpu);
-                        s.active = false;
-                        s.clear_pending();
-                        send(&s, &packet(RETRY_CPU, 0, &[]));
                     } else {
                         s.enabled = false;
                         s.active = false;
@@ -445,6 +416,7 @@ unsafe extern "C" fn opened(api: *mut HostDvcCallback) -> u32 {
         let c = &*api.cast::<Callback>();
         let s = c.state.lock().unwrap();
         let mut hello = if c.h264_fallback { AV1_H264_OFFER } else { c.codec.hello() }.to_vec();
+        hello.extend_from_slice(HARDWARE_OFFER);
         hello.extend_from_slice(flow::WINDOW_OFFER);
         if send(&s, &packet(HELLO, 0, &hello)) {
             0
@@ -622,18 +594,6 @@ mod tests {
         }
         assert_eq!(state.lock().unwrap().presented, 1);
         routes().lock().unwrap().remove(&(context as usize));
-    }
-    #[test]
-    fn cpu_recovery_discards_old_reference_frames_and_is_bounded() {
-        let mut recovery = Recovery::default();
-        assert!(!recovery.request_cpu(false, Some(10)));
-        assert!(!recovery.request_cpu(true, None));
-        assert!(recovery.request_cpu(true, Some(10)));
-        assert!(!recovery.accepts(Some(10)));
-        assert!(!recovery.accepts(Some(10)));
-        assert!(recovery.accepts(Some(11)));
-        assert!(!recovery.request_cpu(true, Some(11)));
-        assert!(recovery.accepts(Some(11)));
     }
     #[test]
     fn fallback_or_close_cannot_be_undone_by_an_inflight_decode() {

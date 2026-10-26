@@ -1,0 +1,78 @@
+{
+  "sourceRevision": "95c4962f4033d1880b4fc7b8c42b9804e7178c73",
+  "machine": "shy-pc",
+  "gpu": "AMD Radeon RX 7800 XT",
+  "version": "fnrdp 2026.11-1",
+  "clientSha256": "e5c25297becf57375904e7eb1d7693726204aa9b9afdb619a4328e3c47fe5080",
+  "hostSha256": "a36129b18112819236085c9bb7dca794cce511a3e7c7280c0e672fa25486876b",
+  "tests": {
+    "build.log": {
+      "compilerWarningsOrErrors": [],
+      "results": [],
+      "gpuRenderers": []
+    },
+    "tests.log": {
+      "compilerWarningsOrErrors": [],
+      "results": [
+        "1: test result: ok. 361 passed; 0 failed; 34 ignored; 0 measured; 0 filtered out; finished in 9.05s",
+        "1: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "1: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "1: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "1: test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "1: test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "1: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "100% tests passed out of 1"
+      ],
+      "gpuRenderers": []
+    },
+    "gpu-planes.log": {
+      "compilerWarningsOrErrors": [],
+      "results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 394 filtered out; finished in 0.60s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s"
+      ],
+      "gpuRenderers": [
+        "Headless conversion renderer: AMD Radeon RX 7800 XT (radeonsi, navi32, ACO, DRM 3.64, 7.2.11-arch1-1)"
+      ]
+    },
+    "gpu-h264.log": {
+      "compilerWarningsOrErrors": [],
+      "results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 394 filtered out; finished in 4.47s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s"
+      ],
+      "gpuRenderers": [
+        "Headless conversion renderer: AMD Radeon RX 7800 XT (radeonsi, navi32, ACO, DRM 3.64, 7.2.11-arch1-1)"
+      ]
+    },
+    "gpu-av1.log": {
+      "compilerWarningsOrErrors": [],
+      "results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 394 filtered out; finished in 4.58s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s"
+      ],
+      "gpuRenderers": [
+        "Headless conversion renderer: AMD Radeon RX 7800 XT (radeonsi, navi32, ACO, DRM 3.64, 7.2.11-arch1-1)"
+      ]
+    }
+  },
+  "clientStartup": {
+    "clientStartup": "passed",
+    "state": "idle",
+    "launcherImageBytes": 22691,
+    "testRenderer": "offscreen/software only in this test process",
+    "installedVersion": "fnrdp 2026.11-1"
+  }
+}

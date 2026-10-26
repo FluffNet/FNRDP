@@ -11,11 +11,15 @@ use std::{
 };
 static STOP_DESKTOP: AtomicBool = AtomicBool::new(false);
 static START_DESKTOP: AtomicBool = AtomicBool::new(false);
+const DESKTOP_STARTUP_TIMEOUT: Duration = Duration::from_secs(40);
+#[repr(C)]
+struct MonotonicTime { seconds: std::ffi::c_long, nanoseconds: std::ffi::c_long }
 extern "C" fn stop_desktop(_: i32) {
     STOP_DESKTOP.store(true, Ordering::Relaxed);
 }
 unsafe extern "C" {
     fn kill(pid: i32, signal: i32) -> i32;
+    fn clock_gettime(clock: i32, time: *mut MonotonicTime) -> i32;
 }
 extern "C" fn start_desktop(_: i32) {
     START_DESKTOP.store(true, Ordering::Relaxed);
@@ -239,6 +243,20 @@ fn desktop_exists(uid: u32) -> bool {
 pub fn resumable(uid: u32) -> bool {
     desktop_exists(uid) && !guard::sessions(uid).is_empty()
 }
+fn graphical_desktop(properties: &str) -> bool {
+    let value = |key| properties.lines().find_map(|line| {
+        let (name, value) = line.split_once('=')?;
+        (name == key).then_some(value)
+    });
+    value("Type") == Some("wayland") && value("Class") == Some("user")
+        && value("Seat") == Some("seat0") && value("Remote") == Some("no")
+        && matches!(value("State"), Some("active" | "online"))
+}
+pub(super) fn is_graphical_desktop(id: &str) -> bool {
+    output("/usr/bin/loginctl", &[
+        "show-session", id, "-p", "Type", "-p", "Class", "-p", "Seat", "-p", "Remote", "-p", "State",
+    ]).is_ok_and(|properties| graphical_desktop(&properties))
+}
 pub(super) fn user_bus(uid: u32, args: &[&str]) -> Result<String, String> {
     let user = output("/usr/bin/id", &["-nu", &uid.to_string()])?;
     let machine = format!("--machine={user}@.host");
@@ -348,6 +366,41 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
     if desktop_exists(uid) && !guard::sessions(uid).is_empty() {
         return lock(uid).map(|()| None);
     }
+    let unit = format!("fnrdp-desktop@{user}.service");
+    if output("/usr/bin/systemctl", &["is-active", &unit]).is_ok_and(|s| s == "active") {
+        let launched = output("/usr/bin/systemctl", &[
+            "show", &unit, "--value", "-p", "ActiveEnterTimestampMonotonic",
+        ]).ok().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
+        // show loads an inactive target without starting it. Inactive target
+        // timestamps may have disappeared when systemd garbage-collected it.
+        let phase = output("/usr/bin/timeout", &[
+            "5", "/usr/bin/systemctl", "--user", &format!("--machine={user}@.host"),
+            "show", "graphical-session.target", "--value", "-p", "ActiveState",
+        ]).unwrap_or_default();
+        let age = monotonic_usec().and_then(|now| now.checked_sub(launched))
+            .filter(|_| launched != 0).map(Duration::from_micros);
+        if !retired_desktop(desktop_exists(uid), &phase, age) {
+            return Err("The remote desktop session is still starting or shutting down".into());
+        }
+        eprintln!("Retiring the launcher of an ended remote desktop for {user}");
+        // Plasma can retain its shutdown D-Bus helper after a rejected reboot.
+        // It otherwise ignores all subsequent logout/reboot requests. Stop only
+        // that user's obsolete helper, after the graphical session has ended.
+        output("/usr/bin/timeout", &[
+            "5", "/usr/bin/systemctl", "--user", &format!("--machine={user}@.host"),
+            "stop", "dbus-*-org.kde.Shutdown@*.service",
+        ])?;
+        output("/usr/bin/systemctl", &["stop", "--no-block", &unit])?;
+        let closing = Instant::now();
+        while output("/usr/bin/systemctl", &["show", &unit, "--value", "-p", "ActiveState"])
+            .is_ok_and(|s| s == "active" || s == "deactivating")
+        {
+            if closing.elapsed() >= Duration::from_secs(5) {
+                return Err("The previous remote desktop is still closing; try connecting again shortly".into());
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
     let previous = active_session();
     let return_path = format!("/run/fnrdp-host-auth-{user}/return-session");
     // Keep an already signed-in different user on the physical console after
@@ -374,10 +427,6 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
         &["list-sessions", "--no-legend", "--no-pager"],
     )?;
     let vt = free_vt(&rows)?;
-    let unit = format!("fnrdp-desktop@{user}.service");
-    if output("/usr/bin/systemctl", &["is-active", &unit]).is_ok_and(|s| s == "active") {
-        return Err("The remote desktop session is still starting or shutting down".into());
-    }
     output(
         "/usr/bin/systemd-run",
         &[
@@ -441,7 +490,7 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
         &["kill", "--kill-whom=main", "--signal=USR2", &unit],
     )?;
     let started = Instant::now();
-    while started.elapsed() < Duration::from_secs(40) {
+    while started.elapsed() < DESKTOP_STARTUP_TIMEOUT {
         if desktop_exists(uid) && compositor_locked(uid) {
             eprintln!("Started a locked desktop for {user} on tty{vt}");
             return Ok(pause);
@@ -456,6 +505,15 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
     // Never unlock or activate an unconfirmed startup. Stop only our new unit.
     let _ = output("/usr/bin/systemctl", &["stop", &unit]);
     Err("The new desktop did not become ready in locked mode".into())
+}
+fn monotonic_usec() -> Option<u64> {
+    let mut time = MonotonicTime { seconds: 0, nanoseconds: 0 };
+    if unsafe { clock_gettime(1, &mut time) } != 0 { return None; } // CLOCK_MONOTONIC
+    u64::try_from(time.seconds).ok()?.checked_mul(1_000_000)?
+        .checked_add(u64::try_from(time.nanoseconds).ok()? / 1_000)
+}
+fn retired_desktop(compositor: bool, phase: &str, age: Option<Duration>) -> bool {
+    !compositor && phase == "inactive" && age.is_some_and(|age| age >= DESKTOP_STARTUP_TIMEOUT)
 }
 pub fn remote_ready(uid: u32) -> Result<(), String> {
     // The host has already disabled every physical output. A greeter (or
@@ -532,10 +590,35 @@ pub fn restore_local_layout(user: &str) -> Result<(), String> {
             &format!("--setenv=FNRDP_HOST_RUNTIME=/run/fnrdp-host-{user}"),
             &format!("--setenv=FNRDP_HOST_STATE=/var/lib/fnrdp-host-{user}"),
             "/usr/bin/fnrdp-host",
-            "--restore",
+            "--restore-local-desktop",
         ],
     )
     .map(|_| ())
+}
+pub fn restore_local_desktop() -> Result<(), String> {
+    let uid = auth::uid();
+    if uid < 1000 {
+        return Err("Run desktop recovery as the desktop account".into());
+    }
+    let active = active_session();
+    let primary = output(
+        "/usr/bin/loginctl",
+        &["show-user", &uid.to_string(), "--value", "-p", "Display"],
+    )
+    .unwrap_or_default();
+    let user = output("/usr/bin/id", &["-nu", &uid.to_string()])?;
+    if active == primary
+        && guard::sessions(uid).contains(&active)
+        && is_graphical_desktop(&active)
+        && !Path::new(&format!("/run/fnrdp-host-{user}/active")).exists()
+    {
+        if let Err(error) = super::desktop_environment::restore(uid, &active) {
+            eprintln!("Application activation recovery: {error}");
+        }
+    }
+    // Preserve the existing output restoration even when activation recovery
+    // is ineligible or unavailable. Layout restoration has its own seat guard.
+    super::layout::restore()
 }
 pub fn recover_local_audio(user: &str) -> Result<(), String> {
     // Do not wait for a media check on the authentication path. The user helper
@@ -543,7 +626,7 @@ pub fn recover_local_audio(user: &str) -> Result<(), String> {
     output("/usr/bin/timeout", &[
         "3", "/usr/bin/systemd-run", "--user", &format!("--machine={user}@.host"),
         "--quiet", "--collect", "--unit=fnrdp-local-audio-recovery",
-        "--property=RuntimeMaxSec=30s", "--property=TimeoutStopSec=2s",
+        "--property=RuntimeMaxSec=40s", "--property=TimeoutStopSec=2s",
         &format!("--setenv=FNRDP_HOST_RUNTIME=/run/fnrdp-host-{user}"),
         &format!("--setenv=FNRDP_HOST_STATE=/var/lib/fnrdp-host-{user}"),
         "/usr/bin/fnrdp-host", "--recover-local-audio",
@@ -611,20 +694,10 @@ pub fn run_desktop() -> Result<(), String> {
     if let Err(error) = super::plasma::prepare_activity() {
         eprintln!("Plasma activity preparation: {error}");
     }
-    let mut desktop = Command::new("/usr/bin/startplasma-wayland");
-    // Some VM display adapters expose only a primary DRM node. After returning
-    // that node to the greeter, newly created Qt Quick surfaces cannot initialize
-    // EGL. Use the system's software renderer only on these adapters.
-    let render_node = fs::read_dir("/dev/dri").is_ok_and(|entries| {
-        entries
-            .flatten()
-            .any(|entry| entry.file_name().to_string_lossy().starts_with("renderD"))
-    });
-    if !render_node && std::env::var_os("QT_QUICK_BACKEND").is_none() {
-        desktop.env("QT_QUICK_BACKEND", "software");
-        eprintln!("No DRM render node; using Qt Quick software rendering for this desktop");
-    }
-    let mut child = desktop
+    // Keep Plasma's normal Qt Quick backend, including Mesa's CPU OpenGL
+    // fallback on adapters without a DRM render node. Forcing Qt's raster
+    // backend changes desktop rendering and drops shader-based effects.
+    let mut child = Command::new("/usr/bin/startplasma-wayland")
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("DBUS_SESSION_BUS_ADDRESS", &bus)
         .env_remove("WAYLAND_DISPLAY")
@@ -652,6 +725,31 @@ pub fn run_desktop() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn retained_desktops_include_native_autologin_but_exclude_other_seats_and_ttys() {
+        let native = "Type=wayland\nClass=user\nSeat=seat0\nRemote=no\nState=online\nService=plasmalogin-autologin\n";
+        assert!(graphical_desktop(native));
+        assert!(graphical_desktop(&native.replace("plasmalogin-autologin", "fnrdp-host-session")));
+        for (from, to) in [("wayland", "tty"), ("Class=user", "Class=greeter"),
+            ("seat0", "seat1"), ("Remote=no", "Remote=yes"), ("online", "closing")] {
+            assert!(!graphical_desktop(&native.replace(from, to)));
+        }
+        assert!(!graphical_desktop(""));
+    }
+    #[test]
+    fn ended_desktop_recovery_never_retires_a_live_or_unconfirmed_startup() {
+        let old = Some(DESKTOP_STARTUP_TIMEOUT);
+        assert!(retired_desktop(false, "inactive", old));
+        assert!(!retired_desktop(true, "inactive", old));
+        for phase in ["active", "activating", "deactivating", "", "error"] {
+            assert!(!retired_desktop(false, phase, old));
+        }
+        for age in [None, Some(Duration::ZERO), Some(DESKTOP_STARTUP_TIMEOUT - Duration::from_micros(1))] {
+            assert!(!retired_desktop(false, "inactive", age));
+        }
+        let before = monotonic_usec().unwrap();
+        assert!(monotonic_usec().unwrap() >= before);
+    }
     #[test]
     fn login_screen_recovery_targets_only_the_active_seat_greeter() {
         let rows = "c1 956 plasmalogin seat0 100 greeter tty1\nc2 957 otherdm seat1 200 greeter tty2\n4 1002 fnrdpqa seat0 300 user tty8\n";

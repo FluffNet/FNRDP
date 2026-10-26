@@ -1,0 +1,28 @@
+SESSION  UID USER  SEAT  LEADER CLASS   TTY  IDLE SINCE
+      1 1000 fluff seat0 683    user    tty1 no   -
+     17 1000 fluff seat0 6463   user    tty3 no   -
+      2 1000 fluff -     715    manager -    no   -
+      3 1000 fluff -     2412   user    -    no   -
+
+4 sessions listed.
+VTNr=1
+Service=plasmalogin-autologin
+Type=wayland
+Active=yes
+State=active
+LockedHint=no
+VTNr=3
+Service=plasmalogin
+Type=wayland
+Active=no
+State=closing
+LockedHint=no
+b false
+Oct 26 09:08:29 flufflinux-live plasmalogin[656]: Message received from greeter: Login
+Oct 26 09:08:30 flufflinux-live plasmalogin[656]: Authentication for user  "fluff"  successful
+Oct 26 09:08:30 flufflinux-live plasma-login-greeter[4911]: Message received from daemon: LoginSucceeded
+Oct 26 09:08:30 flufflinux-live plasmalogin-helper[6463]: Starting Wayland user session: "/usr/share/plasmalogin/scripts/wayland-session" "/usr/lib/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland"
+Oct 26 09:08:30 flufflinux-live plasmalogin-helper[6521]: Jumping to VT 3
+Oct 26 09:08:30 flufflinux-live plasmalogin[656]: Session started true
+Oct 26 09:08:30 flufflinux-live plasma-login-greeter[4911]: There are no outputs - creating placeholder screen
+Oct 26 09:08:35 flufflinux-live plasmalogin-helper[4812]: pam_unix(plasmalogin-greeter:session): session closed for user plasmalogin

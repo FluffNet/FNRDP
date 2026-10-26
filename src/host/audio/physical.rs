@@ -244,6 +244,9 @@ pub(crate) struct Outputs {
     started: Instant,
     last_attempt: Instant,
     selected: bool,
+    mixer: J,
+    mixer_outputs: Vec<(u32, String)>,
+    mixer_applied: std::collections::BTreeSet<u32>,
 }
 fn endpoints(text: &str) -> Vec<(u32, u32, String)> {
     text.lines()
@@ -331,6 +334,9 @@ impl Outputs {
             started: Instant::now(),
             last_attempt: Instant::now(),
             selected: false,
+            mixer: super::routes::hardware_mixer(),
+            mixer_outputs: Vec::new(),
+            mixer_applied: std::collections::BTreeSet::new(),
         };
         let hardware = fs::read_to_string("/proc/asound/pcm").map_err(|e| e.to_string())?;
         let cards = fs::read_to_string("/proc/asound/cards").unwrap_or_default();
@@ -385,6 +391,7 @@ impl Outputs {
             if existing_output(&native, card, device).is_some() {
                 continue;
             }
+            output.mixer_outputs.push((card, name.clone()));
             let props = format!(
                 "{{ factory.name = api.alsa.pcm.sink node.name = {name} node.description = \"{description}\" media.class = Audio/Sink node.virtual = false device.class = sound api.alsa.path = \"hw:{card},{device}\" audio.channels = 2 audio.position = [ FL FR ] object.linger = false }}"
             );
@@ -416,7 +423,7 @@ impl Outputs {
         Ok(output)
     }
     pub(crate) fn poll(&mut self) {
-        if self.selected
+        if (self.selected && self.mixer_outputs.iter().all(|(card, _)| self.mixer_applied.contains(card)))
             || self.started.elapsed().as_secs() >= 5
             || self.last_attempt.elapsed().as_millis() < 250
         {
@@ -426,6 +433,26 @@ impl Outputs {
         let Ok(sinks) = pulse(&["list", "short", "sinks"]) else {
             return;
         };
+        if self.selected {
+            // Finish output selection and stream policy on the preceding poll.
+            // Their setup can reset ALSA controls after a node first appears.
+            for (card, name) in &self.mixer_outputs {
+                if !self.mixer_applied.contains(card)
+                    && sinks.lines().any(|line| line.split('\t').nth(1) == Some(name.as_str()))
+                {
+                    match super::hardware_mixer::restore(&self.mixer, *card) {
+                        Ok(count) => {
+                            self.mixer_applied.insert(*card);
+                            if count > 0 { eprintln!("Preserved {count} native playback mixer values for ALSA card {card}"); }
+                        }
+                        Err(error) => {
+                            eprintln!("Physical playback mixer: {error}");
+                        }
+                    }
+                }
+            }
+            return;
+        }
         if let Some(first) = self.names.iter().find(|name| {
             sinks
                 .lines()

@@ -1,0 +1,8 @@
+00:02.0 VGA compatible controller [0300]: Device [1234:1111] (rev 02)
+total 0
+drwxr-xr-x  2 root root      60 Oct 26 02:25 by-path
+crw-rw----+ 1 root video 226, 0 Oct 26 02:25 card0
+7.2.11-arch1-1
+kwin 6.8.1-1
+mesa 1:26.2.5-1
+ffmpeg 2:9.0.2-2

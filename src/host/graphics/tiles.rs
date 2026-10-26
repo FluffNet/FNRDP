@@ -136,7 +136,7 @@ impl Surfaces {
         h: u32,
         rate: f64,
     ) -> Option<Self> {
-        unsafe { Self::new_mode(context, monitors, w, h, rate, Mode::Avc444v2) }
+        unsafe { Self::new_mode(context, monitors, w, h, rate, Mode::Avc420) }
     }
     pub unsafe fn new_mode(
         context: *mut HostGfx,
@@ -657,6 +657,9 @@ mod tests {
         }
     }
     unsafe extern "C" {
+        fn avc420_decompress(context: *mut c_void, data: *const u8, size: u32,
+            pixels: *mut u8, format: u32, stride: u32, width: u32, height: u32,
+            rects: *const HostRectangle, count: u32) -> i32;
         fn avc444_decompress(
             context: *mut c_void,
             op: u8,
@@ -679,6 +682,15 @@ mod tests {
     unsafe extern "C" fn picture(context: *mut HostGfx, command: *const HostGfxCommand) -> u32 {
         unsafe {
             let c = &*command;
+            if c.codecId == RDPGFX_CODECID_AVC420 {
+                let a = &*c.extra.cast::<HostAvc420>();
+                let state = receiver(context);
+                state.events.push((1, c.surfaceId));
+                let image = state.images.get_mut(&(c.surfaceId as u16)).unwrap();
+                return if avc420_decompress(image.decoder.context, a.data, a.length,
+                    image.pixels.as_mut_ptr(), PIXEL_FORMAT_BGRX32, image.size.0*4,
+                    image.size.0, image.size.1, a.meta.regionRects, a.meta.numRegionRects) < 0 { 13 } else { 0 };
+            }
             let a = &*c.extra.cast::<HostAvc444>();
             let state = receiver(context);
             state.events.push((a.LC, c.surfaceId));
@@ -775,7 +787,7 @@ mod tests {
                             w,
                             h,
                             (0, 0, w, h),
-                            Mode::Avc444v2,
+                            Mode::Avc420,
                             &start,
                             &[],
                         )
@@ -788,9 +800,7 @@ mod tests {
                     [
                         (0, frame as u32 + 1),
                         (1, 1),
-                        (2, 1),
                         (1, 2),
-                        (2, 2),
                         (3, frame as u32 + 1)
                     ]
                 );
@@ -816,7 +826,7 @@ mod tests {
                             w,
                             h,
                             (0, 0, w, h),
-                            Mode::Avc444v2,
+                            Mode::Avc420,
                             &start,
                             &[],
                         )
@@ -876,7 +886,7 @@ mod tests {
                     w,
                     h,
                     (0, 0, w, h),
-                    Mode::Avc444v2,
+                    Mode::Avc420,
                     &start,
                     &[],
                 )
@@ -927,7 +937,7 @@ mod tests {
                         w,
                         h,
                         (0, 0, w, h),
-                        Mode::Avc444v2,
+                        Mode::Avc420,
                         &HostGfxStart {
                             timestamp: 0,
                             frameId: frame,
@@ -969,7 +979,7 @@ mod tests {
                     w,
                     h,
                     (0, 0, w, h),
-                    Mode::Avc444v2,
+                    Mode::Avc420,
                     &HostGfxStart {
                         timestamp: 0,
                         frameId: 9,

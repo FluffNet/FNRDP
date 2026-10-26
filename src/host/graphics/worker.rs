@@ -47,6 +47,12 @@ impl Worker {
                     let _ = ready.send(None);
                     return;
                 };
+                // Reject partial native pipelines before creating wire surfaces.
+                // An AV1 context cannot be reused to send an AVC420 fallback.
+                if mode.native() && !encoder.supports_video_mode(mode) {
+                    let _ = ready.send(None);
+                    return;
+                }
                 if ready
                     .send(Some((encoder.backend(), encoder.gpu_conversion())))
                     .is_err()
@@ -60,7 +66,7 @@ impl Worker {
                     bottom: h as u16,
                 };
                 while let Ok(job) = jobs.recv() {
-                    let streams = if let Some(capture)=job.capture { encoder.encode_capture(&capture,job.mode) } else {encoder.encode(&job.pixels, job.mode, &region)};
+                    let streams = if let Some(capture)=job.capture { encoder.encode_video_capture(&capture,job.mode) } else {encoder.encode_video(&job.pixels, job.mode, &region)};
                     if results
                         .send(ResultFrame {
                             pixels: job.pixels,
@@ -130,11 +136,11 @@ mod completion_tests {
     #[test]
     fn completion_wakes_the_peer_and_results_can_be_collected_without_waiting() {
         let event = crate::event::Ready::new().unwrap();
-        let mut workers = [64, 128].map(|w| Worker::new_notifying(w, 64, 60.0, Mode::NativeH264Split, Some(event.clone())).unwrap());
+        let mut workers = [64, 128].map(|w| Worker::new_notifying(w, 64, 60.0, Mode::Avc420, Some(event.clone())).unwrap());
         for color in [17, 199] {
             event.reset();
             for (i, worker) in workers.iter().enumerate() {
-                assert!(worker.submit(vec![color; (64 << i) * 64 * 4], Mode::NativeH264Split));
+                assert!(worker.submit(vec![color; (64 << i) * 64 * 4], Mode::Avc420));
             }
             let mut received = [false; 2];
             while received.contains(&false) {

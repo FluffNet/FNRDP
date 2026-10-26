@@ -6,14 +6,21 @@ use std::{process::ExitStatus, thread, time::Duration};
 #[derive(Debug, PartialEq)]
 enum Outcome {
     Healthy,
+    PolicyRestarted,
     PulseRestarted,
     GraphRestarted,
     Skipped,
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Services {
+    Policy,
+    Pulse,
+    Graph,
+}
 trait Backend {
     fn local(&mut self) -> bool;
     fn probe(&mut self) -> bool;
-    fn restart(&mut self, graph: bool) -> Result<(), String>;
+    fn restart(&mut self, services: Services) -> Result<(), String>;
 }
 fn recover(backend: &mut impl Backend) -> Result<Outcome, String> {
     if !backend.local() {
@@ -25,7 +32,19 @@ fn recover(backend: &mut impl Backend) -> Result<Outcome, String> {
     if !backend.local() {
         return Ok(Outcome::Skipped);
     }
-    backend.restart(false)?;
+    // Re-enumerate hardware without disconnecting application audio clients.
+    // Restarting pipewire-pulse first can strand an existing Firefox stream.
+    backend.restart(Services::Policy)?;
+    if !backend.local() {
+        return Ok(Outcome::Skipped);
+    }
+    if backend.probe() {
+        return Ok(Outcome::PolicyRestarted);
+    }
+    if !backend.local() {
+        return Ok(Outcome::Skipped);
+    }
+    backend.restart(Services::Pulse)?;
     if !backend.local() {
         return Ok(Outcome::Skipped);
     }
@@ -35,7 +54,7 @@ fn recover(backend: &mut impl Backend) -> Result<Outcome, String> {
     if !backend.local() {
         return Ok(Outcome::Skipped);
     }
-    backend.restart(true)?;
+    backend.restart(Services::Graph)?;
     if !backend.local() {
         return Ok(Outcome::Skipped);
     }
@@ -86,6 +105,11 @@ fn failure(error: Failure) -> String {
     }
 }
 struct System;
+fn playback_output_available() -> bool {
+    pulse(&["get-default-sink"]).is_ok_and(|name| {
+        !name.is_empty() && name != "auto_null" && !name.starts_with("fnrdp_")
+    })
+}
 impl Backend for System {
     fn local(&mut self) -> bool {
         let Some(runtime) = std::env::var_os("FNRDP_HOST_RUNTIME") else {
@@ -96,6 +120,11 @@ impl Backend for System {
             && crate::host::session::owns_physical_console(crate::host::auth::uid())
     }
     fn probe(&mut self) -> bool {
+        // A successful stream to the dummy/retiring RDP output does not prove
+        // that the physical desktop has its hardware back.
+        if !playback_output_available() {
+            return false;
+        }
         // A successful pactl info is insufficient: stream creation/draining may
         // still be stuck. Play 20 ms of silence through the actual default sink.
         // 3840 bytes fit PIPE_BUF; writing cannot wait for a stalled server.
@@ -122,25 +151,21 @@ impl Backend for System {
             .is_some_and(|mut input| input.write_all(&[0; 3840]).is_ok());
         matches!(wait(&mut child, Duration::from_secs(2)), Ok(status) if written && status.success())
     }
-    fn restart(&mut self, graph: bool) -> Result<(), String> {
-        let units: &[&str] = if graph {
-            &[
-                "pipewire.service",
-                "wireplumber.service",
-                "pipewire-pulse.service",
-            ]
-        } else {
-            &["pipewire-pulse.service"]
+    fn restart(&mut self, services: Services) -> Result<(), String> {
+        let units: &[&str] = match services {
+            Services::Policy => &["wireplumber.service"],
+            Services::Pulse => &["pipewire-pulse.service"],
+            Services::Graph => &["pipewire.service", "wireplumber.service", "pipewire-pulse.service"],
         };
         if !self.local() {
             return Err("Physical audio recovery cancelled after the seat changed".into());
         }
         eprintln!(
             "Physical audio probe failed; restarting this user's {}",
-            if graph {
-                "PipeWire audio services"
-            } else {
-                "PipeWire PulseAudio service"
+            match services {
+                Services::Policy => "WirePlumber hardware and routing manager",
+                Services::Pulse => "PipeWire PulseAudio service",
+                Services::Graph => "PipeWire audio services",
             }
         );
         match command(
@@ -149,7 +174,19 @@ impl Backend for System {
                 .args(units),
             Duration::from_secs(3),
         ) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                // Unit startup can finish before ALSA discovery. Do not mistake
+                // that short gap for a broken application audio server.
+                if services == Services::Policy {
+                    let started = Instant::now();
+                    while self.local() && !playback_output_available()
+                        && started.elapsed() < Duration::from_secs(3)
+                    {
+                        thread::sleep(Duration::from_millis(100));
+                    }
+                }
+                Ok(())
+            }
             Err(Failure::Timeout) if self.local() => {
                 // A daemon with a blocked shutdown must not keep the user in a
                 // 90-second stop job. Target only these fixed user units.
@@ -212,19 +249,22 @@ pub fn run() -> Result<(), String> {
     {
         return Ok(());
     }
-    if let Err(error) = super::routes::restore(|| system.local()) {
+    if let Err(error) = super::routes::restore(|| system.local(), false) {
         eprintln!("Native audio routing recovery: {error}");
     }
     let outcome = recover(&mut system)?;
-    // Restarting PipeWire recreates its devices and streams. Reapply the
-    // pending native routes after that recovery, not only before the probe.
-    if matches!(outcome, Outcome::PulseRestarted | Outcome::GraphRestarted)
-        && let Err(error) = super::routes::restore(|| system.local())
+    // Keep the original routes pending through every health check/restart.
+    // Commit them only after playback works, including the no-restart case.
+    if outcome != Outcome::Skipped
+        && let Err(error) = super::routes::restore(|| system.local(), true)
     {
         eprintln!("Native audio routing after service recovery: {error}");
     }
     match outcome {
         Outcome::Healthy => eprintln!("Physical audio stream verified; no service restart needed"),
+        Outcome::PolicyRestarted => {
+            eprintln!("Physical audio recovered after refreshing WirePlumber; application audio connections retained")
+        }
         Outcome::PulseRestarted => {
             eprintln!("Physical audio recovered after restarting the PulseAudio service")
         }
@@ -243,7 +283,7 @@ mod tests {
     struct Fake {
         seats: VecDeque<bool>,
         probes: VecDeque<bool>,
-        restarts: Vec<bool>,
+        restarts: Vec<Services>,
     }
     impl Backend for Fake {
         fn local(&mut self) -> bool {
@@ -252,8 +292,8 @@ mod tests {
         fn probe(&mut self) -> bool {
             self.probes.pop_front().unwrap()
         }
-        fn restart(&mut self, graph: bool) -> Result<(), String> {
-            self.restarts.push(graph);
+        fn restart(&mut self, services: Services) -> Result<(), String> {
+            self.restarts.push(services);
             Ok(())
         }
     }
@@ -271,13 +311,16 @@ mod tests {
         assert!(backend.restarts.is_empty());
     }
     #[test]
-    fn restart_the_smallest_service_first_and_escalate_only_on_failed_playback() {
+    fn refresh_hardware_policy_before_disconnecting_application_audio_clients() {
         let mut backend = fake(&[false, true]);
-        assert_eq!(recover(&mut backend), Ok(Outcome::PulseRestarted));
-        assert_eq!(backend.restarts, [false]);
+        assert_eq!(recover(&mut backend), Ok(Outcome::PolicyRestarted));
+        assert_eq!(backend.restarts, [Services::Policy]);
         let mut backend = fake(&[false, false, true]);
+        assert_eq!(recover(&mut backend), Ok(Outcome::PulseRestarted));
+        assert_eq!(backend.restarts, [Services::Policy, Services::Pulse]);
+        let mut backend = fake(&[false, false, false, true]);
         assert_eq!(recover(&mut backend), Ok(Outcome::GraphRestarted));
-        assert_eq!(backend.restarts, [false, true]);
+        assert_eq!(backend.restarts, [Services::Policy, Services::Pulse, Services::Graph]);
     }
     #[test]
     fn a_new_remote_connection_or_different_physical_user_cancels_recovery() {
@@ -288,12 +331,12 @@ mod tests {
         let mut backend = fake(&[false, false]);
         backend.seats = [true, true, true, false].into();
         assert_eq!(recover(&mut backend), Ok(Outcome::Skipped));
-        assert_eq!(backend.restarts, [false]);
+        assert_eq!(backend.restarts, [Services::Policy]);
     }
     #[test]
     fn unrecoverable_audio_never_loops_or_restarts_repeatedly() {
-        let mut backend = fake(&[false, false, false]);
+        let mut backend = fake(&[false, false, false, false]);
         assert!(recover(&mut backend).is_err());
-        assert_eq!(backend.restarts, [false, true]);
+        assert_eq!(backend.restarts, [Services::Policy, Services::Pulse, Services::Graph]);
     }
 }

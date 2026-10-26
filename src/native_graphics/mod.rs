@@ -21,6 +21,7 @@ pub const RETRY_CPU: u8 = 6;
 pub const FRAME_H264: u8 = 7;
 pub const FRAME_H264_SPLIT: u8 = 8;
 pub const PROBE: u8 = 9;
+pub const HARDWARE_OFFER: &[u8] = b";gpu-pipeline=1";
 pub const AV1_H264_OFFER: &[u8] = b"AV1-H264-FULLCOLOR-2;ffmpeg";
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Codec {
@@ -222,9 +223,6 @@ pub struct Desktop {
     status: BTreeMap<u32, (&'static str, bool, String)>,
 }
 impl Desktop {
-    pub fn new() -> Self {
-        Self::with_preference(decoder::Preference::configured())
-    }
     pub fn with_preference(preference: decoder::Preference) -> Self {
         Self {
             codec: Codec::Av1,
@@ -236,9 +234,6 @@ impl Desktop {
             preference,
             status: BTreeMap::new(),
         }
-    }
-    pub fn uses_hardware(&self) -> bool {
-        self.decoders.values().any(|(_, worker)| worker.hardware)
     }
     pub fn decode_codec(&mut self, id: u32, update: Update, codec: Codec) -> Option<Frame> {
         area(update.width, update.height)?;

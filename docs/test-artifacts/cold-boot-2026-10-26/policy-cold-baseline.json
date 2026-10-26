@@ -1,0 +1,9 @@
+{
+  "boot": "2026-10-26 02:25:15",
+  "package": "fnrdp 2026.11-1",
+  "rendererEnvironment": {
+    "1508": [
+      "QT_QUICK_BACKEND=software"
+    ]
+  }
+}

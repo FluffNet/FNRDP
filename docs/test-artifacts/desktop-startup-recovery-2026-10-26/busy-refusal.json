@@ -1,0 +1,6 @@
+{
+  "result": "passed",
+  "exitCode": 3,
+  "visibleFailure": "The remote computer could not start or resume your desktop. It may still be restarting. Try connecting again.",
+  "securityFallbackRetry": false
+}

@@ -15,6 +15,15 @@ Item {
     property bool forgettingPassword: false
     property var fileFixture
     property bool copiedIncoming: false
+    property var visibilityHistory: []
+    Connections {
+        target: check.window
+        function onVisibilityChanged() {
+            if (check.launch && check.has("--ui-agent"))
+                check.visibilityHistory.push({visibility: check.window.visibility, time: Date.now(),
+                    managerFullscreen: check.displays.fullscreen, updating: check.displays.updating})
+        }
+    }
     function has(flag) {
         return launch.args.indexOf(flag) >= 0;
     }
@@ -787,6 +796,30 @@ Item {
     }
     function checkBar() {
         const folder = arg("--check-connection-bar");
+        function captureGrips(dock, panel, edge, finished) {
+            function hover(index) {
+                const grip = find(index === 0 ? "connectionBarResizeLeft" : "connectionBarResizeRight");
+                qtBridge.mouse(grip.Window.window, 0, grip.mapToItem(null, grip.width / 2, grip.height / 2), 0);
+                after(100, function () {
+                    require(grip.containsMouse, "Resize grip hover failed");
+                    capture(panel, folder + "/" + edge + (index === 0 ? "-resize-start.png" : "-resize-end.png"));
+                    const point = grip.mapToItem(null, grip.width / 2, grip.height / 2);
+                    const length = dock.barLength, delta = index === 0 ? -24 : 24;
+                    qtBridge.mouse(grip.Window.window, 1, point, 1);
+                    const destination = Qt.point(point.x + (dock.sideEdge ? 0 : delta), point.y + (dock.sideEdge ? delta : 0));
+                    qtBridge.mouse(grip.Window.window, 0, destination, 1);
+                    after(100, function () {
+                        require(dock.resizing && dock.barLength > length, "Resize grip failed to extend the bar");
+                        capture(panel, folder + "/" + edge + (index === 0 ? "-drag-start.png" : "-drag-end.png"));
+                        qtBridge.mouse(grip.Window.window, 2, destination, 0);
+                        require(!dock.resizing, "Resize grip remained pressed");
+                        if (index === 0) hover(1);
+                        else finished();
+                    });
+                });
+            }
+            hover(0);
+        }
         io({
             op: "mkdir",
             path: folder
@@ -813,29 +846,31 @@ Item {
                     require(panel.x >= -1 && panel.y >= -1 && panel.x + panel.width <= dock.width + 1 && panel.y + panel.height <= dock.height + 1, "Bar outside bounds");
                     require(Math.abs(host.rotation) === (i < 2 ? 90 : 0), "Side hostname not vertical");
                     capture(window, folder + "/" + edges[i] + ".png");
-                    if (i < 3)
-                        edge(i + 1);
-                    else {
-                        dock.pinned = false;
-                        qtBridge.mouse(window, 0, Qt.point(window.width / 2, window.height / 2), 0);
-                        after(2500, function () {
-                            require(!dock.panel.visible, "Unpinned bar did not hide");
-                            require(find("connectionBarRevealLine").visible, "Reveal line absent");
-                            dock.hideHandle = true;
-                            after(200, function () {
-                                require(!find("connectionBarRevealLine").visible, "Reveal-line preference failed");
-                                dock.reveal();
-                                after(250, function () {
-                                    capture(window, folder + "/revealed.png");
-                                    window.requestDisconnect();
-                                    after(300, function () {
-                                        capture(find("disconnectDialog"), folder + "/disconnect-confirmation.png");
-                                        done(0);
+                    captureGrips(dock, panel, edges[i], function () {
+                        if (i < 3)
+                            edge(i + 1);
+                        else {
+                            dock.pinned = false;
+                            qtBridge.mouse(window, 0, Qt.point(window.width / 2, window.height / 2), 0);
+                            after(2500, function () {
+                                require(!dock.panel.visible, "Unpinned bar did not hide");
+                                require(find("connectionBarRevealLine").visible, "Reveal line absent");
+                                dock.hideHandle = true;
+                                after(200, function () {
+                                    require(!find("connectionBarRevealLine").visible, "Reveal-line preference failed");
+                                    dock.reveal();
+                                    after(250, function () {
+                                        capture(window, folder + "/revealed.png");
+                                        window.requestDisconnect();
+                                        after(300, function () {
+                                            capture(find("disconnectDialog"), folder + "/disconnect-confirmation.png");
+                                            done(0);
+                                        });
                                     });
                                 });
                             });
-                        });
-                    }
+                        }
+                    });
                 });
             }
             edge(0);
@@ -937,6 +972,9 @@ Item {
                 networkSessionFocused: displays.networkSessionFocused,
                 remoteWidth: rdp.remoteWidth, remoteHeight: rdp.remoteHeight,
                 fullscreen: window.visibility === Window.FullScreen,
+                windowVisibility: window.visibility,
+                visibilityHistory: check.visibilityHistory,
+                barWindowControls: ["connectionBarMinimizeButton", "connectionBarFullscreenButton", "connectionBarDisconnectButton"].map(function(name) { return {name:name, visible:find(name).visible}; }),
                 monitorCount: displays.monitorCount, hostMonitorCount: displays.hostMonitorCount,
                 config: rdp.config, ping: rdp.networkQuality.latencyMs,
                 traffic: qtBridge.io({ op: "traffic-info" }).value,
@@ -968,6 +1006,7 @@ Item {
                     case "resize-current": rdp.resizeDesktop(window.width, window.height, displayPlatform.pixelRatio(window)); break;
                     case "monitor-layout": rdp.setMonitorScreens(command.monitors); break;
                     case "fullscreen": displays.startFullscreen(); break;
+                    case "toggle-fullscreen": window.toggleFullscreen(); break;
                     case "native-window-state": {
                         const view = displays.views.find(v => v.name === command.screen);
                         require(view !== undefined, "Requested client monitor is missing");
@@ -1482,6 +1521,7 @@ Item {
             return !displays.fullscreen && rdp.remoteWidth === Math.round(window.width * displayPlatform.pixelRatio(window));
         }, function () {
             dialog.open();
+            tabs.currentIndex = 0;
             after(400, function () {
                 click("quickAutoResize");
                 find("quickResolutionWidth").text = "1024";

@@ -8,6 +8,7 @@ mod clipboard;
 mod connection;
 mod cursor;
 pub mod desktop;
+mod desktop_environment;
 mod devices;
 mod display;
 mod effects;
@@ -170,6 +171,7 @@ struct PeerState {
     login: Option<guard::Login>,
     signin: Option<login::Screen>,
     close_sent: bool,
+    connection_refused: bool,
     redirect_target: Option<String>,
     redirected: Option<Instant>,
     pending_motion: Option<(u16, u16, u16)>,
@@ -501,7 +503,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         let s = state(peer);
         if !s.authenticated {
             if !s.config.authentication.password_signin() {
-                return 0;
+                return reject_connection(s, "Password sign-in is unavailable for this account");
             }
             let requested = freerdp_settings_get_string(settings, FreeRDP_Username);
             if !requested.is_null() {
@@ -511,7 +513,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                         || !manager::eligible(&requested)
                         || manager::mode(&requested) == manager::Mode::Off
                     {
-                        return 0;
+                        return reject_connection(s, "The requested account is unavailable for Remote Desktop");
                     }
                     s.redirect_target = Some(requested.into_owned());
                     return 1;
@@ -564,27 +566,26 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
                     eprintln!("Authenticated desktop handover: {error}");
                     // A busy or cancelled handover is a server refusal, not
                     // a user logging off. Send the precise terminal reason.
-                    let rdp = (*(*peer).context.cast::<HostContext>()).rdp;
-                    freerdp_set_error_info(rdp, 7); // ERRINFO_SERVER_DENIED_CONNECTION
-                    freerdp_send_error_info(rdp);
-                    return 0;
+                    return reject_connection(s, &error);
                 }
             }
         }
-        if let Err(error) = audio::routes::remember() {
+        if let Err(error) = audio::routes::remember(
+            freerdp_settings_get_bool(settings, FreeRDP_RemoteConsoleAudio) != 0,
+        ) {
             eprintln!("Native audio selection could not be saved: {error}");
         }
         if let Some(login) = &mut s.login {
             if let Err(e) = login.prepare() {
                 eprintln!("Desktop login: {e}");
-                return 0;
+                return reject_connection(s, &e);
             }
         }
         let w = freerdp_settings_get_uint32(settings, FreeRDP_DesktopWidth);
         let h = freerdp_settings_get_uint32(settings, FreeRDP_DesktopHeight);
         if !valid_size(w, h) {
             eprintln!("Rejected oversized desktop {w}x{h}");
-            return 0;
+            return reject_connection(s, "Invalid desktop dimensions");
         }
         s.width = w;
         s.height = h;
@@ -592,14 +593,14 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
             Ok(e) => Some(e),
             Err(e) => {
                 eprintln!("{e}");
-                return 0;
+                return reject_connection(s, &e);
             }
         };
         let mut desktop = match Desktop::connect() {
             Ok(d) => d,
             Err(e) => {
                 eprintln!("{e}");
-                return 0;
+                return reject_connection(s, &e);
             }
         };
         let setup = (|| -> Result<(), String> {
@@ -679,13 +680,13 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         })();
         if let Err(e) = setup {
             eprintln!("{e}");
-            return 0;
+            return reject_connection(s, &e);
         }
         s.active = match ActiveSession::new() {
             Ok(active) => Some(active),
             Err(e) => {
                 eprintln!("{e}");
-                return 0;
+                return reject_connection(s, &e);
             }
         };
         // Publish ownership before ready() releases the physical-input lease.
@@ -694,7 +695,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
             if let Err(e) = login.ready() {
                 s.active.take();
                 eprintln!("Console protection: {e}");
-                return 0;
+                return reject_connection(s, &e);
             }
             if let Err(error) = login.physical_cameras() { eprintln!("Native cameras unavailable: {error}"); }
             if freerdp_settings_get_bool(settings, FreeRDP_RemoteConsoleAudio) != 0 {
@@ -743,6 +744,13 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         eprintln!("Desktop capture started: {w}x{h}");
         1
     }
+}
+fn reject_connection(state: &mut PeerState, reason: &str) -> i32 {
+    eprintln!("Connection refused: {reason}");
+    state.connection_refused = true;
+    // The owner loop closes and drains after this callback unwinds. Never
+    // recursively process peer events inside PostConnect.
+    0
 }
 unsafe extern "C" fn activate(peer: *mut HostPeer) -> i32 {
     unsafe {
@@ -1292,6 +1300,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             login: None,
             signin: None,
             close_sent: false,
+            connection_refused: false,
             redirect_target: None,
             redirected: None,
             pending_motion: None,
@@ -1668,8 +1677,11 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
-        // Also cover shutdown arriving during activation or a failing read.
-        if STOPPING.load(Ordering::Acquire) && !state.close_sent {
+        // Preserve an account/startup refusal through Close and drain it before TLS is
+        // destroyed, so clients receive a terminal error instead of a silent end.
+        if state.connection_refused && !state.close_sent {
+            end_connection(peer, &mut state, 7);
+        } else if STOPPING.load(Ordering::Acquire) && !state.close_sent {
             end_connection(peer, &mut state, 1);
         }
         state.physical_audio.take();
@@ -1919,6 +1931,9 @@ pub fn run() -> Result<(), String> {
             .map(|n| n.str().to_owned())
             .collect::<Vec<_>>();
         return panels::sync(&names, token);
+    }
+    if args.first().is_some_and(|a| a == "--restore-local-desktop") {
+        return session::restore_local_desktop();
     }
     if args
         .first()

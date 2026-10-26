@@ -1,0 +1,23 @@
+ActiveSession=1
+Display=1
+b false
+DISPLAY=:0
+WAYLAND_DISPLAY=wayland-1
+XAUTHORITY=/run/user/1000/xauth_QFdBJZ
+XDG_SESSION_ID=1
+XDG_VTNR=1
+  UNIT LOAD ACTIVE SUB DESCRIPTION
+
+0 loaded units listed.
+    PID   RSS COMMAND
+    957 402712 kwin_wayland
+    965 1476840 plasmashell
+  21265 342732 kwin_wayland
+  46041 28180 fnrdp-host
+  46042 28504 fnrdp-host
+  46043 28400 fnrdp-host
+  46044 28288 fnrdp-host
+  46045 29084 fnrdp-host
+  46053 29432 fnrdp-host
+No-active-RDP-test
+inactive

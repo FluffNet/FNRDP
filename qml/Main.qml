@@ -253,7 +253,23 @@ Kirigami.ApplicationWindow {
     // Keep the content-sized launcher fitted when that late resize arrives.
     onWidthChanged: if (!restoringLayout && !connectedView) { Qt.callLater(fitLauncher); layoutSave.restart() }
     onHeightChanged: if (!restoringLayout && !connectedView) { Qt.callLater(fitLauncher); layoutSave.restart() }
-    onVisibilityChanged: if (!restoringLayout && !connectedView) Qt.callLater(fitLauncher)
+    onVisibilityChanged: {
+        if (!restoringLayout && !connectedView) Qt.callLater(fitLauncher)
+        if (connectedView && visibility === Window.Maximized && flag("maximizeToFullscreen")) {
+            // Wayland can restore the pre-fullscreen maximized state after
+            // showNormal(). Finish that restore instead of entering it again.
+            if (sessionDisplays.fullscreen && !sessionDisplays.suspended) {
+                root.showNormal()
+                return
+            }
+            // A native title-bar maximize arrives asynchronously on Wayland.
+            Qt.callLater(function() {
+                if (root.connectedView && root.visibility === Window.Maximized
+                        && root.flag("maximizeToFullscreen"))
+                    sessionDisplays.startFullscreen()
+            })
+        }
+    }
     Component.onCompleted: {
         const saved = rdp.windowState
         optionsExpanded = saved.expanded === true
@@ -376,7 +392,12 @@ Kirigami.ApplicationWindow {
         leftPadding: 4; rightPadding: 4
         topPadding: 4; bottomPadding: 4
         leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
-        background: ButtonSurface { control: button; flat: true; implicitWidth: 32; implicitHeight: 32 }
+        background: ButtonSurface {
+            control: button; flat: true; implicitWidth: 32; implicitHeight: 32
+            // Blend feedback over the translucent bar instead of adding an opaque tile.
+            color: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b,
+                !button.enabled ? 0 : button.down ? 0.18 : button.hovered ? 0.12 : button.checked ? 0.08 : 0)
+        }
     }
     component AppCombo: Basic.ComboBox {
         property bool removableConnections: false
@@ -1052,6 +1073,12 @@ Kirigami.ApplicationWindow {
                                 spacing: Kirigami.Units.largeSpacing
                                 OptionCheck { text: qsTr("Use all my monitors for the remote session"); optionKey: "useMultimon" }
                                 OptionCheck { text: qsTr("Resize the remote desktop when the window changes"); optionKey: "dynamicResolution" }
+                                OptionCheck {
+                                    objectName: "maximizeToFullscreen"
+                                    text: qsTr("Use full screen when maximizing")
+                                    optionKey: "maximizeToFullscreen"
+                                }
+                                Note { text: qsTr("When enabled, the connection bar's window controls appear only in full screen.") }
                                 OptionCheck { text: qsTr("Hide the connection bar's reveal line when unpinned"); optionKey: "hideConnectionBarHandle" }
                             }
                             Note { text: qsTr("Use the connection bar to switch full screen. When shortcut forwarding is off, Ctrl+Alt+Enter switches full screen and Ctrl+Alt+Home reveals the bar.") }
@@ -1299,7 +1326,7 @@ Kirigami.ApplicationWindow {
             onPlacementChanged: function(edge, offset, width, pinned) { sessionDisplays.saveBar(sessionView, edge, offset, width, pinned) }
             contentItem: GridLayout {
                 id: toolbarGrid
-                columns: toolbar.sideEdge ? 1 : 7
+                columns: toolbar.sideEdge ? 1 : (root.fullScreen || !root.flag("maximizeToFullscreen") ? 7 : 4)
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
                 SessionToolButton { objectName: "connectionBarPinButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: toolbar.pinned ? "window-pin" : "window-unpin"; checkable: true; checked: toolbar.pinned; onClicked: toolbar.pinned = checked; ToolTip.text: toolbar.pinned ? qsTr("Unpin the connection bar") : qsTr("Pin the connection bar"); ToolTip.visible: hovered }
@@ -1391,9 +1418,9 @@ Kirigami.ApplicationWindow {
                     }
                 }
                 SessionToolButton { objectName: "sessionActionsButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "view-more-symbolic"; onClicked: sessionMenu.popup(); ToolTip.text: qsTr("Session actions"); ToolTip.visible: hovered }
-                SessionToolButton { objectName: "connectionBarMinimizeButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "window-minimize"; onClicked: sessionDisplays.minimize(); ToolTip.text: qsTr("Minimize"); ToolTip.visible: hovered }
-                SessionToolButton { Layout.fillWidth: toolbar.sideEdge; icon.name: root.fullScreen ? "view-restore" : "view-fullscreen"; onClicked: root.toggleFullscreen(); ToolTip.text: root.fullScreen ? qsTr("Restore window") : qsTr("Full screen"); ToolTip.visible: hovered }
-                SessionToolButton { objectName: "connectionBarDisconnectButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "window-close"; onClicked: root.requestDisconnect(); ToolTip.text: qsTr("Disconnect"); ToolTip.visible: hovered }
+                SessionToolButton { objectName: "connectionBarMinimizeButton"; visible: root.fullScreen || !root.flag("maximizeToFullscreen"); Layout.fillWidth: toolbar.sideEdge; icon.name: "window-minimize"; onClicked: sessionDisplays.minimize(); ToolTip.text: qsTr("Minimize"); ToolTip.visible: hovered }
+                SessionToolButton { objectName: "connectionBarFullscreenButton"; visible: root.fullScreen || !root.flag("maximizeToFullscreen"); Layout.fillWidth: toolbar.sideEdge; icon.name: root.fullScreen ? "view-restore" : "view-fullscreen"; onClicked: root.toggleFullscreen(); ToolTip.text: root.fullScreen ? qsTr("Restore window") : qsTr("Full screen"); ToolTip.visible: hovered }
+                SessionToolButton { objectName: "connectionBarDisconnectButton"; visible: root.fullScreen || !root.flag("maximizeToFullscreen"); Layout.fillWidth: toolbar.sideEdge; icon.name: "window-close"; onClicked: root.requestDisconnect(); ToolTip.text: qsTr("Disconnect"); ToolTip.visible: hovered }
             }
         }
         Menu {
@@ -1430,10 +1457,12 @@ Kirigami.ApplicationWindow {
         maximumHeight: Screen.height - Kirigami.Units.gridUnit * 4
         padding: root.pageMargin
         Component.onCompleted: {
-            background.border.width = 1
+            // Native dialog windows use the same compositor decoration as the
+            // client. Only embedded dialogs need our rounded border/shadow.
+            background.border.width = Qt.binding(function() { return popupType === Popup.Item ? 1 : 0 })
             background.border.color = Qt.binding(function() { return root.borderColor })
             background.color = Qt.binding(function() { return root.surfaceColor })
-            background.radius = root.cornerRadius
+            background.radius = Qt.binding(function() { return popupType === Popup.Item ? root.cornerRadius : 0 })
             if (footer) {
                 footer.leftPadding = root.pageMargin
                 footer.rightPadding = root.pageMargin
@@ -1754,6 +1783,11 @@ Kirigami.ApplicationWindow {
                             }
                         }
                         OptionCheck { text: qsTr("Reconnect if the connection is dropped"); optionKey: "reconnect" }
+                        OptionCheck {
+                            objectName: "quickMaximizeToFullscreen"
+                            text: qsTr("Use full screen when maximizing")
+                            optionKey: "maximizeToFullscreen"
+                        }
                         OptionCheck { text: qsTr("Hide the connection bar's reveal line"); optionKey: "hideConnectionBarHandle" }
                         AppCheck {
                             text: qsTr("Ask before disconnecting")

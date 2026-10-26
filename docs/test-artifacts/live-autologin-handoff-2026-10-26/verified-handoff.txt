@@ -1,0 +1,17 @@
+Mon Oct 26 09:39:57 UTC 2026
+ActiveSession=1
+Display=1
+SESSION  UID USER  SEAT  LEADER CLASS   TTY  IDLE SINCE
+      1 1000 fluff seat0 683    user    tty1 no   -
+     17 1000 fluff seat0 6463   user    tty3 no   -
+      2 1000 fluff -     715    manager -    no   -
+      3 1000 fluff -     2412   user    -    no   -
+     36 1000 fluff seat0 12295  user    tty3 no   -
+
+5 sessions listed.
+b false
+Oct 26 09:39:19 flufflinux-live fnrdp-host[11020]: No hosted desktop; physical input returned directly to the local seat
+Oct 26 09:39:39 flufflinux-live fnrdp-host[11020]: Restored the authenticated retained desktop after login handoff for fluff
+active
+active
+{"mode":"tls","active":true,"hosting":true}

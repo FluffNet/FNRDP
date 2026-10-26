@@ -89,10 +89,13 @@ impl Mode {
             Self::Raw => RDPGFX_CODECID_UNCOMPRESSED,
         }
     }
+    fn for_encoder(self, hardware: bool) -> Self {
+        if self == Self::Raw || (hardware && self.native()) { self } else { Self::Avc420 }
+    }
     fn fallback(self) -> Option<Self> {
         match self {
-            Self::Av1 | Self::NativeH264 | Self::NativeH264Split => Some(Self::Avc444v2),
-            Self::Avc444v2 => Some(Self::Avc444),
+            Self::Av1 | Self::NativeH264 | Self::NativeH264Split => Some(Self::Avc420),
+            Self::Avc444v2 => Some(Self::Avc420),
             Self::Avc444 => Some(Self::Avc420),
             Self::Avc420 => Some(Self::Raw),
             Self::Raw => None,
@@ -132,6 +135,9 @@ fn select(caps: &[HostGfxCapset], h264: bool, preference: &str) -> Option<(HostG
             } else {
                 Mode::Avc444v2
             };
+            // Standard RDP clients always use AVC420. Full-color codecs are
+            // reserved for the separately negotiated native GPU pipeline.
+            let mode = mode.for_encoder(false);
             if mode == Mode::Raw {
                 cap.flags |= RDPGFX_CAPS_FLAG_AVC_DISABLED;
             }
@@ -291,7 +297,7 @@ struct State {
     preference: String,
     flow: Flow,
     generation: u64,
-    compatibility_encoder: bool,
+    mac_client: bool,
 }
 unsafe extern "C" fn caps(context: *mut HostGfx, pdu: *const HostGfxCaps) -> u32 {
     unsafe {
@@ -312,18 +318,24 @@ unsafe extern "C" fn caps(context: *mut HostGfx, pdu: *const HostGfxCaps) -> u32
                 );
             }
         }
-        let Some((mut cap, mode)) = select(advertised, state.h264, &state.preference) else {
-            return 50;
-        };
         // Windows App for macOS acknowledges low-delay AVC444 without showing
         // pixels. Its capability profile also identifies versions that report
-        // an unspecified OS type. Keep AVC444 using the interoperable encoder.
-        state.compatibility_encoder |= advertised.iter().any(|c| {
+        // an unspecified OS type. Codec negotiation must not force a CPU
+        // encoder: standard AVC420 can use the host's hardware encoder.
+        state.mac_client |= advertised.iter().any(|c| {
             c.version == RDPGFX_CAPVERSION_103 && c.flags & RDPGFX_CAPS_FLAG_AVC_DISABLED != 0
         }) && advertised
             .iter()
             .any(|c| c.version == RDPGFX_CAPVERSION_107 && c.flags & 0x80 != 0)
             && advertised.iter().any(|c| c.version == 0xb0300);
+        let preference = if state.mac_client && state.preference != "uncompressed" {
+            "avc420"
+        } else {
+            &state.preference
+        };
+        let Some((mut cap, mode)) = select(advertised, state.h264, preference) else {
+            return 50;
+        };
         let confirm = HostGfxConfirm { capsSet: &mut cap };
         let result = (*context)
             .CapsConfirm
@@ -526,7 +538,7 @@ impl Channel {
                     "Full-color encoding shared between the GPU and CPU"
                 } else if hardware {
                     ""
-                } else if self.state.compatibility_encoder {
+                } else if self.state.mac_client {
                     "Compatibility encoder selected for this client"
                 } else {
                     "Hardware H.264 encoding is unavailable for this desktop; using software"
@@ -570,7 +582,7 @@ impl Channel {
                     suspended: false,
                 },
                 generation: 0,
-                compatibility_encoder: matches!(
+                mac_client: matches!(
                     freerdp_settings_get_uint32((*rdp).settings, FreeRDP_OsMajorType),
                     3 | 6
                 ),
@@ -663,7 +675,7 @@ impl Channel {
                 && self.state.mode.is_some()
                 && self.native.is_none()
                 && self.native_offer_started.get_or_insert_with(Instant::now).elapsed() < Duration::from_secs(8)
-                && !self.state.compatibility_encoder
+                && !self.state.mac_client
                 && !matches!(
                     std::env::var("FNRDP_HOST_ENCODER").as_deref(),
                     Ok("freerdp" | "x264")
@@ -676,11 +688,10 @@ impl Channel {
                 native.set_rate(self.target_rate);
                 native.poll();
                 if self.state.mode.is_some_and(Mode::native) && native.failed {
-                    self.fallback_native("Native graphics channel or decoder failed");
+                    self.fallback_avc420("Native graphics channel or decoder failed");
                     return Ok(true);
                 }
-                if native.ready && !native.failed && (!self.native_selected || native.retry_cpu) {
-                    native.retry_cpu = false;
+                if native.ready && !native.failed && !self.native_selected {
                     self.native_selected = true;
                     self.state.mode = Some(Mode::for_codec(native.codec));
                     self.reset_surface = true;
@@ -814,7 +825,7 @@ impl Channel {
                 return false;
             }
             if self.state.mode != Some(Mode::Raw)
-                && !self.state.compatibility_encoder
+                && !self.state.mac_client
                 && std::env::var("FNRDP_HOST_ENCODER").as_deref() != Ok("freerdp")
                 && (self.state.mode.is_some_and(Mode::native)
                     || std::env::var("FNRDP_HOST_DIRECT_RDPGFX").as_deref()==Ok("1")
@@ -835,23 +846,32 @@ impl Channel {
                         self.state.mode = Some(mode);
                         mode
                     } else {
-                        self.fallback_native("Native encoding unavailable for this output layout");
-                        Mode::Avc444v2
+                        self.fallback_avc420("Native encoding unavailable for this output layout");
+                        Mode::Avc420
                     };
-                    let Some(surfaces) = tiles::Surfaces::new_mode(
+                    let surfaces = tiles::Surfaces::new_mode(
                         context,
                         &monitors,
                         w,
                         h,
                         self.target_rate,
                         fallback_mode,
-                    ) else {
+                    );
+                    if let Some(surfaces) = surfaces {
+                        surfaces
+                    } else if fallback_mode.native() {
+                        self.fallback_avc420("No fully accelerated native encoder; using AVC420");
+                        let Some(surfaces) = tiles::Surfaces::new_mode(
+                            context, &monitors, w, h, self.target_rate, Mode::Avc420,
+                        ) else { return false; };
+                        surfaces
+                    } else {
                         return false;
-                    };
-                    surfaces
+                    }
                 } else {
                     return false;
                 };
+                self.apply_encoder_policy(surfaces.hardware() && surfaces.gpu_conversion());
                 eprintln!(
                     "Graphics surface ready: {w}x{h}, {} independent surfaces, {}",
                     surfaces.len(),
@@ -888,10 +908,14 @@ impl Channel {
                 return false;
             }
             self.realtime = if self.state.mode != Some(Mode::Raw)
-                && !self.state.compatibility_encoder
                 && std::env::var("FNRDP_HOST_ENCODER").as_deref() != Ok("freerdp")
             {
                 encoder::Encoder::new(w, h, self.target_rate)
+                    .filter(|encoder| !self.state.mac_client || encoder.hardware())
+                    .and_then(|mut encoder| {
+                        if self.state.mac_client { encoder.desktop601()?; }
+                        Some(encoder)
+                    })
             } else {
                 None
             };
@@ -899,7 +923,8 @@ impl Channel {
                 self.encoder = None;
                 self.state.mode = Some(Mode::Raw);
             }
-            if self.state.compatibility_encoder {
+            self.apply_encoder_policy(self.realtime.as_ref().is_some_and(encoder::Encoder::fully_accelerated));
+            if self.state.mac_client && self.realtime.is_none() {
                 eprintln!(
                     "Graphics compatibility: system encoder selected for macOS AVC interoperability"
                 );
@@ -913,6 +938,18 @@ impl Channel {
             );
             true
         }
+    }
+    fn apply_encoder_policy(&mut self, hardware: bool) {
+        let Some(mode) = self.state.mode else { return; };
+        let hardware = hardware && !(mode == Mode::NativeH264Split
+            && std::env::var("FNRDP_HOST_CPU_COLOR_ENCODER").as_deref() == Ok("1"));
+        let selected = mode.for_encoder(hardware);
+        if selected == mode { return; }
+        if mode.native() && let Some(native) = &mut self.native {
+            native.fail("Software encoding uses standard AVC420");
+        }
+        self.state.mode = Some(selected);
+        eprintln!("Software encoding policy: using {}", selected.name());
     }
     fn prepare_desktop(&mut self, w: u32, h: u32) {
         self.desktop = if self.state.mode.is_some_and(Mode::native)
@@ -1011,7 +1048,7 @@ impl Channel {
             if mode != Mode::Raw
                 && let Some(encoder) = &mut self.realtime
             {
-                encoded = encoder.encode(pixels, mode, &changed);
+                encoded = encoder.encode_video(pixels, mode, &changed);
                 if let Some(streams) = &mut encoded {
                     let meta = HostH264Meta {
                         numRegionRects: 1,
@@ -1039,6 +1076,10 @@ impl Channel {
                         "Low-delay H.264 encoder unavailable; trying the system FreeRDP encoder"
                     );
                     self.realtime = None;
+                    if mode != Mode::Avc420 {
+                        self.fallback_avc420("Hardware encoding failed; software uses AVC420");
+                        return self.send(pixels, w, h, (0, 0, w, h));
+                    }
                     if self.encoder.as_mut().is_none_or(|e| !e.reset(w, h)) {
                         result = -1;
                     }
@@ -1072,7 +1113,7 @@ impl Channel {
                 } else {
                     pixels
                 };
-                if self.state.compatibility_encoder && matches!(mode, Mode::Avc444v2 | Mode::Avc420) {
+                if self.state.mac_client && matches!(mode, Mode::Avc444v2 | Mode::Avc420) {
                     encoded = mac::encode(encoder, pixels, coded_width, coded_height, mode);
                     if let Some(streams) = &mut encoded {
                         let meta = HostH264Meta {
@@ -1301,13 +1342,13 @@ impl Channel {
         let elapsed = if direct { started.elapsed() } else { self.tiles.as_ref()?.elapsed() };
         Some(self.finish_tiles(result, self.state.mode.unwrap(), frame, elapsed))
     }
-    fn fallback_native(&mut self, reason: &str) {
+    fn fallback_avc420(&mut self, reason: &str) {
         if let Some(native) = &mut self.native {
             if !native.failed {
                 native.fail(reason);
             }
         }
-        self.state.mode = Some(Mode::Avc444v2);
+        self.state.mode = Some(Mode::Avc420);
         self.reset_surface = true;
         self.native_redraw = true;
         self.frames_started = false;
@@ -1353,11 +1394,17 @@ impl Channel {
     ) -> bool {
         let Some(result) = result else {
             if mode.native() {
-                self.fallback_native("Native graphics encoding or delivery failed");
+                self.fallback_avc420("Native graphics encoding or delivery failed");
                 return true;
             }
-            // Do not start a fallback inside an incomplete wire frame.
-            // Individual encoder failures already retry in software locally.
+            // A hardware-to-software encoder transition returns before the
+            // surface layer starts its wire frame. Recreate all histories in
+            // AVC420 rather than sending software AVC444 under the old mode.
+            if mode != Mode::Avc420 && self.tiles.as_ref().is_some_and(|t| !t.hardware() || !t.gpu_conversion()) {
+                self.fallback_avc420("Output encoder fell back to software; using AVC420");
+                return true;
+            }
+            // Other failures may occur inside a wire frame; do not retry it.
             eprintln!("Independent graphics surface encoding or transport failed");
             return false;
         };
@@ -1831,12 +1878,24 @@ mod tests {
         }
     }
     #[test]
+    fn software_streams_use_avc420_while_hardware_keeps_its_mode() {
+        for mode in [Mode::Av1, Mode::NativeH264, Mode::NativeH264Split,
+            Mode::Avc444v2, Mode::Avc444, Mode::Avc420] {
+            assert_eq!(mode.for_encoder(false), Mode::Avc420);
+            assert_eq!(mode.for_encoder(true), if mode.native() { mode } else { Mode::Avc420 });
+        }
+        assert_eq!(Mode::Raw.for_encoder(false), Mode::Raw);
+        for mode in [Mode::Av1, Mode::NativeH264, Mode::NativeH264Split] {
+            assert_eq!(mode.fallback(), Some(Mode::Avc420));
+        }
+    }
+    #[test]
     fn capabilities_select_only_advertised_supported_formats() {
         let caps = [
             cap(RDPGFX_CAPVERSION_81, RDPGFX_CAPS_FLAG_AVC420_ENABLED),
             cap(RDPGFX_CAPVERSION_107, 0),
         ];
-        assert_eq!(select(&caps, true, "").unwrap().1, Mode::Avc444v2);
+        assert_eq!(select(&caps, true, "").unwrap().1, Mode::Avc420);
         assert_eq!(select(&caps, true, "avc420").unwrap().1, Mode::Avc420);
         assert_eq!(select(&caps, false, "").unwrap().1, Mode::Raw);
         assert_eq!(select(&caps[..1], true, "").unwrap().1, Mode::Avc420);
@@ -1855,7 +1914,7 @@ mod tests {
     #[test]
     fn graphics_fallbacks_are_bounded_and_keep_enhanced_formats_first() {
         let mut mode = Some(Mode::Avc444v2);
-        for expected in [Mode::Avc444v2, Mode::Avc444, Mode::Avc420, Mode::Raw] {
+        for expected in [Mode::Avc444v2, Mode::Avc420, Mode::Raw] {
             assert_eq!(mode, Some(expected));
             mode = mode.unwrap().fallback();
         }

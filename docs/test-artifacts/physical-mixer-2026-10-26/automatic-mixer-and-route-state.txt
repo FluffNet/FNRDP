@@ -1,0 +1,15 @@
+Simple mixer control 'PCM',0
+  Capabilities: pvolume pswitch pswitch-joined
+  Playback channels: Front Left - Front Right
+  Limits: Playback 0 - 175
+  Mono:
+  Front Left: Playback 175 [100%] [0.00dB] [on]
+  Front Right: Playback 175 [100%] [0.00dB] [on]
+2007	alsa_output.pci-0000_13_00.1.hdmi-stereo-extra1	PipeWire	s32le 2ch 48000Hz	SUSPENDED
+2010	fnrdp_host_1000_HDMI_3	PipeWire	s32le 2ch 48000Hz	SUSPENDED
+2017	fnrdp_host_1000_Generic_0	PipeWire	s32le 2ch 48000Hz	SUSPENDED
+2023	fnrdp_host_1000_A3_0	PipeWire	s24le 2ch 48000Hz	SUSPENDED
+1856	2007	518	PipeWire	float32le 2ch 48000Hz
+251372
+Saved native default: alsa_output.usb-SteelSeries_Arctis_Nova_3-00.analog-stereo
+Pending native recovery: True
