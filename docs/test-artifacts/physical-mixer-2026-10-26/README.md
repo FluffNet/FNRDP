@@ -43,8 +43,16 @@ coverage includes range validation, independently resolving native headphones
 when RDP selected a monitor, absent-device fallback and exclusion of dummy,
 remote and unplugged outputs. Package integrity reported 63 files, zero altered.
 
-The corrected package is installed on shy-pc. Auditory confirmation of the
-updated automatic path and the monitor-RDP/headphones-native matrix is pending
-user participation. Missing-device fallback is covered by automated fixtures;
-a physical unplug test has not been performed. Other machines have not yet
-received this audio candidate.
+The corrected package is installed on shy-pc. The user confirmed audible
+playback from the Dell monitor during RDP. After disconnecting, the user signed
+in natively and confirmed automatic playback through the saved SteelSeries
+headphones without changing the output or reopening Firefox: "It did. perfect".
+The read-only verification found the original Firefox PID 251372, the headset
+as default, hardware PCM 175/175 at 0 dB, and pending recovery false. See
+verified-native-return.txt. This confirms monitor-RDP/headphones-native choice
+separation and browser continuity on the corrected candidate.
+
+Automatic headset gain was measured at the native level during RDP; direct
+headset listening on this final candidate remains a separate check. Missing-
+device fallback is covered by automated fixtures; a physical unplug test has
+not been performed. Other machines have not yet received this audio candidate.
