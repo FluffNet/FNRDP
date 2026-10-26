@@ -9,21 +9,6 @@ restart pipewire-pulse, restart the entire PipeWire graph, then recover. Each
 sequence took about 11 seconds. These logs confirm the disruptive recovery
 sequence, but do not directly establish Firefox's internal failure state.
 
-### Additional user observation about the pre-patch behavior
-
-The recovery delay also occurred with playback redirected to the client's own
-audio device. In that path, audio recovered properly and Firefox did not need to
-be reopened. With playback on the remote computer's physical devices, Firefox
-remained silent until reopened. These are two distinct symptoms: the delay was
-shared, while the browser restart requirement was specific to physical-host
-playback in the user's observation.
-
-This narrows further investigation toward physical-output removal/recreation
-and application routing across that handover. It does not by itself establish
-which operation stranded Firefox, nor verify the patched physical playback path.
-The user's impression that the delay is now resolved is encouraging, but audible
-Firefox recovery after a real physical-device handover remains unverified.
-
 The new order checks playback, refreshes WirePlumber hardware/routing policy,
 and only escalates to audio-server restarts if playback still fails. Healthy
 audio is left alone, and a changed seat cancels recovery. Hardware discovery is
