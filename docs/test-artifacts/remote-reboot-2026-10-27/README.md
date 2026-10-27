@@ -86,6 +86,22 @@ These are actual VM reboots, not simulated shutdown results. Physical-device
 graphics feel is unrelated and was not tested. This update was installed only
 on dev-vm; the other machines' installed runtimes were not changed.
 
+## Actual Plasma menu click follow-up
+
+At 16:06-16:07 Asia/Jerusalem, opened the normal Wayland FNRDP window on
+shy-pc and connected to dev-vm. Used the live window's pointer input to open
+Plasma's application menu, click **Restart**, and click **Restart Now** in
+Plasma's confirmation screen. No direct shutdown D-Bus method, terminal reboot
+command, or simulated shutdown was used for this follow-up. The live window
+was observed through a localhost-only test viewer; its clicks were delivered
+as mouse events to that FNRDP window and forwarded over the real RDP session.
+
+The diagnostic SSH connection was closed before the menu clicks. The host
+rebooted: boot ID changed from `5f330b57-cac6-4a3f-84fa-f72d5b0b5167` to
+`7042e535-8ab5-4fc5-80c4-4c923d7bced9`. At 16:07:50, the new boot reported
+uptime under one minute. This verifies the actual Plasma-menu route in
+addition to the earlier direct invocation of the same Plasma action.
+
 ## References
 
 - [Plasma shutdown ordering](https://github.com/KDE/plasma-workspace/blob/v6.8.1/startkde/plasma-shutdown/shutdown.cpp)
