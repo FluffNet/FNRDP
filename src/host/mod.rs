@@ -1219,6 +1219,8 @@ unsafe fn send_frame(peer: *mut HostPeer) -> bool {
 // takeover must revoke recovery grants, unlike an interrupted network link.
 unsafe fn end_connection(peer: *mut HostPeer, state: &mut PeerState, reason: u32) {
     let rdp = (*(*peer).context.cast::<HostContext>()).rdp;
+    // This is the server Error Info PDU namespace, not a client fatal code.
+    eprintln!("Closing RDP peer: server_error_info={reason}");
     state.authenticated = false;
     state.close_sent = true;
     freerdp_set_error_info(rdp, reason);

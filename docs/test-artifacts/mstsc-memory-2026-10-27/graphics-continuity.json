@@ -1,0 +1,7 @@
+{
+  "performance_records": 561,
+  "largest_gap_seconds": 14.998,
+  "fixture_start_utc": "2026-10-27T08:23:25Z",
+  "fixture_end_utc": "2026-10-27T09:33:25Z",
+  "note": "The fixture contains deliberate ten-second idle phases; performance logs are emitted after frames, on a five-second reporting interval."
+}

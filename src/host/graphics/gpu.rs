@@ -300,6 +300,7 @@ pub(crate) struct Converter {
 }
 impl Converter {
     pub fn hardware(&self) -> bool { self.hardware }
+    pub(super) fn cached_surfaces(&self) -> usize { self.targets.len() }
     pub(super) fn set_desktop601(&mut self) {
         self.desktop601 = true;
         for target in &mut self.targets { target.part = None; }

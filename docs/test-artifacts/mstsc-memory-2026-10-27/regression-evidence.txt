@@ -37,3 +37,22 @@ Thread 21 (Thread 0x7f210e7f36c0 (LWP 49525) "host::graphics:"):
 HARDWARE SOAK
 test host::graphics::worker::tests::hardware_avc420_memory_soak ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 4200.18s
+
+FINAL LOGGING-ONLY BUILD
+No compiler warnings in resource-diagnostics-build.log.
+test result: ok. 375 passed; 0 failed; 38 ignored; 0 measured; 0 filtered out; finished in 29.96s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+GPU COUNTER CHECK
+GPU encoder stages/frame: conversion 0.66 ms, RGB upload 0.50 ms, codec 5.58 ms (h264_vaapi); cached VA surfaces=1
+GPU encoder stages/frame: conversion 0.56 ms, RGB upload 0.50 ms, codec 5.88 ms (h264_vaapi); cached VA surfaces=1
+GPU encoder stages/frame: conversion 0.55 ms, RGB upload 0.49 ms, codec 5.86 ms (h264_vaapi); cached VA surfaces=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 412 filtered out; finished in 15.16s
+
+FINAL PACKAGE SHA-256
+fdd6d1877145e1738d0d14e9584d5bd253b0f15107a012c1403b98eaf7243da4  fnrdp-memory-2026.11-2-x86_64.pkg.tar.zst
