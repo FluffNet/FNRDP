@@ -1,6 +1,6 @@
 <RCC><qresource prefix="/">
   <file alias="qml/Main.qml">../qml/Main.qml</file>
-  <file alias="qml/icons/close.svg">../qml/icons/close.svg</file>
+  <file alias="qml/icons/remove.svg">../qml/icons/remove.svg</file>
   <file alias="qml/HostLogin.qml">../qml/HostLogin.qml</file>
   <file alias="qml/ConnectionBar.qml">../qml/ConnectionBar.qml</file>
   <file alias="qml/Checks.qml">../qml/Checks.qml</file>

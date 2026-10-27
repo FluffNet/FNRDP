@@ -337,14 +337,12 @@ Kirigami.ApplicationWindow {
             width: Math.min(implicitWidth, parent.width)
             spacing: 8
             Kirigami.Icon {
-                readonly property bool closeIcon: control.icon.name === "window-close" || control.icon.name === "dialog-close"
                 visible: control.icon.name.length > 0 || control.icon.source.toString().length > 0
                 Layout.preferredWidth: 20
                 Layout.preferredHeight: 20
                 Layout.alignment: Qt.AlignVCenter
-                source: closeIcon ? Qt.resolvedUrl("icons/close.svg")
-                    : control.icon.source.toString().length > 0 ? control.icon.source : control.icon.name
-                isMask: !closeIcon
+                source: control.icon.source.toString().length > 0 ? control.icon.source : control.icon.name
+                isMask: true
                 color: root.textColor
                 Accessible.ignored: true
             }
@@ -491,7 +489,7 @@ Kirigami.ApplicationWindow {
                     visible: combo.removableConnections
                     implicitWidth: 28; implicitHeight: 28
                     Accessible.name: qsTr("Forget %1").arg(historyRow.text)
-                    contentItem: Kirigami.Icon { source: "window-close"; isMask: true; implicitWidth: 14; implicitHeight: 14; color: "#da4453" }
+                    contentItem: Kirigami.Icon { source: Qt.resolvedUrl("icons/remove.svg"); implicitWidth: 14; implicitHeight: 14 }
                     background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
                     onClicked: {
                         const computer = historyRow.text

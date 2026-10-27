@@ -5,15 +5,15 @@
   "services": {
     "fnrdp-host.service": {
       "ActiveState": "active",
-      "MainPID": "143761"
+      "MainPID": "153033"
     },
     "fnrdp-host@mai.service": {
       "ActiveState": "active",
-      "MainPID": "143705"
+      "MainPID": "153014"
     },
     "fnrdp-host-guard@mai.service": {
       "ActiveState": "active",
-      "MainPID": "143704"
+      "MainPID": "153012"
     }
   },
   "package_check": "fnrdp: no mtree file",

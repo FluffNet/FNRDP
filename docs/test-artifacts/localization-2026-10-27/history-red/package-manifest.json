@@ -1,5 +1,5 @@
 {
-  "/usr/bin/fnrdp": "d0e23d87b37e854f54a01a5410b673e0182eac7e8337e6e866bbd5bd77970cd9",
+  "/usr/bin/fnrdp": "93ac7610b72d90b0242909809d70c6343bfadc52ecd4c687153b97ceb4180e50",
   "/usr/bin/fnrdp-host": "cf59e3adfc725221d8072c8748447966a252f0ba89556320ed717c9fb5edf61a",
   "/usr/lib/security/pam_fnrdp_wallet.so": "a8058168f26347a4e8439da851e443c6d7487e24b0663009cf6db467348a2d9e",
   "/usr/lib/systemd/system/fnrdp-host@.service": "cdc48666e37853b08cfd1480a1af90b8a101e23a47a2e1d855fc6bf33521712d",
