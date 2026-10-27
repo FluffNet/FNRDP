@@ -51,6 +51,8 @@ Item {
                 qtBridge.io({ op: "write", path: arg("--check-credentials-resize") + "/failure.txt", text: e.message });
             if (launch && has("--check-error-dialogs"))
                 qtBridge.io({ op: "write", path: arg("--check-error-dialogs") + "/failure.txt", text: e.message });
+            if (launch && has("--check-info-pin"))
+                qtBridge.io({ op: "write", path: arg("--check-info-pin") + "/failure.txt", text: e.message });
             done(9);
         }
     }
@@ -197,6 +199,8 @@ Item {
             checkLauncherReturn();
         else if (has("--check-error-dialogs"))
             checkErrorDialogs();
+        else if (has("--check-info-pin"))
+            checkInformationPin();
         else if (has("--check-loading-animation"))
             checkLoadingAnimation();
         else if (has("--check-playback-popup"))
@@ -553,6 +557,34 @@ Item {
             });
         }
         until(function () { return !passwords.busy; }, function () { run(0); });
+    }
+    function checkInformationPin() {
+        const dialog = find("connectionInformationDialog"), nativeWindow = find("connectionInformationWindow");
+        function outsideClick() {
+            qtBridge.mouse(window, 0, Qt.point(5, 5), 0);
+            qtBridge.mouse(window, 1, Qt.point(5, 5), 1);
+            qtBridge.mouse(window, 2, Qt.point(5, 5), 0);
+        }
+        dialog.open();
+        until(function() { return dialog.opened && nativeWindow.active; }, function() {
+            click("connectionInformationPinButton");
+            require(dialog.pinned && !nativeWindow.closeOnFocusLoss, "Pin did not disable focus-loss dismissal");
+            require(!find("connectionInformationOutsideArea").visible, "Pinned dialog still intercepts outside clicks");
+            outsideClick();
+            after(200, function() {
+                require(dialog.opened, "Pinned information closed after an outside click");
+                nativeWindow.requestActivate();
+                capture(dialog, arg("--check-info-pin") + "/pinned.png", function() {
+                    click("connectionInformationPinButton");
+                    require(!dialog.pinned && nativeWindow.closeOnFocusLoss, "Unpin did not restore focus-loss dismissal");
+                    outsideClick();
+                    until(function() { return !dialog.opened && !nativeWindow.visible; }, function() {
+                        io({op:"write", path:arg("--check-info-pin") + "/result.txt", text:"PASS pinned ignores outside clicks; unpinned closes"});
+                        done(0);
+                    });
+                });
+            });
+        });
     }
     function checkErrorDialogs() {
         const results = [];
@@ -1089,7 +1121,7 @@ Item {
                             x = Math.round(Number(command.x) + Number(command.dx || 300) * Math.sin(phase));
                             y = Math.round(Number(command.y) + Number(command.dy || 100) * Math.sin(phase * 2));
                             rdp.mouse(0x0800, x, y);
-                            after(8, move);
+                            after(Math.max(1, Number(command.interval || 8)), move);
                         }
                         move();
                         break;

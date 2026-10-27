@@ -1567,8 +1567,13 @@ Kirigami.ApplicationWindow {
         property string titleBarName
         property string closeButtonName
         property bool applicationIcon: false
+        property bool pinVisible: false
+        property bool pinned: false
+        property string pinButtonName
+        signal pinToggled(bool pinned)
         implicitWidth: Math.ceil(titleMetrics.advanceWidth) + closeButton.width
             + (applicationIcon ? 24 + Kirigami.Units.smallSpacing * 2 : 0)
+            + (pinVisible ? pinButton.width : 0)
         implicitHeight: Math.max(32, Math.ceil(captionTitle.implicitHeight) + Kirigami.Units.smallSpacing * 2)
         TextMetrics { id: titleMetrics; font: caption.dialog.font; text: caption.dialog.title }
         Item {
@@ -1577,7 +1582,7 @@ Kirigami.ApplicationWindow {
             property alias mouseY: titleHover.mouseY
             property alias containsMouse: titleHover.containsMouse
             anchors.left: parent.left
-            anchors.right: closeButton.left
+            anchors.right: pinButton.visible ? pinButton.left : closeButton.left
             height: parent.height
             DragHandler {
                 target: null
@@ -1614,6 +1619,23 @@ Kirigami.ApplicationWindow {
                     wrapMode: Text.Wrap
                 }
             }
+        }
+        AppToolButton {
+            id: pinButton
+            objectName: caption.pinButtonName
+            visible: caption.pinVisible
+            anchors.right: closeButton.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32
+            height: 32
+            flat: true
+            checkable: true
+            checked: caption.pinned
+            icon.name: caption.pinned ? "window-pin" : "window-unpin"
+            onClicked: caption.pinToggled(checked)
+            Accessible.name: caption.pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
+            ToolTip.text: Accessible.name
+            ToolTip.visible: hovered
         }
         AppToolButton {
             id: closeButton
@@ -2564,19 +2586,21 @@ Kirigami.ApplicationWindow {
         id: infoWindow
         objectName: "connectionInformationWindow"
         dialog: infoDialog
+        closeOnFocusLoss: !infoDialog.pinned
     }
     MouseArea {
         objectName: "connectionInformationOutsideArea"
         parent: root.contentItem
         anchors.fill: parent
         z: 1000
-        visible: infoDialog.opened
+        visible: infoDialog.opened && !infoDialog.pinned
         acceptedButtons: Qt.AllButtons
         onPressed: infoDialog.close()
     }
     AppDialog {
         id: infoDialog
         objectName: "connectionInformationDialog"
+        property bool pinned: false
         property string transportText: "TCP"
         property var traffic: null
         function updateTransport() {
@@ -2598,7 +2622,7 @@ Kirigami.ApplicationWindow {
         spacing: 0
         title: qsTr("Connection information")
         modal: false
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        closePolicy: pinned ? Popup.CloseOnEscape : Popup.CloseOnEscape | Popup.CloseOnPressOutside
         standardButtons: Dialog.Close
         onClosed: { infoWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
         onAboutToShow: {
@@ -2615,6 +2639,10 @@ Kirigami.ApplicationWindow {
             dialogWindow: infoWindow
             titleBarName: "connectionInformationTitleBar"
             closeButtonName: "connectionInformationCloseButton"
+            pinVisible: true
+            pinned: infoDialog.pinned
+            pinButtonName: "connectionInformationPinButton"
+            onPinToggled: function(pinned) { infoDialog.pinned = pinned }
         }
         ColumnLayout {
             width: parent.width
