@@ -337,12 +337,14 @@ Kirigami.ApplicationWindow {
             width: Math.min(implicitWidth, parent.width)
             spacing: 8
             Kirigami.Icon {
+                readonly property bool closeIcon: control.icon.name === "window-close" || control.icon.name === "dialog-close"
                 visible: control.icon.name.length > 0 || control.icon.source.toString().length > 0
                 Layout.preferredWidth: 20
                 Layout.preferredHeight: 20
                 Layout.alignment: Qt.AlignVCenter
-                source: control.icon.source.toString().length > 0 ? control.icon.source : control.icon.name
-                isMask: true
+                source: closeIcon ? Qt.resolvedUrl("icons/close.svg")
+                    : control.icon.source.toString().length > 0 ? control.icon.source : control.icon.name
+                isMask: !closeIcon
                 color: root.textColor
                 Accessible.ignored: true
             }

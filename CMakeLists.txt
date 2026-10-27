@@ -44,7 +44,7 @@ set(QT_ENTRY ${CMAKE_BINARY_DIR}/qt_entry.o)
 add_custom_command(OUTPUT ${QT_ENTRY}
     COMMAND Qt6::rcc --binary --no-compress --format-version 3 --output ${QML_RESOURCE} ${CMAKE_SOURCE_DIR}/packaging/qml_resources.qrc
     COMMAND ${CMAKE_COMMAND} -E env FNRDP_QML_RCC=${QML_RESOURCE} ${RUSTC} --edition=2024 --crate-type=lib --emit=obj -C opt-level=3 -C panic=abort ${CMAKE_SOURCE_DIR}/src/qt_entry.rs -o ${QT_ENTRY}
-    DEPENDS src/qt_entry.rs packaging/qml_resources.qrc qml/Main.qml qml/HostLogin.qml qml/ConnectionBar.qml qml/Checks.qml qml/SessionDisplays.qml LICENSE VERBATIM)
+    DEPENDS src/qt_entry.rs packaging/qml_resources.qrc qml/Main.qml qml/icons/close.svg qml/HostLogin.qml qml/ConnectionBar.qml qml/Checks.qml qml/SessionDisplays.qml LICENSE VERBATIM)
 set_source_files_properties(${QT_ENTRY} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
 add_executable(fnrdp ${QT_ENTRY} native/app.cpp native/localization.cpp native/places.cpp native/places.h native/ui_tools.cpp native/ui_tools.h native/clipboard_image.cpp native/clipboard_image.h native/backend.cpp native/backend.h native/credentials.cpp native/credentials.h native/session.cpp native/session.h native/monitor_layout.cpp native/monitor_layout.h native/session_displays.cpp native/session_displays.h native/surface.cpp native/surface.h)
 add_dependencies(fnrdp rust_core)
