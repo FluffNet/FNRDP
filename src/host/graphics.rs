@@ -378,6 +378,15 @@ struct H264 {
     range: Option<range::FullRange>,
 }
 impl H264 {
+    fn configure(encoder: &mut Option<Self>, mode: Mode, w: u32, h: u32) -> bool {
+        if mode == Mode::Raw {
+            // The wire mode is already selected. Retire the unused codec and
+            // its reference pictures instead of allocating another raw-size codec.
+            *encoder = None;
+            return true;
+        }
+        encoder.as_mut().is_some_and(|encoder| encoder.reset(w, h))
+    }
     fn new() -> Option<Self> {
         let context = unsafe { h264_context_new(1) };
         if context.is_null() {
@@ -432,6 +441,21 @@ impl Drop for H264 {
         unsafe {
             h264_context_free(self.context);
         }
+    }
+}
+#[cfg(test)]
+mod memory_cleanup_tests {
+    use super::*;
+    #[test]
+    fn uncompressed_mode_retires_codec_history_without_initializing_another_codec() {
+        let mut encoder = Some(H264::new().unwrap());
+        assert!(H264::configure(&mut encoder, Mode::Avc420, 64, 64));
+        assert!(encoder.is_some());
+        // Invalid codec dimensions are irrelevant for a mode that sends pixels.
+        assert!(H264::configure(&mut encoder, Mode::Raw, u32::MAX, u32::MAX));
+        assert!(encoder.is_none());
+        assert!(H264::configure(&mut encoder, Mode::Raw, 64, 64));
+        assert!(!H264::configure(&mut encoder, Mode::Avc420, 64, 64));
     }
 }
 pub struct Channel {
@@ -919,9 +943,14 @@ impl Channel {
             } else {
                 None
             };
-            if self.realtime.is_none() && self.encoder.as_mut().is_none_or(|e| !e.reset(w, h)) {
+            if self.realtime.is_none()
+                && !H264::configure(&mut self.encoder, self.state.mode.unwrap(), w, h)
+            {
                 self.encoder = None;
                 self.state.mode = Some(Mode::Raw);
+            }
+            if self.state.mode == Some(Mode::Raw) {
+                self.fallback_pixels = Vec::new();
             }
             self.apply_encoder_policy(self.realtime.as_ref().is_some_and(encoder::Encoder::fully_accelerated));
             if self.state.mac_client && self.realtime.is_none() {

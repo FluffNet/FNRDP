@@ -1400,7 +1400,15 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             let trace_loop=std::env::var("FNRDP_HOST_LOOP_TIMING").as_deref()==Ok("1");
             let mut loop_times=[Duration::ZERO;5];let mut loop_count=0u32;let mut loop_since=Instant::now();
+            let memory_started = Instant::now();
+            let mut memory_measured = memory_started;
             loop {
+                if memory_measured.elapsed() >= Duration::from_secs(60) {
+                    if let Some(memory) = crate::memory::diagnostic() {
+                        eprintln!("Session memory: age={}s {memory}", memory_started.elapsed().as_secs());
+                    }
+                    memory_measured = Instant::now();
+                }
                 if (*peer).activated == 0
                     && state.activation_started.elapsed() > Duration::from_secs(30)
                 {
@@ -1677,6 +1685,13 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
+        // Record the received state before Close/Disconnect replaces it with
+        // our own orderly shutdown reason. Client fatal codes are a different
+        // namespace and must not be inferred from these protocol values.
+        eprintln!("Peer ended: last_error={:#010x} disconnect={}",
+            freerdp_get_last_error((*peer).context),
+            freerdp_get_disconnect_ultimatum((*peer).context));
+        if let Some(memory) = crate::memory::diagnostic() { eprintln!("Peer memory at end: {memory}"); }
         // Preserve an account/startup refusal through Close and drain it before TLS is
         // destroyed, so clients receive a terminal error instead of a silent end.
         if state.connection_refused && !state.close_sent {
