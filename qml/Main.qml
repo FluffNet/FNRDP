@@ -103,7 +103,7 @@ Kirigami.ApplicationWindow {
         onTriggered: {
             const status = qtBridge.io({op: "graphics-status"});
             const graphics = status.value || {};
-            for (const key of ["fallbackReason", "decoderFallback", "encoder", "codec"])
+            for (const key of ["fallbackReason", "decoderFallback"])
                 if (typeof graphics[key] === "string") graphics[key] = qsTranslate("FNRDP", graphics[key]);
             root.graphicsStatus = graphics;
         }
@@ -112,13 +112,13 @@ Kirigami.ApplicationWindow {
     readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited ? 1 : rdp.networkQuality.level
     readonly property string authenticationMethod: {
         switch (rdp.sessionCapabilities.securityProtocol) {
-        case 0: return qsTr("Legacy RDP security")
-        case 1: return qsTr("TLS")
-        case 2: return qsTr("NLA (CredSSP)")
-        case 4: return qsTr("RDSTLS")
-        case 8: return qsTr("Extended NLA (CredSSP)")
-        case 16: return qsTr("RDS-AAD authentication")
-        default: return qsTr("Unknown")
+        case 0: return "Legacy RDP security"
+        case 1: return "TLS"
+        case 2: return "NLA (CredSSP)"
+        case 4: return "RDSTLS"
+        case 8: return "Extended NLA (CredSSP)"
+        case 16: return "RDS-AAD authentication"
+        default: return "Unknown"
         }
     }
     readonly property string connectionQualityText: graphicsStatus.graphicsLimited ? qsTr("Graphics performance limited") : [qsTr("Connection quality unavailable"),
@@ -624,8 +624,11 @@ Kirigami.ApplicationWindow {
     }
     component AppPassword: Kirigami.PasswordField {
         id: field
-        leftPadding: root.rightToLeft ? Kirigami.Units.smallSpacing + _rightActionsRow.width + 5 : 12
-        rightPadding: root.rightToLeft ? 12 : Kirigami.Units.smallSpacing + _rightActionsRow.width + 5
+        LayoutMirroring.enabled: false
+        LayoutMirroring.childrenInherit: true
+        horizontalAlignment: TextInput.AlignLeft
+        leftPadding: 12
+        rightPadding: Kirigami.Units.smallSpacing + _rightActionsRow.width + 5
         topPadding: 8; bottomPadding: 8
         color: root.textColor
         selectionColor: root.accentColor
@@ -2742,12 +2745,12 @@ Kirigami.ApplicationWindow {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
                 Label { objectName: "graphicsCodecLabel"; visible: !!root.graphicsStatus.reported; text: qsTr("Graphics: %1").arg(root.graphicsStatus.codec || ""); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-                Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? qsTr("hardware") : qsTr("software")) : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { objectName: "graphicsEncoderLabel"; text: root.graphicsStatus.reported ? qsTr("Encoder: %1 (%2)").arg(root.graphicsStatus.encoder || "").arg(root.graphicsStatus.hardwareEncoding ? "hardware" : "software") : qsTr("Host graphics capabilities were not reported"); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
                 Repeater {
                     model: root.graphicsStatus.monitors || []
                     Label { required property int index; required property var modelData; text: qsTr("Display %1: %2 Hz (maximum %3 Hz)").arg(index+1).arg(Number(modelData.refreshRate).toFixed(2)).arg(Number(modelData.maxRefreshRate || modelData.refreshRate).toFixed(2)); Layout.fillWidth:true; wrapMode:Text.Wrap }
                 }
-                Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? qsTr("GPU (shared encoder surfaces)") : qsTr("CPU")); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Label { visible: !!root.graphicsStatus.reported; text: qsTr("Color conversion: %1").arg(root.graphicsStatus.gpuConversion ? "GPU (shared encoder surfaces)" : "CPU"); Layout.fillWidth: true; wrapMode: Text.Wrap }
                 Label { visible: !!root.graphicsStatus.decoder; text: qsTr("Decoder: %1").arg(root.graphicsStatus.decoder || ""); Layout.fillWidth: true; wrapMode: Text.Wrap }
                 Repeater {
                     model: root.graphicsStatus.deliveredOutputs || []

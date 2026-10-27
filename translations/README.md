@@ -6,7 +6,12 @@ Swiss German spelling and Brazilian Portuguese wording have additional catalogs.
 Chinese, Serbian and Punjabi script choices remain distinct.
 
 The flat UTF-8 JSON catalogs are authored directly with Codex. Product names,
-protocol identifiers, units, addresses and account data retain their meaning.
+protocol identifiers, addresses and account data retain their meaning.
+Technical values remain English in every language: ms, KB/s, fps, Hz, bit,
+codec/encoder names and protocol names. Human labels and explanations remain
+translated. RTL layouts isolate number/unit pairs and dimensions so their data
+keeps left-to-right order. Password fields also remain left-to-right, with the
+reveal control on the right.
 The application, host sign-in window, Remote Desktop settings module, launchers,
 authorization prompt and connection-file type labels use the same catalogs.
 

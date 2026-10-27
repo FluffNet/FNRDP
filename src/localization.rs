@@ -11,7 +11,6 @@ use std::{
 #[derive(Default)]
 struct Catalog {
     messages: BTreeMap<String, J>,
-    right_to_left: bool,
 }
 fn catalog() -> &'static RwLock<Catalog> {
     static CATALOG: OnceLock<RwLock<Catalog>> = OnceLock::new();
@@ -58,10 +57,14 @@ fn initialize(input: &J) -> J {
             }
         }
     }
-    *catalog().write().unwrap() = Catalog {
-        messages,
-        right_to_left: rtl,
-    };
+    // Format authored templates before inserting host data. Addresses and other
+    // arguments must never be reinterpreted as measurement syntax.
+    for value in messages.values_mut() {
+        if let J::String(text) = value {
+            *text = paragraph(std::mem::take(text), rtl);
+        }
+    }
+    *catalog().write().unwrap() = Catalog { messages };
     J::obj([("language", selected.into()), ("rtl", rtl.into())])
 }
 fn translated(messages: &BTreeMap<String, J>, source: &str) -> Option<String> {
@@ -172,23 +175,131 @@ pub unsafe extern "C" fn fnrdp_translate(source: *const c_char) -> *mut c_char {
     let text = unsafe { CStr::from_ptr(source) }.to_string_lossy();
     let guard = catalog().read().unwrap();
     let value = translated(&guard.messages, &text).unwrap_or_default();
-    string(paragraph(value, guard.right_to_left))
+    string(value)
 }
 fn paragraph(value: String, right_to_left: bool) -> String {
+    if !right_to_left {
+        return value;
+    }
+    let value = isolate_measurements(value);
     // A sentence beginning with a protocol name such as TLS still belongs to
     // the RTL paragraph. Do not alter standalone identifiers or catalog data.
     let rtl_text = value
         .chars()
         .any(|c| matches!(c as u32, 0x590..=0x8ff | 0xfb1d..=0xfdff | 0xfe70..=0xfeff));
-    if right_to_left && rtl_text {
+    if rtl_text {
         format!("\u{200f}{value}")
     } else {
         value
     }
 }
+fn number_start(value: &str, end: usize) -> Option<usize> {
+    let bytes = value.as_bytes();
+    let mut start = end;
+    let mut digits = false;
+    while start > 0 && (bytes[start - 1].is_ascii_digit() || bytes[start - 1] == b'.') {
+        start -= 1;
+        digits |= bytes[start].is_ascii_digit();
+    }
+    if !digits {
+        return None;
+    }
+    if start > 0 && matches!(bytes[start - 1], b'%' | b'<' | b'-') {
+        start -= 1;
+    }
+    if start > 0 && bytes[start - 1].is_ascii_alphanumeric() {
+        return None;
+    }
+    Some(start)
+}
+fn isolate_measurements(value: String) -> String {
+    let mut spans = Vec::new();
+    for unit in ["KB/s", "fps", "Hz", "ms", "bit"] {
+        for (at, _) in value.match_indices(unit) {
+            let end = at + unit.len();
+            if value
+                .as_bytes()
+                .get(end)
+                .is_some_and(u8::is_ascii_alphanumeric)
+            {
+                continue;
+            }
+            if let Some(start) = number_start(&value, value[..at].trim_end().len()) {
+                spans.push((start, end));
+            }
+        }
+    }
+    for (at, _) in value.match_indices('×') {
+        let Some(start) = number_start(&value, value[..at].trim_end().len()) else {
+            continue;
+        };
+        let tail = &value[at + '×'.len_utf8()..];
+        let tail = tail.trim_start();
+        let offset = value.len() - tail.len();
+        let end = tail
+            .bytes()
+            .take_while(|c| c.is_ascii_digit() || matches!(c, b'%' | b'.'))
+            .count();
+        if end > 0 && tail[..end].bytes().any(|c| c.is_ascii_digit()) {
+            spans.push((start, offset + end));
+        }
+    }
+    spans.sort_unstable();
+    let mut merged: Vec<(usize, usize)> = Vec::new();
+    for (start, end) in spans {
+        if let Some(previous) = merged.last_mut() {
+            if start <= previous.1 {
+                previous.1 = previous.1.max(end);
+                continue;
+            }
+        }
+        merged.push((start, end));
+    }
+    let mut result = String::new();
+    let mut previous = 0;
+    for (start, end) in merged {
+        result.push_str(&value[previous..start]);
+        result.push('\u{2066}');
+        result.push_str(&value[start..end]);
+        result.push('\u{2069}');
+        previous = end;
+    }
+    result.push_str(&value[previous..]);
+    result
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rtl_measurements_preserve_number_unit_and_dimension_order() {
+        assert_eq!(
+            paragraph("הורדה: %1 KB/s".into(), true),
+            "\u{200f}הורדה: \u{2066}%1 KB/s\u{2069}"
+        );
+        assert_eq!(
+            paragraph("צג: 1024 × 768, 60.00 Hz".into(), true),
+            "\u{200f}צג: \u{2066}1024 × 768\u{2069}, \u{2066}60.00 Hz\u{2069}"
+        );
+        assert_eq!(
+            paragraph("Download: 53.75 KB/s".into(), false),
+            "Download: 53.75 KB/s"
+        );
+        assert_eq!(
+            paragraph("53.75 KB/s".into(), true),
+            "\u{2066}53.75 KB/s\u{2069}"
+        );
+    }
+    #[test]
+    fn rtl_templates_leave_placeholder_data_unchanged() {
+        let messages = BTreeMap::from([(
+            "Connected to %1".into(),
+            paragraph("מחובר אל %1".into(), true).into(),
+        )]);
+        assert_eq!(
+            translated(&messages, "Connected to 53ms.example.com"),
+            Some("\u{200f}מחובר אל 53ms.example.com".into())
+        );
+    }
     #[test]
     fn formatted_statuses_keep_technical_values_and_match_the_entire_message() {
         let messages = BTreeMap::from([

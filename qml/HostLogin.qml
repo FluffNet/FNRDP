@@ -80,13 +80,16 @@ ApplicationWindow {
             TextField {
                 id: passwordDisplay
                 Layout.fillWidth: true
+                LayoutMirroring.enabled: false
+                LayoutMirroring.childrenInherit: true
+                horizontalAlignment: TextInput.AlignLeft
                 // Rust supplies plaintext only after an explicit reveal click.
                 readOnly: true
                 activeFocusOnTab: false
                 placeholderText: qsTr("Password")
                 text: window.passwordShown ? window.passwordPreview : "\u2022".repeat(Math.min(window.passwordLength, 36))
-                leftPadding: window.rightToLeft ? revealPassword.width + Kirigami.Units.smallSpacing : 12
-                rightPadding: window.rightToLeft ? 12 : revealPassword.width + Kirigami.Units.smallSpacing
+                leftPadding: 12
+                rightPadding: revealPassword.width + Kirigami.Units.smallSpacing
                 ToolButton {
                     id: revealPassword
                     anchors.right: parent.right

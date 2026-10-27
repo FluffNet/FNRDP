@@ -438,6 +438,10 @@ Item {
         window.showCredentialPrompt();
         after(300, function () {
             const field = find("passwordField"), dialog = find("credentialsDialog");
+            require(field.horizontalAlignment === TextInput.AlignLeft && field.rightPadding > field.leftPadding,
+                "Password text and reveal-button spacing must stay left-to-right");
+            require(field._rightActionsRow.mapToItem(field, 0, 0).x >= field.width / 2,
+                "Password reveal control must remain on the right");
             field.text = "FNRDP masking check";
             require(!find("savePasswordCheck").checked && field.echoMode === 2 && field.passwordMaskDelay === 0, "Unsafe password default");
             require(dialog.title === rdp.config.computer, "Credential dialog host title differs");

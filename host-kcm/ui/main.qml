@@ -142,6 +142,9 @@ KCM.SimpleKCM {
             Controls.TextField {
                 id: password
                 Layout.fillWidth: true
+                LayoutMirroring.enabled: false
+                LayoutMirroring.childrenInherit: true
+                horizontalAlignment: TextInput.AlignLeft
                 echoMode: TextInput.Password
                 placeholderText: qsTranslate("HostSettings", "Current account password")
                 onAccepted: { if (text.length > 0) nlaPassword.accept() }

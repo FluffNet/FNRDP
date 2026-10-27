@@ -6,6 +6,8 @@ parser=argparse.ArgumentParser();parser.add_argument('--allow-incomplete',action
 sources=set(json.loads((root/'translations/source-strings.json').read_text()))
 languages=[line.split('\t')[0] for line in (root/'translations/languages.tsv').read_text().splitlines()[1:] if line]
 errors=[];complete=[]
+technical_values={'%1 ms','<1 ms','16 bit','24 bit','32 bit','CPU','NLA (CredSSP)','RDSTLS','TLS','hardware','software','GPU (shared encoder surfaces)','FreeRDP software','Negotiating','uncompressed','AV1 (full color)','H.264 AVC444v2 (native)','RDPGFX uncompressed','libx264 (color)','Extended NLA (CredSSP)','Legacy RDP security','RDS-AAD authentication','ms'}
+unit_pattern=r'(?<![A-Za-z])(?:KB/s|fps|Hz|ms|bit)(?![A-Za-z])'
 variants=[p.stem for p in (root/'translations/catalogs').glob('*.json') if p.stem not in languages]
 for language in languages+variants:
  path=root/'translations/catalogs'/(language+'.json')
@@ -17,6 +19,11 @@ for language in languages+variants:
  if extra:errors.append(f'{language}: unknown messages: {sorted(extra)}')
  for source,text in data.items():
   if not isinstance(text,str) or not text:errors.append(f'{language}: empty translation for {source!r}');continue
+  if source in technical_values and text!=source:errors.append(f'{language}: technical value must remain English: {source!r}')
+  for unit in set(re.findall(unit_pattern,source)):
+   if re.findall(unit_pattern,text).count(unit)<re.findall(unit_pattern,source).count(unit):errors.append(f'{language}: preserve the {unit} unit in {source!r}')
+  for value in ['System FreeRDP 3','Qt 6 / Wayland']:
+   if value in source and value not in text:errors.append(f'{language}: preserve technical data {value!r}')
   if language!='en' and source==text and len(source.split())>12:errors.append(f'{language}: untranslated English explanation in {source!r}')
   if sorted(re.findall(r'%\d+',source))!=sorted(re.findall(r'%\d+',text)):errors.append(f'{language}: placeholders changed in {source!r}')
   if '\n%1' in source and '\n%1' not in text:errors.append(f'{language}: keep the diagnostic identifier on a separate line in {source!r}')

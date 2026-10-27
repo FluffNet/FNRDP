@@ -83,5 +83,8 @@ Additional captures show [Hebrew connection information from a real RDP session]
 
 ## Hebrew dialog follow-up
 
-The latest popup/password RTL corrections, screenshots and deployment records
+The popup/password RTL corrections, screenshots and deployment records
 are in [the Hebrew dialog follow-up](hebrew-dialogs/README.md).
+
+The latest candidate keeps passwords LTR and technical values in English across
+all languages. See [the corrected screenshots and deployment checks](password-ltr/README.md).
