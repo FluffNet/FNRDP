@@ -80,3 +80,8 @@ stopped rendering investigation's uncommitted changes were excluded.
 Additional captures show [Hebrew connection information from a real RDP session](screenshots/hebrew-live-information.png),
 [Hebrew credentials](screenshots/hebrew-credentials.png), and
 [German host settings with 150% text scaling](screenshots/german-large-host-settings.png).
+
+## Hebrew dialog follow-up
+
+The latest popup/password RTL corrections, screenshots and deployment records
+are in [the Hebrew dialog follow-up](hebrew-dialogs/README.md).

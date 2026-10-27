@@ -1,0 +1,22 @@
+{
+  "base_commit": "dca40def6dbab70d03980f7c5e36e63fc39661c5",
+  "changed_source": {
+    "qml/Main.qml": "2351c2f4882c0bf091fb640d3ac5d674222718905132ba13c738aca0cfebe42a"
+  },
+  "package_sha256": "3d4f41fa3e4c4c280881594c6812f88de2a0ac4bd25e2fd00246864afdb4f9fa",
+  "shy_pc_client_pid": 251501,
+  "regression_languages": [
+    "he",
+    "en",
+    "de",
+    "ja"
+  ],
+  "tests": [
+    "password masking and reveal/hide",
+    "popup selection, toggle and Escape",
+    "history toggle and removal",
+    "three live Quick Settings tabs",
+    "live Connection Information"
+  ],
+  "qml_reference_and_type_errors": 0
+}

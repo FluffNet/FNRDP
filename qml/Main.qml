@@ -501,7 +501,10 @@ Kirigami.ApplicationWindow {
                 }
                 Label {
                     Layout.fillWidth: true
+                    LayoutMirroring.enabled: false
+                    horizontalAlignment: combo.mirrored ? Text.AlignRight : Text.AlignLeft
                     text: historyRow.text
+                    textFormat: Text.PlainText
                     color: root.textColor
                     font: combo.font
                     wrapMode: combo.removableConnections ? Text.NoWrap : Text.Wrap
@@ -546,6 +549,8 @@ Kirigami.ApplicationWindow {
             background: Rectangle { color: root.surfaceColor; radius: root.cornerRadius; border.color: root.borderColor }
             contentItem: Item {
                 id: popupContent
+                LayoutMirroring.enabled: root.rightToLeft
+                LayoutMirroring.childrenInherit: true
                 ListView {
                     id: popupList
                     objectName: combo.objectName + "PopupList"
@@ -619,8 +624,8 @@ Kirigami.ApplicationWindow {
     }
     component AppPassword: Kirigami.PasswordField {
         id: field
-        leftPadding: mirrored ? Kirigami.Units.smallSpacing + _rightActionsRow.width + 5 : 12
-        rightPadding: mirrored ? 12 : Kirigami.Units.smallSpacing + _rightActionsRow.width + 5
+        leftPadding: root.rightToLeft ? Kirigami.Units.smallSpacing + _rightActionsRow.width + 5 : 12
+        rightPadding: root.rightToLeft ? 12 : Kirigami.Units.smallSpacing + _rightActionsRow.width + 5
         topPadding: 8; bottomPadding: 8
         color: root.textColor
         selectionColor: root.accentColor
