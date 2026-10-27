@@ -1566,7 +1566,9 @@ Kirigami.ApplicationWindow {
         required property var dialogWindow
         property string titleBarName
         property string closeButtonName
+        property bool applicationIcon: false
         implicitWidth: Math.ceil(titleMetrics.advanceWidth) + closeButton.width
+            + (applicationIcon ? 24 + Kirigami.Units.smallSpacing * 2 : 0)
         implicitHeight: Math.max(32, Math.ceil(captionTitle.implicitHeight) + Kirigami.Units.smallSpacing * 2)
         TextMetrics { id: titleMetrics; font: caption.dialog.font; text: caption.dialog.title }
         Item {
@@ -1592,14 +1594,25 @@ Kirigami.ApplicationWindow {
                 hoverEnabled: true
                 cursorShape: Qt.OpenHandCursor
             }
-            Label {
-                id: captionTitle
+            RowLayout {
                 anchors.centerIn: parent
-                width: parent.width - Kirigami.Units.smallSpacing * 2
-                font: caption.dialog.font
-                text: caption.dialog.title
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
+                width: Math.min(implicitWidth, parent.width - Kirigami.Units.smallSpacing * 2)
+                spacing: Kirigami.Units.smallSpacing * 2
+                Kirigami.Icon {
+                    objectName: caption.titleBarName + "Icon"
+                    visible: caption.applicationIcon
+                    source: "krdc"
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+                }
+                Label {
+                    id: captionTitle
+                    Layout.fillWidth: true
+                    font: caption.dialog.font
+                    text: caption.dialog.title
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                }
             }
         }
         AppToolButton {
@@ -1613,6 +1626,68 @@ Kirigami.ApplicationWindow {
             flat: true
             Accessible.name: qsTr("Close")
             onClicked: caption.dialogWindow.dismissDialog()
+        }
+    }
+    component ErrorDialogWindow: FittedDialogWindow {
+        id: errorWindow
+        onActiveChanged: if (active && dialog.opened) Qt.callLater(dialog.focusOk)
+        Shortcut {
+            sequences: ["Return", "Enter", "Escape"]
+            context: Qt.ApplicationShortcut
+            enabled: errorWindow.active && errorWindow.dialog.opened
+            autoRepeat: false
+            onActivated: errorWindow.dialog.accept()
+        }
+    }
+    component AppErrorDialog: AppDialog {
+        id: errorDialog
+        required property var dialogWindow
+        property string message: ""
+        property string okButtonName
+        property string titleBarName
+        property string closeButtonName
+        parent: dialogWindow.contentAnchor
+        popupType: Popup.Item
+        anchors.centerIn: parent
+        preferredWidth: -1
+        maximumWidth: Screen.desktopAvailableWidth - 32
+        maximumHeight: Screen.desktopAvailableHeight - 64
+        width: dialogWindow.width
+        height: dialogWindow.height
+        padding: 12
+        bottomPadding: 0
+        spacing: 0
+        title: "FNRDP"
+        header: FittedDialogHeader {
+            dialog: errorDialog
+            dialogWindow: errorDialog.dialogWindow
+            applicationIcon: true
+            titleBarName: errorDialog.titleBarName
+            closeButtonName: errorDialog.closeButtonName
+        }
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        standardButtons: Dialog.Ok
+        function focusOk() {
+            if (opened && dialogWindow.active)
+                standardButton(Dialog.Ok).forceActiveFocus(Qt.TabFocusReason)
+        }
+        onAboutToShow: {
+            footer.leftPadding = padding
+            footer.rightPadding = padding
+            footer.topPadding = 8
+            footer.bottomPadding = padding
+            standardButton(Dialog.Ok).objectName = okButtonName
+            dialogWindow.openForDialog()
+        }
+        onOpened: Qt.callLater(focusOk)
+        onClosed: { dialogWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
+        RowLayout {
+            width: parent.width
+            spacing: Kirigami.Units.largeSpacing
+            Kirigami.Icon { source: "dialog-warning"; implicitWidth: 40; implicitHeight: 40; Layout.alignment: Qt.AlignTop }
+            Label { Layout.fillWidth: true; text: errorDialog.message; textFormat: Text.PlainText; wrapMode: Text.WrapAnywhere }
         }
     }
     FittedDialogWindow {
@@ -2243,7 +2318,7 @@ Kirigami.ApplicationWindow {
             }
         }
     }
-    FittedDialogWindow {
+    ErrorDialogWindow {
         id: connectionErrorWindow
         objectName: "connectionErrorWindow"
         dialog: compactError
@@ -2257,55 +2332,29 @@ Kirigami.ApplicationWindow {
         acceptedButtons: Qt.AllButtons
         onPressed: compactError.close()
     }
-    AppDialog {
+    AppErrorDialog {
         id: compactError
         objectName: "connectionErrorDialog"
-        parent: connectionErrorWindow.contentAnchor
-        popupType: Popup.Item
-        anchors.centerIn: parent
-        preferredWidth: -1
-        maximumWidth: Screen.desktopAvailableWidth - 32
-        maximumHeight: Screen.desktopAvailableHeight - 64
-        width: connectionErrorWindow.width
-        height: connectionErrorWindow.height
-        padding: 12
-        bottomPadding: 0
-        spacing: 0
-        header: FittedDialogHeader {
-            dialog: compactError
-            dialogWindow: connectionErrorWindow
-            titleBarName: "connectionErrorTitleBar"
-            closeButtonName: "connectionErrorCloseButton"
-        }
-        title: qsTr("Remote Desktop Connection")
-        modal: false
-        focus: true
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        standardButtons: Dialog.Ok
-        onAboutToShow: {
-            footer.leftPadding = padding
-            footer.rightPadding = padding
-            footer.topPadding = 8
-            footer.bottomPadding = padding
-            standardButton(Dialog.Ok).objectName = "connectionErrorOkButton"
-            connectionErrorWindow.openForDialog()
-        }
-        onClosed: { connectionErrorWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
-        RowLayout {
-            width: parent.width
-            spacing: Kirigami.Units.largeSpacing
-            Kirigami.Icon { source: "dialog-warning"; implicitWidth: 40; implicitHeight: 40; Layout.alignment: Qt.AlignTop }
-            Label { Layout.fillWidth: true; text: rdp.message; wrapMode: Text.WrapAnywhere }
-        }
+        dialogWindow: connectionErrorWindow
+        okButtonName: "connectionErrorOkButton"
+        titleBarName: "connectionErrorTitleBar"
+        closeButtonName: "connectionErrorCloseButton"
+        message: rdp.message
     }
-    AppDialog {
+    ErrorDialogWindow {
+        id: walletErrorWindow
+        objectName: "vaultErrorWindow"
+        dialog: walletError
+    }
+    AppErrorDialog {
         id: walletError
         objectName: "vaultErrorDialog"
-        anchors.centerIn: parent
+        dialogWindow: walletErrorWindow
+        okButtonName: "vaultErrorOkButton"
+        titleBarName: "vaultErrorTitleBar"
+        closeButtonName: "vaultErrorCloseButton"
         preferredWidth: Kirigami.Units.gridUnit * 25
-        title: qsTr("Password storage")
-        standardButtons: Dialog.Close
-        Label { width: parent.width; text: passwords.message; wrapMode: Text.WordWrap }
+        message: passwords.message
     }
     FittedDialogWindow {
         id: certificateWindow

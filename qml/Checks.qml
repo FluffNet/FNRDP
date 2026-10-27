@@ -49,6 +49,8 @@ Item {
             console.error(e.message);
             if (launch && has("--check-credentials-resize"))
                 qtBridge.io({ op: "write", path: arg("--check-credentials-resize") + "/failure.txt", text: e.message });
+            if (launch && has("--check-error-dialogs"))
+                qtBridge.io({ op: "write", path: arg("--check-error-dialogs") + "/failure.txt", text: e.message });
             done(9);
         }
     }
@@ -193,6 +195,8 @@ Item {
             checkLauncherEnter();
         else if (has("--check-launcher-return"))
             checkLauncherReturn();
+        else if (has("--check-error-dialogs"))
+            checkErrorDialogs();
         else if (has("--check-loading-animation"))
             checkLoadingAnimation();
         else if (has("--check-playback-popup"))
@@ -549,6 +553,42 @@ Item {
             });
         }
         until(function () { return !passwords.busy; }, function () { run(0); });
+    }
+    function checkErrorDialogs() {
+        const results = [];
+        io({op:"write", path:arg("--check-error-dialogs") + "/failure.txt", text:""});
+        const cases = [
+            {name:"connectionErrorDialog", window:"connectionErrorWindow", button:"connectionErrorOkButton", icon:"connectionErrorTitleBarIcon"},
+            {name:"vaultErrorDialog", window:"vaultErrorWindow", button:"vaultErrorOkButton", icon:"vaultErrorTitleBarIcon"}
+        ];
+        const keys = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape];
+        function run(index) {
+            if (index === cases.length * keys.length) { done(0); return; }
+            const test = cases[Math.floor(index / keys.length)];
+            const dialog = find(test.name), nativeWindow = find(test.window);
+            dialog.message = "This session was disconnected because another connection was made to the same remote computer using the same user account.\nERRINFO_DISCONNECTED_BY_OTHER_CONNECTION";
+            dialog.open();
+            until(function() { return dialog.opened && nativeWindow.active && find(test.button).activeFocus; }, function() {
+                require(dialog.title === "FNRDP" && nativeWindow.title === "FNRDP", "Error dialog is not branded FNRDP");
+                require(find(test.icon).visible && find(test.icon).source === "krdc", "Missing title icon");
+                const folder = arg("--check-error-dialogs");
+                const button = find(test.button), key = keys[index % keys.length];
+                function dismiss() {
+                    qtBridge.key(button, key, 0, true, key === Qt.Key_Enter ? Qt.KeypadModifier : 0, true);
+                    qtBridge.key(button, key, 0, false, key === Qt.Key_Enter ? Qt.KeypadModifier : 0, true);
+                    until(function() { return !dialog.opened && !nativeWindow.visible; }, function() {
+                        results.push({dialog:test.name, key:key, focused:true, dismissed:true});
+                        io({op:"write", path:folder + "/results.json", text:JSON.stringify(results)});
+                        console.log("PASS error dialog", test.name, key);
+                        after(150, function() { run(index + 1); });
+                    });
+                }
+                if (folder && index % keys.length === 0)
+                    capture(dialog, folder + "/" + test.name + ".png", dismiss);
+                else dismiss();
+            });
+        }
+        until(function() { return !passwords.busy; }, function() { run(0); });
     }
     function checkLoadingAnimation() {
         const gear = find("connectionLoadingGear"), icon = find("connectionLoadingGearIcon");

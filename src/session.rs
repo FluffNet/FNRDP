@@ -834,7 +834,9 @@ impl Session {
                         .into_owned()
                 }
             };
-            failure = if error.code == 0x10007 {
+            failure = if error.code == 0x10005 {
+                format!("This session was disconnected because another connection was made to the same remote computer using the same user account.\n{}", text(error.name))
+            } else if error.code == 0x10007 {
                 "The remote computer could not start or resume your desktop. It may still be restarting. Try connecting again.".into()
             } else {
                 format!("{}\n{}", text(error.message), text(error.name))
@@ -860,17 +862,20 @@ impl Session {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn refused_desktop_reports_an_error_without_retrying_or_rejecting_credentials() {
+    fn deliberate_server_endings_explain_the_cause_without_retrying_or_rejecting_credentials() {
         use super::*;
         #[derive(Default)]
-        struct Probe { attempts: usize, rejected: bool, cleaned: bool, states: Vec<(String, String)> }
+        struct Probe { code: u32, attempts: usize, rejected: bool, cleaned: bool, states: Vec<(String, String)> }
         unsafe fn probe<'a>(p: *mut c_void) -> &'a mut Probe { unsafe { &mut *p.cast() } }
         fn connect(p: *mut c_void) -> bool { unsafe { probe(p).attempts += 1; } false }
-        fn error(_: *mut c_void) -> NativeError {
+        fn error(p: *mut c_void) -> NativeError {
+            let code = unsafe { probe(p).code };
             NativeError {
-                code: 0x10007, protocol: 1, authentication: false,
-                compatibility_retry: crate::rdp::security::Decisions::default().compatibility_retry(1, 0x10007),
-                message: c"Server denied connection".as_ptr(), name: c"ERRINFO_SERVER_DENIED_CONNECTION".as_ptr(),
+                code, protocol: 1, authentication: false,
+                compatibility_retry: crate::rdp::security::Decisions::default().compatibility_retry(1, code),
+                message: c"Library message".as_ptr(),
+                name: if code == 0x10005 { c"ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION".as_ptr() }
+                    else { c"ERRINFO_SERVER_DENIED_CONNECTION".as_ptr() },
             }
         }
         fn status(p: *mut c_void, state: *const c_char, message: *const c_char) {
@@ -887,18 +892,25 @@ mod tests {
             cleanup: |p| unsafe { probe(p).cleaned = true; }, status,
             rejected: |p| unsafe { probe(p).rejected = true; },
         };
-        let session = Session::new(J::obj([
-            ("computer", "192.0.2.1".into()), ("username", "qa".into()), ("reconnect", "1".into()),
-        ]), b"test".to_vec());
-        let mut result = Probe::default();
-        session.run((&mut result as *mut Probe).cast(), &callbacks);
-        assert_eq!(result.attempts, 1);
-        assert!(result.cleaned);
-        assert!(!result.rejected);
-        let (state, message) = result.states.last().unwrap();
-        assert_eq!(state, "error");
-        assert!(message.contains("could not start or resume your desktop"));
-        assert!(!message.contains("password"));
+        for code in [0x10005, 0x10007] {
+            let session = Session::new(J::obj([
+                ("computer", "192.0.2.1".into()), ("username", "qa".into()), ("reconnect", "1".into()),
+            ]), b"test".to_vec());
+            let mut result = Probe { code, ..Probe::default() };
+            session.run((&mut result as *mut Probe).cast(), &callbacks);
+            assert_eq!(result.attempts, 1);
+            assert!(result.cleaned);
+            assert!(!result.rejected);
+            let (state, message) = result.states.last().unwrap();
+            assert_eq!(state, "error");
+            if code == 0x10005 {
+                assert!(message.contains("same remote computer using the same user account"));
+                assert!(message.ends_with("ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION"));
+            } else {
+                assert!(message.contains("could not start or resume your desktop"));
+            }
+            assert!(!message.contains("password"));
+        }
     }
     #[test]
     fn deliberate_server_endings_never_trigger_automatic_reconnect() {
