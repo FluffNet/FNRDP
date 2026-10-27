@@ -30,6 +30,15 @@ unsafe extern "C" {
 }
 #[repr(C)]
 struct FencePoll {fd:i32,events:i16,revents:i16}
+fn retire_completed_fences(fences: &mut Vec<OwnedFd>) {
+    use std::os::fd::AsRawFd;
+    fences.retain(|fence| {
+        let mut descriptor = FencePoll { fd: fence.as_raw_fd(), events: 1, revents: 0 };
+        // Zero-timeout collection only. Keep every pending/failed fence, just
+        // as ready_for_reuse does, without changing its reuse decision.
+        unsafe { poll(&mut descriptor, 1, 0) <= 0 || descriptor.revents & 1 == 0 }
+    });
+}
 pub struct GpuImage {
     id:u64,
     pub image:Image,
@@ -167,7 +176,12 @@ impl Drop for Texture {
             let sync=create(display,0x3144,[0x3038].as_ptr());
             if !sync.is_null() {
                 glFlush();let fd=duplicate(display,sync);destroy(display,sync);
-                if fd>=0 {self._source.fences.lock().unwrap().push(OwnedFd::from_raw_fd(fd));return;}
+                if fd>=0 {
+                    let mut fences = self._source.fences.lock().unwrap();
+                    retire_completed_fences(&mut fences);
+                    fences.push(OwnedFd::from_raw_fd(fd));
+                    return;
+                }
             }
         }
         // Older EGL implementations retain a correct synchronous fallback.
@@ -180,4 +194,29 @@ impl Drop for Imported {
         if eglGetCurrentContext() as usize==self.context {glDeleteTextures(1,&self.texture);}
         (self.destroy)(self.display as Handle,self.image as Handle);
     }}
+}
+
+#[cfg(test)]
+mod fence_cleanup_tests {
+    use super::*;
+    use std::{io::Write,os::{fd::AsRawFd,unix::net::UnixStream}};
+    #[test]
+    fn repeated_presentation_releases_completed_descriptors_but_keeps_pending_reads() {
+        let (pending, mut signal) = UnixStream::pair().unwrap();
+        let pending = OwnedFd::from(pending);
+        let pending_id = pending.as_raw_fd();
+        let mut fences = vec![pending];
+        for _ in 0..2000 {
+            let (completed, mut writer) = UnixStream::pair().unwrap();
+            writer.write_all(&[1]).unwrap();
+            retire_completed_fences(&mut fences);
+            assert_eq!(fences.len(), 1);
+            assert_eq!(fences[0].as_raw_fd(), pending_id);
+            fences.push(completed.into());
+        }
+        // Completion, rather than an arbitrary count or timeout, releases it.
+        signal.write_all(&[1]).unwrap();
+        retire_completed_fences(&mut fences);
+        assert!(fences.is_empty());
+    }
 }

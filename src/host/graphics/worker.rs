@@ -175,6 +175,52 @@ impl Drop for Worker {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "requires an authorized hardware encoder; opt-in long-session memory measurement"]
+    fn hardware_avc420_memory_soak() {
+        use std::io::Write;
+        let seconds = std::env::var("FNRDP_MEMORY_STRESS_SECONDS").ok()
+            .and_then(|value| value.parse::<u64>().ok()).unwrap_or(4200);
+        let path = std::env::var("FNRDP_MEMORY_STRESS_REPORT").expect("report path required");
+        let mut report = std::fs::File::create(path).unwrap();
+        let (w, h) = (1920, 1080);
+        let mut worker = Worker::new_mode(w, h, 60.0, Mode::Avc420).unwrap();
+        assert!(matches!(worker.backend(), "h264_vaapi" | "h264_nvenc"));
+        let mut pixels = vec![255; (w * h * 4) as usize];
+        let start = Instant::now();
+        let mut measured = start;
+        let mut frames = 0u64;
+        while start.elapsed() < Duration::from_secs(seconds) {
+            for y in 0..h {
+                let x = ((frames * 19) % u64::from(w - 32)) as u32;
+                for x in x..x + 32 {
+                    let at = ((y * w + x) * 4) as usize;
+                    pixels[at..at + 3].copy_from_slice(&[frames as u8, (y % 256) as u8, 80]);
+                }
+            }
+            assert!(worker.submit(std::mem::take(&mut pixels), Mode::Avc420));
+            let result = worker.receive().expect("encoder worker ended");
+            assert!(result.streams.is_some(), "hardware picture failed");
+            assert!(matches!(worker.backend(), "h264_vaapi" | "h264_nvenc"), "unexpected software fallback");
+            pixels = result.pixels;
+            frames += 1;
+            if frames == 1 || measured.elapsed() >= Duration::from_secs(10) {
+                let fds = std::fs::read_dir("/proc/self/fd").unwrap().count();
+                writeln!(report, "{{\"elapsed_s\":{},\"frames\":{},\"encoder\":\"{}\",\"gpu_conversion\":{},\"fds\":{},\"memory\":\"{}\"}}",
+                    start.elapsed().as_secs(), frames, worker.backend(), worker.gpu_conversion(), fds,
+                    crate::memory::diagnostic().unwrap_or_default()).unwrap();
+                report.flush().unwrap();
+                measured = Instant::now();
+            }
+            if let Some(wait) = (start + Duration::from_secs_f64(frames as f64 / 30.0)).checked_duration_since(Instant::now()) {
+                std::thread::sleep(wait);
+            }
+        }
+        drop(worker);
+        crate::memory::release_unused();
+        writeln!(report, "{{\"finished\":true,\"frames\":{},\"memory\":\"{}\"}}", frames,
+            crate::memory::diagnostic().unwrap_or_default()).unwrap();
+    }
+    #[test]
     #[ignore = "requires a hardware H.264 encoder; records a repeatable two-output processing workload"]
     fn hardware_pipeline_benchmark() {
         let sizes = [(2560u32, 1440u32), (1920, 1080)];

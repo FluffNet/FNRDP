@@ -2072,7 +2072,11 @@ pub fn run() -> Result<(), String> {
         let physical_generation = PHYSICAL_TAKEOVER.load(Ordering::Acquire);
         std::thread::spawn(move || {
             let _permit = permit;
-            if let Err(e) = handle(socket.into_raw_fd(), config, physical_generation) {
+            let result = handle(socket.into_raw_fd(), config, physical_generation);
+            // All peer/codec/capture owners have dropped before returning arena
+            // pages. Never reclaim from an active frame or periodic timer.
+            crate::memory::release_unused();
+            if let Err(e) = result {
                 eprintln!("{e}");
                 std::thread::sleep(Duration::from_secs(1));
             }
