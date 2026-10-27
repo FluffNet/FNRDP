@@ -12,6 +12,9 @@ Kirigami.ApplicationWindow {
     SessionDisplays { id: sessionDisplays; primaryWindow: root }
     Checks { window: root; displays: sessionDisplays }
     objectName: "connectionWindow"
+    readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: rightToLeft
+    LayoutMirroring.childrenInherit: true
     // Qt is the normal clipboard path. Check once after a remote delivery;
     // Rust requires an observed Qt failure and unchanged KDE text history.
     Connections {
@@ -97,7 +100,13 @@ Kirigami.ApplicationWindow {
     property var graphicsStatus: ({})
     Timer {
         interval: 1000; repeat: true; running: root.connectedView
-        onTriggered: { const status = qtBridge.io({op: "graphics-status"}); root.graphicsStatus = status.value || {}; }
+        onTriggered: {
+            const status = qtBridge.io({op: "graphics-status"});
+            const graphics = status.value || {};
+            for (const key of ["fallbackReason", "decoderFallback", "encoder", "codec"])
+                if (typeof graphics[key] === "string") graphics[key] = qsTranslate("FNRDP", graphics[key]);
+            root.graphicsStatus = graphics;
+        }
     }
     Connections { target: rdp; function onStateChanged() { if (rdp.state !== "connected") root.graphicsStatus = {}; } }
     readonly property int connectionQualityLevel: graphicsStatus.graphicsLimited ? 1 : rdp.networkQuality.level
@@ -348,7 +357,8 @@ Kirigami.ApplicationWindow {
                 color: root.textColor
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
+                elide: Text.ElideNone
             }
         }
     }
@@ -406,7 +416,7 @@ Kirigami.ApplicationWindow {
         readonly property real popupRowHeight: Math.max(40, Math.ceil(popupFontMetrics.height) + 12)
         id: combo
         FontMetrics { id: popupFontMetrics; font: combo.font }
-        leftPadding: 12; rightPadding: 36
+        leftPadding: mirrored ? 36 : 12; rightPadding: mirrored ? 12 : 36
         topPadding: 8; bottomPadding: 8
         hoverEnabled: true
         palette.text: root.textColor
@@ -423,7 +433,8 @@ Kirigami.ApplicationWindow {
                 event.accepted = true
             }
         }
-        contentItem: TextField {
+        property Component editableContent: TextField {
+            LayoutMirroring.enabled: false
             text: combo.editable ? combo.editText : combo.displayText
             font: combo.font
             color: root.textColor
@@ -438,8 +449,18 @@ Kirigami.ApplicationWindow {
             padding: 0
             background: null
         }
+        property Component wrappedContent: Label {
+            text: combo.displayText
+            font: combo.font
+            color: root.textColor
+            opacity: combo.enabled ? 1 : 0.45
+            wrapMode: Text.Wrap
+            verticalAlignment: Text.AlignVCenter
+            textFormat: Text.PlainText
+        }
+        contentItem: editable ? editableContent.createObject(combo) : wrappedContent.createObject(combo)
         indicator: Kirigami.Icon {
-            x: combo.width - width - 12
+            x: combo.mirrored ? 12 : combo.width - width - 12
             y: (combo.height - height) / 2
             width: 16; height: 16
             source: "arrow-down"
@@ -452,7 +473,7 @@ Kirigami.ApplicationWindow {
             id: historyRow
             required property int index
             width: popupList.width
-            height: combo.popupRowHeight
+            height: Math.max(combo.popupRowHeight, contentItem.implicitHeight + topPadding + bottomPadding)
             topPadding: 6; bottomPadding: 6
             // ComboBox scrolls hovered delegates into view. Keep hover feedback
             // independent so merely pointing at a partial row never scrolls it.
@@ -483,7 +504,8 @@ Kirigami.ApplicationWindow {
                     text: historyRow.text
                     color: root.textColor
                     font: combo.font
-                    elide: Text.ElideRight
+                    wrapMode: combo.removableConnections ? Text.NoWrap : Text.Wrap
+                    elide: combo.removableConnections ? Text.ElideMiddle : Text.ElideNone
                 }
             }
             background: Rectangle {
@@ -575,6 +597,8 @@ Kirigami.ApplicationWindow {
         topPadding: label.implicitHeight + 30
         label: Label {
             x: group.leftPadding; y: 18
+            width: Math.max(0, group.width - group.leftPadding - group.rightPadding)
+            wrapMode: Text.Wrap
             text: group.title
             font.pixelSize: 18
             font.weight: Font.DemiBold
@@ -584,6 +608,8 @@ Kirigami.ApplicationWindow {
     }
     component AppField: TextField {
         id: field
+        LayoutMirroring.enabled: false
+        horizontalAlignment: Text.AlignLeft
         leftPadding: 12; rightPadding: 12
         topPadding: 8; bottomPadding: 8
         color: root.textColor
@@ -593,8 +619,8 @@ Kirigami.ApplicationWindow {
     }
     component AppPassword: Kirigami.PasswordField {
         id: field
-        leftPadding: 12
-        rightPadding: Kirigami.Units.smallSpacing + _rightActionsRow.width + 5
+        leftPadding: mirrored ? Kirigami.Units.smallSpacing + _rightActionsRow.width + 5 : 12
+        rightPadding: mirrored ? 12 : Kirigami.Units.smallSpacing + _rightActionsRow.width + 5
         topPadding: 8; bottomPadding: 8
         color: root.textColor
         selectionColor: root.accentColor
@@ -605,11 +631,12 @@ Kirigami.ApplicationWindow {
     component ComputerBox: AppCombo {
         id: box
         implicitHeight: 42
-        rightPadding: height + 20
+        rightPadding: mirrored ? 12 : height + 20
+        leftPadding: mirrored ? height + 20 : 12
         indicator: AppToolButton {
             id: historyButton
             objectName: box.objectName + "HistoryButton"
-            x: box.width - width
+            x: box.mirrored ? 0 : box.width - width
             y: 0
             implicitWidth: box.height; implicitHeight: box.height
             width: box.height; height: box.height
@@ -633,6 +660,7 @@ Kirigami.ApplicationWindow {
             implicitWidth: 210; implicitHeight: 42
             FieldSurface {
                 control: box
+                x: box.mirrored ? box.height + 8 : 0
                 width: parent.width - box.height - 8
                 height: parent.height
             }
@@ -662,6 +690,8 @@ Kirigami.ApplicationWindow {
             function onRecentChanged() { Qt.callLater(function() { box.editText = rdp.config.computer }) }
         }
         Label {
+            LayoutMirroring.enabled: false
+            horizontalAlignment: Text.AlignLeft
             x: box.contentItem.x + box.contentItem.leftPadding
             y: box.contentItem.y
             width: box.contentItem.width - box.contentItem.leftPadding - box.contentItem.rightPadding
@@ -677,6 +707,8 @@ Kirigami.ApplicationWindow {
 
     component AppCheck: CheckBox {
         id: check
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
         spacing: 10
         padding: 4
         contentItem: Label {
@@ -686,11 +718,13 @@ Kirigami.ApplicationWindow {
             opacity: check.enabled ? 1 : 0.45
             textFormat: Text.PlainText
             verticalAlignment: Text.AlignVCenter
-            leftPadding: check.indicator.width + check.spacing
+            wrapMode: Text.Wrap
+            leftPadding: check.mirrored ? 0 : check.indicator.width + check.spacing
+            rightPadding: check.mirrored ? check.indicator.width + check.spacing : 0
         }
         indicator: Rectangle {
             implicitWidth: 22; implicitHeight: 22
-            x: check.leftPadding; y: (check.height - height) / 2
+            x: check.mirrored ? check.width - width - check.rightPadding : check.leftPadding; y: (check.height - height) / 2
             radius: 5
             color: check.checked ? root.accentColor : root.surfaceColor
             border.color: check.visualFocus || check.checked ? root.accentColor : root.mutedTextColor
@@ -722,7 +756,8 @@ Kirigami.ApplicationWindow {
             color: root.textColor
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
+            wrapMode: Text.Wrap
+            elide: Text.ElideNone
         }
         background: Rectangle {
             radius: root.cornerRadius
@@ -742,6 +777,19 @@ Kirigami.ApplicationWindow {
         text: rdp.config[optionKey] || ""
         onTextEdited: rdp.setOption(optionKey, text)
         selectByMouse: true
+    }
+    component SharedFolderField: AppTextArea {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        LayoutMirroring.enabled: false
+        readOnly: true
+        selectByMouse: true
+        text: rdp.config.shareFolder || qsTr("No folder selected")
+        textFormat: TextEdit.PlainText
+        wrapMode: TextEdit.WrapAnywhere
+        horizontalAlignment: !rdp.config.shareFolder && root.rightToLeft ? TextEdit.AlignRight : TextEdit.AlignLeft
+        color: rdp.config.shareFolder ? root.textColor : Kirigami.Theme.disabledTextColor
+        Accessible.name: qsTr("Shared folder:")
     }
     component UsernameRow: RowLayout {
         id: usernameRow
@@ -781,7 +829,7 @@ Kirigami.ApplicationWindow {
     }
     component Note: Label {
         Layout.fillWidth: true
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
         color: root.mutedTextColor
     }
     component FormSpacer: Item {
@@ -789,6 +837,13 @@ Kirigami.ApplicationWindow {
         Layout.fillWidth: true
     }
     component SettingPage: ScrollView {
+        id: settingsPage
+        Kirigami.WheelHandler {
+            target: settingsPage.contentItem
+            blockTargetWheel: true
+            scrollFlickableTarget: true
+            filterMouseEvents: false
+        }
         objectName: "settingsScrollView"
         padding: 0
         contentWidth: availableWidth
@@ -912,7 +967,7 @@ Kirigami.ApplicationWindow {
                         font.weight: Font.Bold
                         color: root.textColor
                         horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
+                        wrapMode: Text.Wrap
                     }
                 }
                 AppToolButton {
@@ -971,6 +1026,7 @@ Kirigami.ApplicationWindow {
             AppTabButton { text: qsTr("Advanced") }
         }
         StackLayout {
+            objectName: "settingsPages"
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.optionsExpanded
@@ -1148,7 +1204,7 @@ Kirigami.ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.topMargin: 6
                                 Label { text: qsTr("Shared folder:") }
-                                OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
+                                SharedFolderField {}
                                 AppToolButton {
                                     id: removeSharedFolder
                                     objectName: "removeSharedFolderButton"
@@ -1241,7 +1297,7 @@ Kirigami.ApplicationWindow {
             RowLayout {
                 anchors.fill: parent
                 Kirigami.Icon { source: rdp.state === "error" ? "dialog-error" : "dialog-information"; implicitWidth: 24; implicitHeight: 24 }
-                Label { text: rdp.message; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: rdp.state === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor }
+                Label { text: rdp.message; Layout.fillWidth: true; wrapMode: Text.Wrap; color: rdp.state === "error" ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor }
             }
         }
         Kirigami.Separator { Layout.fillWidth: true; color: root.borderColor }
@@ -1296,6 +1352,8 @@ Kirigami.ApplicationWindow {
         function finishBarDrag() { toolbar.moving = false; toolbar.reveal() }
         function saveBar() { toolbar.savePlacement() }
         RemoteSurface {
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: false
             id: surface
             objectName: "remoteSurface"
             anchors.fill: parent
@@ -1457,6 +1515,12 @@ Kirigami.ApplicationWindow {
         maximumHeight: Screen.height - Kirigami.Units.gridUnit * 4
         padding: root.pageMargin
         Component.onCompleted: {
+            contentItem.LayoutMirroring.enabled = Qt.binding(function() { return root.rightToLeft })
+            contentItem.LayoutMirroring.childrenInherit = true
+            if (header) {
+                header.LayoutMirroring.enabled = Qt.binding(function() { return root.rightToLeft })
+                header.LayoutMirroring.childrenInherit = true
+            }
             // Native dialog windows use the same compositor decoration as the
             // client. Only embedded dialogs need our rounded border/shadow.
             background.border.width = Qt.binding(function() { return popupType === Popup.Item ? 1 : 0 })
@@ -1464,6 +1528,8 @@ Kirigami.ApplicationWindow {
             background.color = Qt.binding(function() { return root.surfaceColor })
             background.radius = Qt.binding(function() { return popupType === Popup.Item ? root.cornerRadius : 0 })
             if (footer) {
+                footer.LayoutMirroring.enabled = Qt.binding(function() { return root.rightToLeft })
+                footer.LayoutMirroring.childrenInherit = true
                 footer.leftPadding = root.pageMargin
                 footer.rightPadding = root.pageMargin
                 footer.topPadding = 16
@@ -1979,7 +2045,7 @@ Kirigami.ApplicationWindow {
                         }
                         RowLayout {
                             Layout.fillWidth: true
-                            OptionField { Layout.fillWidth: true; optionKey: "shareFolder"; readOnly: true; placeholderText: qsTr("No folder selected") }
+                            SharedFolderField {}
                             AppToolButton {
                                 id: quickRemoveSharedFolder
                                 objectName: "quickRemoveSharedFolderButton"
@@ -2117,7 +2183,7 @@ Kirigami.ApplicationWindow {
                     Layout.preferredHeight: 32
                     running: root.busy || passwords.busy
                 }
-                Label { text: root.busy ? rdp.message : qsTr("Waiting for the remote desktop…"); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Label { text: root.busy ? rdp.message : qsTr("Waiting for the remote desktop…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
             AppButton { text: qsTr("Cancel"); visible: root.busy; Layout.alignment: Qt.AlignRight; onClicked: rdp.disconnectFromHost() }
         }
@@ -2298,7 +2364,7 @@ Kirigami.ApplicationWindow {
             spacing: Kirigami.Units.largeSpacing * 2
             Label {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 text: masterDialog.creating
                     ? qsTr("A system wallet is unavailable. Create a master password to encrypt your remembered passwords. You will need it when you open FNRDP.")
                     : qsTr("Enter your master password to unlock remembered passwords. You can cancel and enter connection passwords manually.")
@@ -2433,7 +2499,7 @@ Kirigami.ApplicationWindow {
                 spacing: Kirigami.Units.largeSpacing
                 RowLayout {
                     Kirigami.Icon { source: "dialog-warning"; implicitWidth: 40; implicitHeight: 40 }
-                    Label { Layout.fillWidth: true; Layout.preferredWidth: Kirigami.Units.gridUnit * 28; wrapMode: Text.WordWrap; text: rdp.certificate.changed ? qsTr("The certificate differs from the one you previously trusted. Verify the fingerprint before connecting.") : qsTr("The identity of this remote computer could not be verified. Connect only if you recognize this computer.") }
+                    Label { Layout.fillWidth: true; Layout.preferredWidth: Kirigami.Units.gridUnit * 28; wrapMode: Text.Wrap; text: rdp.certificate.changed ? qsTr("The certificate differs from the one you previously trusted. Verify the fingerprint before connecting.") : qsTr("The identity of this remote computer could not be verified. Connect only if you recognize this computer.") }
                 }
                 Label { text: qsTr("Computer: %1").arg(rdp.certificate.host || ""); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
                 Label { text: qsTr("Subject: %1").arg(rdp.certificate.subject || ""); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
@@ -2578,7 +2644,7 @@ Kirigami.ApplicationWindow {
         ColumnLayout {
             id: disconnectContent
             spacing: 12
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Your programs will continue running on the remote computer. You can reconnect later.") }
+            Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Your programs will continue running on the remote computer. You can reconnect later.") }
             AppCheck { id: dontAskDisconnect; objectName: "dontAskDisconnectCheck"; text: qsTr("Don't ask me again") }
         }
     }
@@ -2741,12 +2807,19 @@ Kirigami.ApplicationWindow {
             }
         }
         ScrollView {
+            id: licenseScroll
+            Kirigami.WheelHandler {
+                target: licenseScroll.contentItem
+                blockTargetWheel: true
+                scrollFlickableTarget: true
+                filterMouseEvents: false
+            }
             width: parent.width
             implicitWidth: licenseDialog.preferredWidth
             implicitHeight: Math.min(Kirigami.Units.gridUnit * 20, Screen.height * 0.5)
             contentWidth: availableWidth
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            AppTextArea { text: applicationLicense; readOnly: true; selectByMouse: true; wrapMode: Text.WordWrap; textFormat: TextEdit.PlainText }
+            AppTextArea { text: applicationLicense; readOnly: true; selectByMouse: true; wrapMode: Text.Wrap; textFormat: TextEdit.PlainText }
         }
     }
     FileDialog { id: openDialog; title: qsTr("Open connection settings"); nameFilters: [qsTr("Remote Desktop files (*.rdp)")]; onAccepted: rdp.openProfile(selectedFile) }

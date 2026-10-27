@@ -1,4 +1,5 @@
 #include "session.h"
+#include "localization.h"
 #include "rust_core.h"
 #include <QJsonArray>
 static QVariantList urls(const QList<QUrl> &files) {
@@ -35,7 +36,7 @@ void Session::event(const char *json,const unsigned char *data,size_t length){
     else if(name=="frame")emit frameAvailable();
     else if(name=="desktopSize")emit desktopSize(v.value("width").toInt(),v.value("height").toInt());
     else if(name=="certificate")emit certificateRequested(v);
-    else if(name=="monitorError")emit monitorLayoutFailed(v.value("message").toString());
+    else if(name=="monitorError")emit monitorLayoutFailed(fnrdpUiText(v.value("message").toString()));
     else if(name=="fileClipboard")emit fileClipboardAvailable(v.value("available").toBool());
     else if(name=="clipboard")emit clipboardAvailable(v.value("available").toBool());
     else if(name=="display")emit displayControlAvailable(v.value("available").toBool(),v.value("count").toInt());

@@ -6,6 +6,9 @@ import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
     id: root
+    title: qsTranslate("HostSettings", "Remote Desktop")
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     property bool active: false
     property bool busy: true
     property string mode: "tls"
@@ -13,6 +16,7 @@ KCM.SimpleKCM {
     property string message: ""
     property bool failed: false
     property string computerName: ""
+    function localizeMessage(text) { return qsTranslate("FNRDP", text.trim()) }
     function refresh() { kcm.invoke("--settings") }
     function configure(operation, secret) {
         root.busy = true
@@ -32,12 +36,12 @@ KCM.SimpleKCM {
                         root.active = state.active
                         root.mode = ["tls", "nla", "legacy"].includes(state.mode) ? state.mode : "tls"
                         authentication.currentIndex = ["tls", "nla", "legacy"].indexOf(root.mode)
-                    } catch (e) { root.failed = true; root.message = i18n("Could not read Remote Desktop settings.") }
-                } else { root.failed = true; root.message = text.trim() }
+                    } catch (e) { root.failed = true; root.message = qsTranslate("HostSettings", "Could not read Remote Desktop settings.") }
+                } else { root.failed = true; root.message = root.localizeMessage(text) }
                 root.busy = false
             } else {
                 root.failed = !success
-                root.message = success ? i18n("Remote Desktop settings updated.") : text.trim()
+                root.message = success ? qsTranslate("HostSettings", "Remote Desktop settings updated.") : root.localizeMessage(text)
                 password.text = ""
                 root.refresh()
             }
@@ -46,8 +50,8 @@ KCM.SimpleKCM {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
         Controls.Label {
-            text: i18n("Connect to this computer using its computer name or IP address.")
-            wrapMode: Text.WordWrap
+            text: qsTranslate("HostSettings", "Connect to this computer using its computer name or IP address.")
+            wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
         Kirigami.InlineMessage {
@@ -57,22 +61,28 @@ KCM.SimpleKCM {
             text: root.message
         }
         Kirigami.FormLayout {
-            Controls.Label { Kirigami.FormData.label: i18n("Status:"); text: root.active ? i18n("On") : i18n("Off") }
-            Controls.Label { Kirigami.FormData.label: i18n("Computer name:"); text: root.computerName }
-            Controls.Label { Kirigami.FormData.label: i18n("User name:"); text: kcm.account }
+            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Status:"); text: root.active ? qsTranslate("HostSettings", "On") : qsTranslate("HostSettings", "Off") }
+            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Computer name:"); text: root.computerName }
+            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "User name:"); text: kcm.account }
             Controls.ComboBox {
                 id: authentication
-                Kirigami.FormData.label: i18n("Authentication:")
+                Kirigami.FormData.label: qsTranslate("HostSettings", "Authentication:")
                 enabled: !root.busy
-                model: [i18n("TLS + Linux account password"), i18n("Network Level Authentication (NLA)"), i18n("Legacy RDP")]
+                model: [qsTranslate("HostSettings", "TLS + Linux account password"), qsTranslate("HostSettings", "Network Level Authentication (NLA)"), qsTranslate("HostSettings", "Legacy RDP")]
                 implicitContentWidthPolicy: Controls.ComboBox.WidestTextWhenCompleted
-                Layout.minimumWidth: implicitWidth
+                Layout.minimumWidth: 0
+                contentItem: Controls.Label {
+                    text: authentication.displayText
+                    font: authentication.font
+                    wrapMode: Text.Wrap
+                    verticalAlignment: Text.AlignVCenter
+                }
                 Layout.fillWidth: true
             }
-            Controls.Label { Kirigami.FormData.label: i18n("Port:"); text: "3389" }
+            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Port:"); text: "3389" }
             RowLayout {
                 Controls.Button {
-                    text: root.active ? i18n("Turn Off") : i18n("Turn On")
+                    text: root.active ? qsTranslate("HostSettings", "Turn Off") : qsTranslate("HostSettings", "Turn On")
                     icon.name: root.active ? "system-shutdown" : "media-playback-start"
                     enabled: !root.busy
                     onClicked: {
@@ -83,7 +93,7 @@ KCM.SimpleKCM {
                 }
                 Controls.Button {
                     visible: root.active && (root.selectedMode !== root.mode || root.selectedMode === "nla")
-                    text: root.selectedMode === "legacy" ? i18n("Use Legacy RDP") : root.selectedMode === "tls" ? i18n("Use TLS") : root.mode === "nla" ? i18n("Update NLA Password...") : i18n("Set Up NLA...")
+                    text: root.selectedMode === "legacy" ? qsTranslate("HostSettings", "Use Legacy RDP") : root.selectedMode === "tls" ? qsTranslate("HostSettings", "Use TLS") : root.mode === "nla" ? qsTranslate("HostSettings", "Update NLA Password...") : qsTranslate("HostSettings", "Set Up NLA...")
                     icon.name: "dialog-password"
                     enabled: !root.busy
                     onClicked: {
@@ -95,23 +105,28 @@ KCM.SimpleKCM {
         }
         Controls.Label {
             text: root.selectedMode === "legacy"
-                ? i18n("Allows older clients such as Windows XP and Windows Server 2003 to connect using your Linux account password. Modern clients can still use TLS. Legacy RDP encryption is weaker than TLS.")
+                ? qsTranslate("HostSettings", "Allows older clients such as Windows XP and Windows Server 2003 to connect using your Linux account password. Modern clients can still use TLS. Legacy RDP encryption is weaker than TLS.")
                 : authentication.currentIndex === 0
-                ? i18n("TLS checks your current Linux account password each time you connect. No separate password setup is needed. While hosting is on, new local desktop accounts use TLS automatically unless Remote Desktop is turned off for that account.")
-                : i18n("NLA needs a separate verifier for your current account password. After changing your Linux password elsewhere, use Update NLA Password here. This does not change your Linux password.")
-            wrapMode: Text.WordWrap
+                ? qsTranslate("HostSettings", "TLS checks your current Linux account password each time you connect. No separate password setup is needed. While hosting is on, new local desktop accounts use TLS automatically unless Remote Desktop is turned off for that account.")
+                : qsTranslate("HostSettings", "NLA needs a separate verifier for your current account password. After changing your Linux password elsewhere, use Update NLA Password here. This does not change your Linux password.")
+            wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
         Item { Layout.fillHeight: true }
     }
     Controls.Dialog {
         id: nlaPassword
-        title: i18n("Set NLA Password")
+        title: qsTranslate("HostSettings", "Set NLA Password")
         modal: true
         anchors.centerIn: parent
         width: Math.min(root.width - Kirigami.Units.largeSpacing * 2, Kirigami.Units.gridUnit * 25)
         standardButtons: Controls.Dialog.Ok | Controls.Dialog.Cancel
-        onOpened: { password.text = ""; password.forceActiveFocus() }
+        onOpened: {
+            password.text = ""
+            password.forceActiveFocus()
+            standardButton(Controls.Dialog.Ok).text = qsTranslate("HostSettings", "OK")
+            standardButton(Controls.Dialog.Cancel).text = qsTranslate("HostSettings", "Cancel")
+        }
         onAccepted: {
             if (password.text.length > 0) root.configure("--enable-nla", password.text)
             password.text = ""
@@ -120,17 +135,23 @@ KCM.SimpleKCM {
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.largeSpacing
             Controls.Label {
-                text: i18n("Enter your current Linux account password to enable or update NLA.")
-                wrapMode: Text.WordWrap
+                text: qsTranslate("HostSettings", "Enter your current Linux account password to enable or update NLA.")
+                wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
             Controls.TextField {
                 id: password
                 Layout.fillWidth: true
                 echoMode: TextInput.Password
-                placeholderText: i18n("Current account password")
+                placeholderText: qsTranslate("HostSettings", "Current account password")
                 onAccepted: { if (text.length > 0) nlaPassword.accept() }
             }
         }
     }
+    Loader {
+        active: Qt.application.arguments.join(" ").includes("fnrdp-l10n-out=")
+        source: active ? "Checks.qml" : ""
+        onLoaded: { item.page = root; item.authentication = authentication; item.passwordDialog = nlaPassword }
+    }
+
 }

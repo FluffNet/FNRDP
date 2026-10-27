@@ -1,4 +1,5 @@
 #include "credentials.h"
+#include "localization.h"
 #include "rust_core.h"
 #include <QGuiApplication>
 #include <QWindow>
@@ -21,14 +22,14 @@ QVariantMap Credentials::handle(const QVariantMap &request) {
     const auto result = rustObject(fnrdp_credentials_call(m_rust, encoded.constData()));
     encoded.fill(0);
     m_key = result.value("key").toString(); m_walletName = result.value("wallet").toString();
-    m_busy = result.value("busy").toBool(); m_stored = result.value("stored").toBool(); m_deriving = result.value("deriving").toBool(); m_message = result.value("message").toString();
+    m_busy = result.value("busy").toBool(); m_stored = result.value("stored").toBool(); m_deriving = result.value("deriving").toBool(); m_message = fnrdpUiText(result.value("message").toString());
     emit changed();
     for (const auto &value : result.value("actions").toList()) {
         const auto action = value.toMap(); const auto type = action.value("type").toString();
         if (type == "probe") m_probe.start();
         else if (type == "wallet") walletRequest(action);
         else if (type == "master") emit masterPasswordRequested(action.value("create").toBool());
-        else if (type == "master-finished") emit masterPasswordFinished(action.value("success").toBool(), action.value("message").toString());
+        else if (type == "master-finished") emit masterPasswordFinished(action.value("success").toBool(), fnrdpUiText(action.value("message").toString()));
         else if (type == "finished") emit operationFinished(action.value("success").toBool());
         else if (type == "password") emit passwordReady(action.value("password").toString(), action.value("saved").toBool());
         else if (type == "derive") {

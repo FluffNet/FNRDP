@@ -5,6 +5,9 @@ import org.kde.kirigami as Kirigami
 
 ApplicationWindow {
     id: window
+    readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: rightToLeft
+    LayoutMirroring.childrenInherit: true
     readonly property int arg: Qt.application.arguments.indexOf("--host-login-ui")
     readonly property string directory: Qt.application.arguments[arg + 1]
     width: Number(Qt.application.arguments[arg + 2])
@@ -59,7 +62,7 @@ ApplicationWindow {
                         level: 1
                         font.pointSize: 18
                         font.weight: Font.DemiBold
-                        wrapMode: Text.WordWrap
+                        wrapMode: Text.Wrap
                     }
                     Label {
                         text: "FNRDP"
@@ -82,7 +85,8 @@ ApplicationWindow {
                 activeFocusOnTab: false
                 placeholderText: qsTr("Password")
                 text: window.passwordShown ? window.passwordPreview : "\u2022".repeat(Math.min(window.passwordLength, 36))
-                rightPadding: revealPassword.width + Kirigami.Units.smallSpacing
+                leftPadding: window.rightToLeft ? revealPassword.width + Kirigami.Units.smallSpacing : 12
+                rightPadding: window.rightToLeft ? 12 : revealPassword.width + Kirigami.Units.smallSpacing
                 ToolButton {
                     id: revealPassword
                     anchors.right: parent.right
@@ -134,14 +138,14 @@ ApplicationWindow {
                 visible: window.failed
                 text: qsTr("Sign-in failed. Check your password and try again.")
                 color: Kirigami.Theme.negativeTextColor
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
             }
             Button {
                 id: signIn
                 Layout.alignment: Qt.AlignRight
                 Layout.minimumHeight: Kirigami.Units.gridUnit * 2
                 text: qsTr("Sign In")
-                icon.name: "go-next"
+                icon.name: window.rightToLeft ? "go-previous" : "go-next"
                 highlighted: true
             }
         }
