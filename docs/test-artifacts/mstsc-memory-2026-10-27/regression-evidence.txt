@@ -1,0 +1,39 @@
+REAL EGL: old descriptor bookkeeping
+GPU_FENCE_RESOURCES before=15 after=143 presentations=128
+Completed native fence descriptors accumulated
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 412 filtered out; finished in 0.08s
+
+REAL EGL: fixed descriptor bookkeeping
+GPU_FENCE_RESOURCES before=14 after=14 presentations=128
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 412 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+SERIAL SUITE
+test result: ok. 375 passed; 0 failed; 38 ignored; 0 measured; 0 filtered out; finished in 29.91s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PARALLEL STALL: retained stack location; test later passed alone
+Thread 21 (Thread 0x7f210e7f36c0 (LWP 49525) "host::graphics:"):
+#0  0x00007f213e8a08f2 in ??? () at /usr/lib/libc.so.6
+#1  0x00007f213e894c79 in ??? () at /usr/lib/libc.so.6
+#2  0x00007f213e8a0800 in ??? () at /usr/lib/libc.so.6
+#3  0x00007f213fcf1b70 in EnterCriticalSection () at /usr/lib/libwinpr3.so.3
+#4  0x00007f213fd40a0b in winpr_SetThreadpoolThreadMaximum () at /usr/lib/libwinpr3.so.3
+#5  0x00007f213fd40c12 in winpr_CreateThreadpoolWork () at /usr/lib/libwinpr3.so.3
+#6  0x00007f2141a919bb in yuv444_context_encode () at /usr/lib/libfreerdp3.so.3
+#7  0x00007f2141a91efc in avc444_compress () at /usr/lib/libfreerdp3.so.3
+#8  0x000055df382c28db in fnrdp_core::host::graphics::tests::recreated_graphics_surface_receives_a_complete_avc444_picture () at src/host/graphics.rs:1798
+#9  0x000055df37fc3a27 in fnrdp_core::host::graphics::tests::recreated_graphics_surface_receives_a_complete_avc444_picture::{closure#0} () at src/host/graphics.rs:1776
+
+HARDWARE SOAK
+test host::graphics::worker::tests::hardware_avc420_memory_soak ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 411 filtered out; finished in 4200.18s

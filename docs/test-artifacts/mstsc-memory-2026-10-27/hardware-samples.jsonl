@@ -1,0 +1,9 @@
+{"elapsed_s": 0, "frames": 1, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=328140 KiB peak=328140 KiB virtual=1864908 KiB available=17050212 KiB"}
+{"elapsed_s": 601, "frames": 18043, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=328344 KiB peak=328344 KiB virtual=1937556 KiB available=23204152 KiB"}
+{"elapsed_s": 1202, "frames": 36087, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=327404 KiB peak=327404 KiB virtual=1937556 KiB available=26015404 KiB"}
+{"elapsed_s": 1804, "frames": 54129, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=327404 KiB peak=327404 KiB virtual=1937556 KiB available=26013624 KiB"}
+{"elapsed_s": 2405, "frames": 72176, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=327404 KiB peak=327404 KiB virtual=1937556 KiB available=25300012 KiB"}
+{"elapsed_s": 3007, "frames": 90222, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=327404 KiB peak=327404 KiB virtual=1937556 KiB available=24838188 KiB"}
+{"elapsed_s": 3608, "frames": 108268, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=327404 KiB peak=327404 KiB virtual=1937556 KiB available=25252512 KiB"}
+{"elapsed_s": 4190, "frames": 125705, "encoder": "h264_vaapi", "gpu_conversion": true, "fds": 13, "memory": "rss=327404 KiB peak=327404 KiB virtual=1937556 KiB available=25185404 KiB"}
+{"finished": true, "frames": 126000, "memory": "rss=310068 KiB peak=326140 KiB virtual=1825716 KiB available=25192056 KiB"}
