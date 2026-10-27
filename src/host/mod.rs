@@ -36,6 +36,7 @@ pub(crate) mod pointer_observer;
 mod quality;
 mod reconnect;
 mod recovery;
+mod remote_login;
 mod router;
 mod seat;
 mod session;
@@ -1876,6 +1877,9 @@ pub fn run() -> Result<(), String> {
     }
     if args.first().is_some_and(|a| a == "--desktop-session") {
         return session::run_desktop();
+    }
+    if args.first().is_some_and(|a| a == "--remote-login-session") {
+        return remote_login::run();
     }
     if args.first().is_some_and(|a| a == "--desktop-ended") {
         return session::desktop_ended(

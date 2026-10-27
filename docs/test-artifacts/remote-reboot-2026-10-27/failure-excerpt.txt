@@ -1,0 +1,6 @@
+method call time=1793106766.160447 sender=:1.589 -> destination=org.freedesktop.login1 serial=14 path=/org/freedesktop/login1; interface=org.freedesktop.login1.Manager; member=Reboot
+   boolean true
+error time=1793106766.390112 sender=:1.4 -> destination=:1.589 error_name=org.freedesktop.DBus.Error.InteractiveAuthorizationRequired reply_serial=14
+   string "Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program."
+method call time=1793106819.905894 sender=:1.872 -> destination=org.freedesktop.login1 serial=14 path=/org/freedesktop/login1; interface=org.freedesktop.login1.Manager; member=Reboot
+   boolean true
