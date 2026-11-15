@@ -116,6 +116,7 @@ class Backend final : public QObject {
     QVariantMap m_certificate;
     Session *m_session = nullptr;
     QThread *m_preflight = nullptr;
+    bool m_preflightCancelled = false;
     void *m_frame=nullptr;
     QCursor m_cursor;
     int m_remoteWidth = 0, m_remoteHeight = 0;

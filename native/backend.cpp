@@ -145,11 +145,12 @@ void Backend::requestConnection() {
         char *value = fnrdp_preflight(wire.constData(), +[] { return QThread::currentThread()->isInterruptionRequested(); });
         *result = QString::fromUtf8(value); fnrdp_string_free(value);
     });
+    m_preflightCancelled = false;
     m_preflight = thread;
     thread->setParent(this);
     connect(thread, &QThread::finished, this, [this, thread, target, result] {
         m_preflight = nullptr;
-        call({{"op", "preflight-result"}, {"target", target}, {"cancelled", thread->isInterruptionRequested()},
+        call({{"op", "preflight-result"}, {"target", target}, {"cancelled", m_preflightCancelled},
               {"error", result->startsWith('!') ? result->mid(1) : QString()}});
         thread->deleteLater();
     });
@@ -244,7 +245,10 @@ void Backend::connectToHost(QString password, bool remember, bool savedPassword)
 }
 void Backend::disconnectFromHost() {
     m_reconnectRequested = false;
-    if (m_preflight) m_preflight->requestInterruption();
+    if (m_preflight) {
+        m_preflightCancelled = true;
+        m_preflight->requestInterruption();
+    }
     if (m_session) {
         m_session->stop();
     }
