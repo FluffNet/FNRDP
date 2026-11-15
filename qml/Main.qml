@@ -1496,7 +1496,6 @@ Kirigami.ApplicationWindow {
             MenuItem { objectName: "quickSettingsMenuItem"; text: qsTr("Quick settings…"); icon.name: "configure"; onTriggered: quickSettings.open() }
             MenuItem { objectName: "recoverSessionMenuItem"; text: qsTr("Restart session"); icon.name: "view-refresh"; enabled: rdp.state === "connected"; onTriggered: root.recoverSession() }
             MenuItem { objectName: "connectionInformationMenuItem"; text: qsTr("Connection information…"); icon.name: "dialog-information"; onTriggered: infoDialog.open() }
-            MenuItem { text: qsTr("Disconnect"); icon.name: "network-disconnect"; onTriggered: root.requestDisconnect() }
         }
     }
     }
