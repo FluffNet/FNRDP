@@ -163,6 +163,8 @@ fn main() {
         "FreeRDP_ClientAutoReconnectCookie",
         "Disconnect_Ultimatum_user_requested",
         "CONNECTION_STATE_CONNECT_TIME_AUTO_DETECT_REQUEST",
+        "CONNECTION_STATE_FINALIZATION_PERSISTENT_KEY_LIST",
+
         "FreeRDP_ColorDepth",
         "FreeRDP_RemoteFxCodec",
         "FreeRDP_NSCodec",

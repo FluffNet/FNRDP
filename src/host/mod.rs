@@ -349,6 +349,12 @@ unsafe extern "C" fn capabilities(peer: *mut HostPeer) -> i32 {
     i32::from(state(peer).authenticated || state(peer).config.authentication.password_signin())
 }
 unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
+    // The host does not implement a persistent bitmap cache. A client's
+    // Confirm Active can otherwise enable it in the negotiated settings and
+    // make FreeRDP wait for a persistent-key list during finalization.
+    if stage == CONNECTION_STATE_FINALIZATION_PERSISTENT_KEY_LIST as i32 {
+        freerdp_settings_set_bool((*(*peer).context).settings, FreeRDP_BitmapCachePersistEnabled, 0);
+    }
     // Client Info has been parsed now. Authenticate before licensing and UDP
     // bootstrapping, rather than waiting until the later capabilities callback.
     if stage == CONNECTION_STATE_CONNECT_TIME_AUTO_DETECT_REQUEST as i32
@@ -1344,7 +1350,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 FreeRDP_LargePointerFlag,
                 LARGE_POINTER_FLAG_96x96 | LARGE_POINTER_FLAG_384x384,
             );
-            for key in [FreeRDP_RemoteFxCodec, FreeRDP_BitmapCacheEnabled] {
+            for key in [FreeRDP_RemoteFxCodec, FreeRDP_BitmapCacheEnabled, FreeRDP_BitmapCachePersistEnabled] {
                 freerdp_settings_set_bool(settings, key, 0);
             }
             freerdp_settings_set_bool(settings, FreeRDP_NSCodec, 1);
