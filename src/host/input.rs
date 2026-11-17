@@ -1,14 +1,4 @@
 //! RDP Unicode events carry UTF-16 code units, including separate releases.
-/// Standard absolute and relative RDP mouse packets share the button flags.
-/// Track them identically so changing motion modes cannot strand a drag.
-pub fn mouse_buttons(current: u16, flags: u16) -> u16 {
-    let buttons = flags & 0x7000;
-    if flags & 0x8000 != 0 {
-        current | buttons
-    } else {
-        current & !buttons
-    }
-}
 /// Keep RDP's absolute targeting while emitting native relative counts. A
 /// stale absolute packet must never move a currently captured camera. If the
 /// optional compositor position reader is unavailable, retain desktop input.
@@ -159,20 +149,6 @@ mod tests {
             absolute_motion((i32::MAX, 0), Some((false, i32::MIN, 0))),
             None
         );
-    }
-    #[test]
-    fn relative_and_absolute_button_transitions_share_held_state() {
-        let mut held = mouse_buttons(0, 0x9000);
-        assert_eq!(held, 0x1000);
-        // Motion/wheel packets must not implicitly release held buttons.
-        held = mouse_buttons(held, 0x0800);
-        held = mouse_buttons(held, 0x0278);
-        assert_eq!(held, 0x1000);
-        held = mouse_buttons(held, 0xa000);
-        held = mouse_buttons(held, 0x1000);
-        assert_eq!(held, 0x2000);
-        held = mouse_buttons(held, 0x2000);
-        assert_eq!(held, 0);
     }
     #[test]
     fn pointer_coordinates_follow_fractional_and_mixed_monitor_scaling() {

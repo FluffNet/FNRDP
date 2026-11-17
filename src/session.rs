@@ -130,7 +130,6 @@ pub struct Input {
 #[derive(Default)]
 struct Inputs {
     queue: VecDeque<Input>,
-    buttons: u32,
 }
 #[derive(Default)]
 pub struct Frame {
@@ -359,27 +358,15 @@ impl Session {
         if input.kind == 2 {
             let flags = input.value["code"].int() as u32;
             if flags == crate::rdp::abi::PTR_FLAGS_MOVE
-                && q.buttons == 0
                 && q.queue.back().is_some_and(|last| {
                     last.kind == 2
                         && last.value["code"].int() as u32 == crate::rdp::abi::PTR_FLAGS_MOVE
                 })
             {
-                // Decoding may stall briefly. Hover needs the newest location,
-                // not a later burst of historical positions. Keep every drag
-                // sample, button, wheel and keyboard event in its original order.
+                // Send the latest absolute position when decoding falls behind,
+                // including during a drag. Other input events break the run.
                 *q.queue.back_mut().unwrap() = input;
                 return;
-            }
-            let buttons = if flags & crate::input::EXTENDED_MOUSE != 0 {
-                (flags & 3) << 16
-            } else {
-                flags & 0x7000
-            };
-            if flags & crate::rdp::abi::PTR_FLAGS_DOWN != 0 {
-                q.buttons |= buttons;
-            } else {
-                q.buttons &= !buttons;
             }
         }
         if input.kind == 4 {
@@ -1062,7 +1049,7 @@ mod tests {
         assert!(s.pop().is_none());
     }
     #[test]
-    fn delayed_hover_keeps_latest_position_but_preserves_drag_and_click_order() {
+    fn delayed_absolute_motion_keeps_latest_position_and_button_order() {
         for (press, release) in [
             (0x9000, 0x1000),
             (
@@ -1096,7 +1083,7 @@ mod tests {
             while let Some(input) = session.pop() {
                 positions.push(input.value["x"].int());
             }
-            assert_eq!(positions, [999, 1000, 1001, 1002, 1003, 1004, 1006]);
+            assert_eq!(positions, [999, 1000, 1003, 1004, 1006]);
         }
     }
     #[test]

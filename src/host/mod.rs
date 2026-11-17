@@ -178,7 +178,6 @@ struct PeerState {
     redirect_target: Option<String>,
     redirected: Option<Instant>,
     pending_motion: Option<(u16, u16, u16)>,
-    mouse_buttons: u16,
 }
 struct GraphicsStages {
     since: Instant,
@@ -424,14 +423,12 @@ unsafe extern "C" fn mouse(input: *mut HostInput, flags: u16, x: u16, y: u16) ->
         if s.native_drop.is_some() {
             return 1;
         }
-        if flags == 0x800 && s.mouse_buttons == 0 {
+        if flags == 0x800 {
             s.pending_motion = Some((flags, x, y));
             return 1;
         }
-        // Button PDUs carry their own position; never replay an older hover
-        // after a click, and preserve all samples while a drag is held.
-        s.pending_motion = None;
-        s.mouse_buttons = input::mouse_buttons(s.mouse_buttons, flags);
+        // Apply the latest position before an ordered button or wheel event.
+        flush_motion(s);
         if let Some(d) = &s.desktop {
             d.mouse(flags, x, y);
         }
@@ -440,13 +437,11 @@ unsafe extern "C" fn mouse(input: *mut HostInput, flags: u16, x: u16, y: u16) ->
 }
 unsafe extern "C" fn relative_mouse(input: *mut HostInput, flags: u16, x: i16, y: i16) -> i32 {
     let s = state(peer(input));
-    if s.authenticated
-        && s.native_drop.is_none()
-        && let Some(desktop) = &s.desktop
-    {
-        s.pending_motion = None;
-        s.mouse_buttons = input::mouse_buttons(s.mouse_buttons, flags);
-        desktop.relative_mouse(flags, x, y);
+    if s.authenticated && s.native_drop.is_none() {
+        flush_motion(s);
+        if let Some(desktop) = &s.desktop {
+            desktop.relative_mouse(flags, x, y);
+        }
     }
     1
 }
@@ -464,12 +459,6 @@ unsafe extern "C" fn extended_mouse(input: *mut HostInput, flags: u16, x: u16, y
     let s = state(peer(input));
     flush_motion(s);
     if s.authenticated {
-        let buttons = (flags & 3) << 8;
-        if flags & PTR_XFLAGS_DOWN as u16 != 0 {
-            s.mouse_buttons |= buttons;
-        } else {
-            s.mouse_buttons &= !buttons;
-        }
         if let Some(desktop) = &s.desktop {
             desktop.extended_mouse(flags, x, y);
         }
@@ -1315,7 +1304,6 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             redirect_target: None,
             redirected: None,
             pending_motion: None,
-            mouse_buttons: 0,
         });
         (*peer).ContextExtra = (&mut *state as *mut PeerState).cast();
         let mut transport = None;
