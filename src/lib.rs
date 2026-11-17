@@ -11,6 +11,8 @@ mod ffi;
 mod files;
 pub mod host;
 mod input;
+mod i18n;
+mod localization;
 mod interaction;
 mod json;
 mod launch;
@@ -71,7 +73,7 @@ pub fn endpoint(value: &str) -> Result<Endpoint, String> {
                 .strip_prefix(':')
                 .ok_or("Use [IPv6]:port.")?
                 .parse::<u16>()
-                .map_err(|_| "Invalid port; use 1–65535.")?
+                .map_err(|_| "Invalid port; use 1-65535.")?
         };
         (host.to_owned(), port)
     } else if value.matches(':').count() > 1 {
@@ -83,7 +85,7 @@ pub fn endpoint(value: &str) -> Result<Endpoint, String> {
         let (host, port) = match value.rsplit_once(':') {
             Some((h, p)) => (
                 h,
-                p.parse::<u16>().map_err(|_| "Invalid port; use 1–65535.")?,
+                p.parse::<u16>().map_err(|_| "Invalid port; use 1-65535.")?,
             ),
             None => (value, 3389),
         };

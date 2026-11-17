@@ -168,6 +168,10 @@ QPoint RemoteSurface::remotePoint(QPointF pos) const {
     return MonitorLayout::mapInput(source, rect, pos, QSize(w,h));
 }
 void RemoteSurface::keyEvent(QKeyEvent *event, bool down) {
+    if (m_backend && m_backend->synchronizesLockKey(Qt::Key(event->key()))) {
+        event->accept();
+        return;
+    }
     dispatch({{"type","key"},{"key",event->key()},{"modifiers",int(event->modifiers())},{"scan",event->nativeScanCode()},{"text",event->text()},{"down",down},{"repeat",event->isAutoRepeat()}}); event->accept();
 }
 void RemoteSurface::keyPressEvent(QKeyEvent *event) { keyEvent(event,true); }

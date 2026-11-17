@@ -130,7 +130,6 @@ pub struct Input {
 #[derive(Default)]
 struct Inputs {
     queue: VecDeque<Input>,
-    buttons: u32,
 }
 #[derive(Default)]
 pub struct Frame {
@@ -359,27 +358,15 @@ impl Session {
         if input.kind == 2 {
             let flags = input.value["code"].int() as u32;
             if flags == crate::rdp::abi::PTR_FLAGS_MOVE
-                && q.buttons == 0
                 && q.queue.back().is_some_and(|last| {
                     last.kind == 2
                         && last.value["code"].int() as u32 == crate::rdp::abi::PTR_FLAGS_MOVE
                 })
             {
-                // Decoding may stall briefly. Hover needs the newest location,
-                // not a later burst of historical positions. Keep every drag
-                // sample, button, wheel and keyboard event in its original order.
+                // Send the latest absolute position when decoding falls behind,
+                // including during a drag. Other input events break the run.
                 *q.queue.back_mut().unwrap() = input;
                 return;
-            }
-            let buttons = if flags & crate::input::EXTENDED_MOUSE != 0 {
-                (flags & 3) << 16
-            } else {
-                flags & 0x7000
-            };
-            if flags & crate::rdp::abi::PTR_FLAGS_DOWN != 0 {
-                q.buttons |= buttons;
-            } else {
-                q.buttons &= !buttons;
             }
         }
         if input.kind == 4 {
@@ -834,7 +821,9 @@ impl Session {
                         .into_owned()
                 }
             };
-            failure = if error.code == 0x10007 {
+            failure = if error.code == 0x10005 {
+                format!("This session was disconnected because another connection was made to the same remote computer using the same user account.\n{}", text(error.name))
+            } else if error.code == 0x10007 {
                 "The remote computer could not start or resume your desktop. It may still be restarting. Try connecting again.".into()
             } else {
                 format!("{}\n{}", text(error.message), text(error.name))
@@ -860,17 +849,20 @@ impl Session {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn refused_desktop_reports_an_error_without_retrying_or_rejecting_credentials() {
+    fn deliberate_server_endings_explain_the_cause_without_retrying_or_rejecting_credentials() {
         use super::*;
         #[derive(Default)]
-        struct Probe { attempts: usize, rejected: bool, cleaned: bool, states: Vec<(String, String)> }
+        struct Probe { code: u32, attempts: usize, rejected: bool, cleaned: bool, states: Vec<(String, String)> }
         unsafe fn probe<'a>(p: *mut c_void) -> &'a mut Probe { unsafe { &mut *p.cast() } }
         fn connect(p: *mut c_void) -> bool { unsafe { probe(p).attempts += 1; } false }
-        fn error(_: *mut c_void) -> NativeError {
+        fn error(p: *mut c_void) -> NativeError {
+            let code = unsafe { probe(p).code };
             NativeError {
-                code: 0x10007, protocol: 1, authentication: false,
-                compatibility_retry: crate::rdp::security::Decisions::default().compatibility_retry(1, 0x10007),
-                message: c"Server denied connection".as_ptr(), name: c"ERRINFO_SERVER_DENIED_CONNECTION".as_ptr(),
+                code, protocol: 1, authentication: false,
+                compatibility_retry: crate::rdp::security::Decisions::default().compatibility_retry(1, code),
+                message: c"Library message".as_ptr(),
+                name: if code == 0x10005 { c"ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION".as_ptr() }
+                    else { c"ERRINFO_SERVER_DENIED_CONNECTION".as_ptr() },
             }
         }
         fn status(p: *mut c_void, state: *const c_char, message: *const c_char) {
@@ -887,18 +879,25 @@ mod tests {
             cleanup: |p| unsafe { probe(p).cleaned = true; }, status,
             rejected: |p| unsafe { probe(p).rejected = true; },
         };
-        let session = Session::new(J::obj([
-            ("computer", "192.0.2.1".into()), ("username", "qa".into()), ("reconnect", "1".into()),
-        ]), b"test".to_vec());
-        let mut result = Probe::default();
-        session.run((&mut result as *mut Probe).cast(), &callbacks);
-        assert_eq!(result.attempts, 1);
-        assert!(result.cleaned);
-        assert!(!result.rejected);
-        let (state, message) = result.states.last().unwrap();
-        assert_eq!(state, "error");
-        assert!(message.contains("could not start or resume your desktop"));
-        assert!(!message.contains("password"));
+        for code in [0x10005, 0x10007] {
+            let session = Session::new(J::obj([
+                ("computer", "192.0.2.1".into()), ("username", "qa".into()), ("reconnect", "1".into()),
+            ]), b"test".to_vec());
+            let mut result = Probe { code, ..Probe::default() };
+            session.run((&mut result as *mut Probe).cast(), &callbacks);
+            assert_eq!(result.attempts, 1);
+            assert!(result.cleaned);
+            assert!(!result.rejected);
+            let (state, message) = result.states.last().unwrap();
+            assert_eq!(state, "error");
+            if code == 0x10005 {
+                assert!(message.contains("same remote computer using the same user account"));
+                assert!(message.ends_with("ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION"));
+            } else {
+                assert!(message.contains("could not start or resume your desktop"));
+            }
+            assert!(!message.contains("password"));
+        }
     }
     #[test]
     fn deliberate_server_endings_never_trigger_automatic_reconnect() {
@@ -1050,7 +1049,7 @@ mod tests {
         assert!(s.pop().is_none());
     }
     #[test]
-    fn delayed_hover_keeps_latest_position_but_preserves_drag_and_click_order() {
+    fn delayed_absolute_motion_keeps_latest_position_and_button_order() {
         for (press, release) in [
             (0x9000, 0x1000),
             (
@@ -1084,7 +1083,7 @@ mod tests {
             while let Some(input) = session.pop() {
                 positions.push(input.value["x"].int());
             }
-            assert_eq!(positions, [999, 1000, 1001, 1002, 1003, 1004, 1006]);
+            assert_eq!(positions, [999, 1000, 1003, 1004, 1006]);
         }
     }
     #[test]

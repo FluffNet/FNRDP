@@ -300,6 +300,7 @@ pub(crate) struct Converter {
 }
 impl Converter {
     pub fn hardware(&self) -> bool { self.hardware }
+    pub(super) fn cached_surfaces(&self) -> usize { self.targets.len() }
     pub(super) fn set_desktop601(&mut self) {
         self.desktop601 = true;
         for target in &mut self.targets { target.part = None; }
@@ -1094,7 +1095,20 @@ mod presentation_tests {
             assert_eq!(image.pixels(),[180u8,60,20,255].repeat(64*64));
             assert_eq!(eglGetCurrentContext(),converter.context,"Screenshots must restore the caller's context");
             assert_eq!(eglGetCurrentDisplay(),converter.display);
-            drop(first);drop(second);crate::gpu_image::clear_current_cache();
+            drop(first);drop(second);
+            glFinish();
+            let before = std::fs::read_dir("/proc/self/fd").unwrap().count();
+            // Repainting one retained image must not retain every completed
+            // presentation fence until a different decoded picture arrives.
+            for _ in 0..128 {
+                drop(image.import().unwrap());
+                glFinish();
+            }
+            let after = std::fs::read_dir("/proc/self/fd").unwrap().count();
+            eprintln!("GPU_FENCE_RESOURCES before={before} after={after} presentations=128");
+            assert!(after <= before + 2, "Completed native fence descriptors accumulated");
+            assert_eq!(image.pixels(),[180u8,60,20,255].repeat(64*64));
+            crate::gpu_image::clear_current_cache();
             for _ in 0..40 {
                 let mut source=crate::gpu_image::GpuImage::export(converter.display,converter.context,converter.texture,64,64).unwrap();
                 drop(source.import().unwrap());

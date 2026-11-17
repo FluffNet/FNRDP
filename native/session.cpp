@@ -1,4 +1,5 @@
 #include "session.h"
+#include "localization.h"
 #include "rust_core.h"
 #include <QJsonArray>
 static QVariantList urls(const QList<QUrl> &files) {
@@ -18,6 +19,7 @@ void Session::answerCertificate(int decision){fnrdp_session_certificate(m_rust,2
 void Session::input(QVariantMap value,const QByteArray &data){const auto json=QJsonDocument(QJsonObject::fromVariantMap(value)).toJson(QJsonDocument::Compact);fnrdp_session_input(m_rust,json.constData(),reinterpret_cast<const unsigned char *>(data.constData()),data.size());}
 void Session::key(quint32 scan,bool down,bool repeat){input({{"kind",0},{"code",scan},{"down",down},{"repeat",repeat}});}
 void Session::unicode(QString text){input({{"kind",1},{"text",text}});}
+void Session::synchronizeLockKeys(quint32 flags){input({{"kind",12},{"code",flags}});}
 void Session::mouse(quint32 flags,int x,int y){input({{"kind",2},{"code",flags},{"x",x},{"y",y}});}
 void Session::resizeDesktop(int w,int h){input({{"kind",3},{"x",w},{"y",h}});}
 void Session::setMonitorLayout(MonitorLayout layout){setMonitorScreens(layout.json().value("monitors").toList());}
@@ -35,7 +37,7 @@ void Session::event(const char *json,const unsigned char *data,size_t length){
     else if(name=="frame")emit frameAvailable();
     else if(name=="desktopSize")emit desktopSize(v.value("width").toInt(),v.value("height").toInt());
     else if(name=="certificate")emit certificateRequested(v);
-    else if(name=="monitorError")emit monitorLayoutFailed(v.value("message").toString());
+    else if(name=="monitorError")emit monitorLayoutFailed(fnrdpUiText(v.value("message").toString()));
     else if(name=="fileClipboard")emit fileClipboardAvailable(v.value("available").toBool());
     else if(name=="clipboard")emit clipboardAvailable(v.value("available").toBool());
     else if(name=="display")emit displayControlAvailable(v.value("available").toBool(),v.value("count").toInt());

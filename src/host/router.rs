@@ -5,7 +5,7 @@ use super::auth;
 use std::{
     fs,
     io::{Read, Write},
-    net::{Shutdown, SocketAddr, TcpListener, TcpStream},
+    net::{Shutdown, SocketAddr, TcpStream},
     os::unix::fs::{MetadataExt, OpenOptionsExt},
     process::Command,
     sync::atomic::{AtomicUsize, Ordering},
@@ -242,20 +242,22 @@ fn forward(mut client: TcpStream) -> Result<(), String> {
     Ok(())
 }
 pub fn run() -> Result<(), String> {
+    let port = super::listener_settings::DEFAULT_PORT;
+    let listener = super::listener_settings::bind(port)
+        .map_err(|e| format!("Cannot open the shared RDP port: {e}"))?;
     // Account workers opt in independently. Keep the shared encrypted-datagram
     // listener available even when the router itself has no worker options.
     if std::env::var("FNRDP_UDP").as_deref() != Ok("0") {
-        thread::spawn(|| {
-            if let Err(error) = crate::transport::broker::run() {
+        thread::spawn(move || {
+            if let Err(error) = crate::transport::broker::run(port) {
                 eprintln!("UDP listener unavailable; using TCP: {error}");
             }
         });
     }
-    let listener = TcpListener::bind(("0.0.0.0", 3389))
-        .map_err(|e| format!("Cannot open the shared RDP port: {e}"))?;
     eprintln!(
-        "Shared FNRDP listener ready on port 3389; authentication follows each account's policy"
+        "Shared FNRDP listener ready on port {port}; authentication follows each account's policy"
     );
+    super::listener_settings::notify_ready()?;
     for client in listener.incoming() {
         let client = client.map_err(|e| e.to_string())?;
         if CLIENTS.fetch_add(1, Ordering::AcqRel) >= 32 {

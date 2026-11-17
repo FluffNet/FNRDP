@@ -1,0 +1,6 @@
+{
+  "before": "2987ca68-b821-4a65-a475-0c1b912938f6",
+  "after": "511bb747-4755-4f62-afb8-084a6900c9cf",
+  "canReboot": "s \"yes\"",
+  "sessions": "SESSION  UID USER        SEAT  LEADER CLASS         TTY  IDLE SINCE\n      1  952 plasmalogin -     963    manager-early -    no   -\n     24 1000 mai         -     8484   user          -    no   -\n      3 1000 mai         -     1348   manager       -    no   -\n      7 1000 mai         seat0 5364   user          tty8 no   -\n     c1  952 plasmalogin seat0 871    greeter       tty1 no   -\n\n5 sessions listed.\n"
+}

@@ -1,0 +1,15 @@
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:24:28.1208130Z", "second": 0}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:29:28.4056376Z", "second": 300}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:34:28.6432794Z", "second": 600}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:39:28.8683989Z", "second": 900}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:44:29.1216468Z", "second": 1200}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:49:29.3591963Z", "second": 1500}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:54:29.5958047Z", "second": 1800}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T08:59:29.8324127Z", "second": 2100}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:04:30.0700829Z", "second": 2400}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:09:30.3081536Z", "second": 2700}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:14:34.4203750Z", "second": 3000}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:19:34.6562348Z", "second": 3300}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:24:34.8751395Z", "second": 3600}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:29:39.9258630Z", "second": 3900}
+{"gpu": {"Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0", "TotalCommitted": 118525952, "DedicatedUsage": 0, "SharedUsage": 0}, "time": "2026-10-27T09:34:10.1077870Z", "second": 4170}

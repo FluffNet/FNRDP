@@ -289,6 +289,7 @@ fn authenticate(
     let mut prepared = false;
     let mut login_screen = None;
     let mut ready = false;
+    let mut remote_login = None;
     let mut sleep_inhibitor = None;
     let mut locked = false;
     let mut operation = [0];
@@ -358,12 +359,15 @@ fn authenticate(
                         "An authenticated remote desktop is active",
                     );
                 }),
-            b'R' if prepared && !ready => super::session::remote_ready(user_uid).map(|()| {
+            b'R' if prepared && !ready => super::remote_login::Login::open(user).and_then(|login| {
+                super::session::remote_ready(user_uid)?;
+                remote_login = Some(login);
                 if let Some(mut screen) = login_screen.take() {
                     screen.complete();
                 }
                 ready = true;
                 seat.release();
+                Ok(())
             }),
             b'L' | b'D' if prepared => super::session::lock(user_uid).map(|()| {
                 locked = true;
@@ -410,6 +414,7 @@ fn authenticate(
     drop(physical_cameras);
     drop(physical_audio);
     drop(sleep_inhibitor);
+    drop(remote_login);
     drop(login_screen);
     seat.release();
     accepted

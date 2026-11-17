@@ -887,8 +887,9 @@ impl Encoder {
                     .timings
                     .map(|t| t.as_secs_f64() * 1000.0 / f64::from(self.timing_frames));
                 eprintln!(
-                    "GPU encoder stages/frame: conversion {:.2} ms, RGB upload {:.2} ms, codec {:.2} ms ({})",
-                    t[0], t[1], t[2], self.backend
+                    "GPU encoder stages/frame: conversion {:.2} ms, RGB upload {:.2} ms, codec {:.2} ms ({}); cached VA surfaces={}",
+                    t[0], t[1], t[2], self.backend,
+                    self.gpu.as_ref().map_or(0, |gpu| gpu.cached_surfaces())
                 );
                 self.timings = [Duration::ZERO; 3];
                 self.timing_frames = 0;

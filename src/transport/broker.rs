@@ -6,13 +6,14 @@ use std::{
     io::Read,
     net::{SocketAddr, UdpSocket},
     os::unix::fs::{MetadataExt, OpenOptionsExt},
+    path::Path,
     time::{Duration, Instant},
 };
 struct Route {
     socket: UdpSocket,
     last: Instant,
 }
-fn backend(hash: Option<[u8; 32]>) -> Option<u16> {
+fn backend(hash: Option<[u8; 32]>, account: Option<&Path>) -> Option<u16> {
     let name = hash.map(|hash| {
         format!(
             "udp-{}",
@@ -20,24 +21,23 @@ fn backend(hash: Option<[u8; 32]>) -> Option<u16> {
         )
     });
     let mut candidate = None;
-    for entry in fs::read_dir("/run").ok()?.flatten().take(4096) {
-        if !entry
-            .file_name()
-            .to_str()
-            .is_some_and(|n| n.starts_with("fnrdp-host-"))
-        {
-            continue;
-        }
-        let Ok(dir) = fs::symlink_metadata(entry.path()) else {
+    let directories = match account {
+        Some(path) => vec![path.to_path_buf()],
+        None => fs::read_dir("/run").ok()?.flatten().take(4096)
+            .filter(|entry| entry.file_name().to_str().is_some_and(|name| name.starts_with("fnrdp-host-")))
+            .map(|entry| entry.path()).collect(),
+    };
+    for directory in directories {
+        let Ok(dir) = fs::symlink_metadata(&directory) else {
             continue;
         };
         if !dir.is_dir() || dir.uid() < 1000 || dir.mode() & 0o022 != 0 {
             continue;
         }
         let files = if let Some(name) = &name {
-            vec![entry.path().join(name)]
+            vec![directory.join(name)]
         } else {
-            fs::read_dir(entry.path())
+            fs::read_dir(&directory)
                 .ok()?
                 .flatten()
                 .take(64)
@@ -96,11 +96,22 @@ fn backend(hash: Option<[u8; 32]>) -> Option<u16> {
     }
     candidate
 }
-pub fn run() -> std::io::Result<()> {
-    let socket = UdpSocket::bind("0.0.0.0:3389")?;
+pub fn run(port: u16) -> std::io::Result<()> {
+    serve(UdpSocket::bind(("0.0.0.0", port))?, None)
+}
+
+pub fn bind(port: u16) -> std::io::Result<UdpSocket> {
+    UdpSocket::bind(("::", port)).or_else(|error| match error.raw_os_error() {
+        Some(97 | 99) => UdpSocket::bind(("0.0.0.0", port)),
+        _ => Err(error),
+    })
+}
+
+pub fn serve(socket: UdpSocket, account: Option<&Path>) -> std::io::Result<()> {
+    let port = socket.local_addr()?.port();
     super::socket::configure(&socket);
     socket.set_nonblocking(true)?;
-    eprintln!("FNRDP encrypted UDP routing ready on port 3389");
+    eprintln!("FNRDP encrypted UDP routing ready on port {port}");
     let mut routes: HashMap<SocketAddr, Route> = HashMap::new();
     let mut packet = [0u8; 2048];
     let mut budget = 64usize;
@@ -128,7 +139,7 @@ pub fn run() -> std::io::Result<()> {
                     continue;
                 }
                 let hash = super::reliable::routing_hash(&packet[..length]);
-                let Some(port) = backend(hash) else { continue };
+                let Some(port) = backend(hash, account) else { continue };
                 let channel = UdpSocket::bind("127.0.0.1:0")?;
                 super::socket::configure(&channel);
                 channel.connect(("127.0.0.1", port))?;

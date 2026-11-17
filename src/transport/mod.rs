@@ -117,8 +117,6 @@ struct Hook {
     response_ready: bool,
     response_template: Option<Vec<u8>>,
     tcp_transport: usize,
-    client_initiator: Option<[u8; 2]>,
-    bootstrap_reply: Option<Vec<u8>>,
 }
 pub struct Session {
     context: usize,
@@ -129,7 +127,7 @@ impl Session {
         let hook = state.lock().ok()?;
         hook.tunnel.as_ref().map(|t| t.traffic())
     }
-    pub unsafe fn server(peer: *mut HostPeer, credentials: &str) -> Option<Self> {
+    pub unsafe fn server(peer: *mut HostPeer, credentials: &str, runtime: Option<PathBuf>) -> Option<Self> {
         if !enabled() && std::env::var("FNRDP_HOST_GRAPHICS_BULK").as_deref() == Ok("0") {
             return None;
         }
@@ -145,7 +143,7 @@ impl Session {
                     format!("{credentials}/key"),
                 )),
                 None,
-                std::env::var_os("FNRDP_HOST_RUNTIME").map(PathBuf::from),
+                runtime,
             )
         }
     }
@@ -233,8 +231,6 @@ impl Session {
                 response_ready: false,
                 response_template: None,
                 tcp_transport: 0,
-                client_initiator: None,
-                bootstrap_reply: None,
             };
             let mut io = original;
             io.ReadPdu = Some(read);
@@ -491,29 +487,6 @@ fn response(bytes: &[u8], channel: Option<u16>, request: Option<u32>) -> Option<
         && request == Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?)))
     .then_some(at + 4)
 }
-// This packet is delivered only to the local FreeRDP server state machine,
-// never to the wire. It releases its unconditional UDP bootstrap wait so the
-// TCP desktop can run while the real, single client response is still pending.
-fn bootstrap_reply(request: &[u8], initiator: Option<[u8; 2]>) -> Option<Vec<u8>> {
-    let (flags, at, _) = message(request)?;
-    if flags != 2 || request.len() != at + 24 {
-        return None;
-    }
-    let mut bytes = request[..at].to_vec();
-    bytes[7] = 0x64;
-    bytes[8..10].copy_from_slice(&initiator?);
-    bytes[at - 4..at].copy_from_slice(&[4, 0, 0, 0]);
-    if bytes[13] & 128 != 0 {
-        bytes[13..15].copy_from_slice(&[0x80, 12]);
-    } else {
-        bytes[13] = 12;
-    }
-    bytes.extend_from_slice(&request[at..at + 4]);
-    bytes.extend_from_slice(&0x80004004u32.to_le_bytes());
-    let length = u16::try_from(bytes.len()).ok()?;
-    bytes[2..4].copy_from_slice(&length.to_be_bytes());
-    Some(bytes)
-}
 unsafe fn stream<'a>(s: *mut TransportStream, written: bool) -> Option<&'a mut [u8]> {
     unsafe {
         let s = s.as_ref()?;
@@ -556,98 +529,76 @@ unsafe extern "C" fn read(transport: *mut c_void, s: *mut TransportStream) -> i3
             return -1;
         };
         let original = state.lock().unwrap().original.ReadPdu;
-        let result = original.map_or(-1, |read| read(transport, s));
-        if result == 0 {
-            let mut h = state.lock().unwrap();
-            if h.server
-                && !h.response_seen
-                && let Some(bytes) = h.bootstrap_reply.take()
+        loop {
+            let result = original.map_or(-1, |read| read(transport, s));
+            if result > 0
+                && let Some(bytes) = stream(s, false)
             {
-                // The system backend otherwise blocks TCP activation on UDP.
-                // Complete only its local bootstrap wait; the wire offer stays
-                // pending until the client's bounded availability probe ends.
-                if (*s).capacity < bytes.len() {
-                    return -1;
-                }
-                ptr::copy_nonoverlapping(bytes.as_ptr(), (*s).buffer, bytes.len());
-                (*s).pointer = (*s).buffer;
-                (*s).length = bytes.len();
-                h.response_seen = true;
-                eprintln!("TCP desktop bootstrap released while UDP remains pending");
-                return bytes.len() as i32;
-            }
-        }
-        if result > 0
-            && let Some(bytes) = stream(s, false)
-        {
-            let mut h = state.lock().unwrap();
-            if h.server && message(bytes).is_some() && bytes[7] == 0x64 {
-                h.client_initiator = Some(bytes[8..10].try_into().unwrap());
-            }
-            if h.server
-                && let Some(at) = response(bytes, h.message_channel, h.request_id)
-            {
-                h.response_ready = bytes[at..at + 4] == [0; 4];
-                if !h.response_ready {
-                    // E_ABORT is the client's final result, including older
-                    // clients without background probing. Remove its pending
-                    // routing entry so it cannot make another account ambiguous.
-                    h.tunnel = None;
-                }
-                let duplicate = h.response_seen;
-                h.response_seen = true;
-                h.bootstrap_reply = None;
-                if duplicate {
-                    // FreeRDP's default handler always re-enters activation.
-                    // Late soft-sync success belongs only to our live tunnel.
-                    (*s).pointer = (*s).buffer;
-                    (*s).length = 0;
-                    return 0;
-                }
-            }
-        }
-        if result > 0
-            && let Some(bytes) = stream(s, false)
-            && let Some((2, at, channel)) = message(bytes)
-        {
-            let Some(payload) = bytes.get(at..at + 24) else {
-                return result;
-            };
-            if payload[4..6] != [1, 0] {
-                return result;
-            }
-            let mut h = state.lock().unwrap();
-            if !h.server && h.request_id.is_none() {
-                h.message_channel = Some(channel);
-                h.request_id = Some(u32::from_le_bytes(payload[..4].try_into().unwrap()));
-                let mut key = ptr::null();
-                let mut length = 0;
-                if h.original
-                    .GetPublicKey
-                    .is_some_and(|get| get(transport, &mut key, &mut length) != 0)
-                    && !key.is_null()
-                    && (1..=16384).contains(&length)
+                let mut h = state.lock().unwrap();
+                if h.server
+                    && let Some(at) = response(bytes, h.message_channel, h.request_id)
                 {
-                    eprintln!("RDP server offered reliable UDP");
-                    let pin = std::slice::from_raw_parts(key, length as usize).to_vec();
-                    let config = tunnel::Config {
-                        request: u32::from_le_bytes(payload[..4].try_into().unwrap()),
-                        cookie: payload[8..24].try_into().unwrap(),
-                        certificate: None,
-                        pin: Some(pin),
-                        remote: h.remote,
-                        runtime: None,
-                    };
-                    h.offer = Some(config.clone());
-                    eprintln!("UDP availability attempt 1/3");
-                    h.tunnel = tunnel::Tunnel::new(config);
-                    if h.tunnel.is_none() {
-                        h.probe.failed(Instant::now());
+                    h.response_ready = bytes[at..at + 4] == [0; 4];
+                    if !h.response_ready {
+                        // E_ABORT is the client's final result, including older
+                        // clients without background probing. Remove its pending
+                        // routing entry so it cannot make another account ambiguous.
+                        h.tunnel = None;
+                    }
+                    let duplicate = h.response_seen;
+                    h.response_seen = true;
+                    if duplicate {
+                        // Process the first reply through FreeRDP to finish setup.
+                        // Later replies apply to our tunnel only.
+                        (*s).pointer = (*s).buffer;
+                        (*s).length = 0;
+                        continue;
                     }
                 }
             }
+            if result > 0
+                && let Some(bytes) = stream(s, false)
+                && let Some((2, at, channel)) = message(bytes)
+            {
+                let Some(payload) = bytes.get(at..at + 24) else {
+                    return result;
+                };
+                if payload[4..6] != [1, 0] {
+                    return result;
+                }
+                let mut h = state.lock().unwrap();
+                if !h.server && h.request_id.is_none() {
+                    h.message_channel = Some(channel);
+                    h.request_id = Some(u32::from_le_bytes(payload[..4].try_into().unwrap()));
+                    let mut key = ptr::null();
+                    let mut length = 0;
+                    if h.original
+                        .GetPublicKey
+                        .is_some_and(|get| get(transport, &mut key, &mut length) != 0)
+                        && !key.is_null()
+                        && (1..=16384).contains(&length)
+                    {
+                        eprintln!("RDP server offered reliable UDP");
+                        let pin = std::slice::from_raw_parts(key, length as usize).to_vec();
+                        let config = tunnel::Config {
+                            request: u32::from_le_bytes(payload[..4].try_into().unwrap()),
+                            cookie: payload[8..24].try_into().unwrap(),
+                            certificate: None,
+                            pin: Some(pin),
+                            remote: h.remote,
+                            runtime: None,
+                        };
+                        h.offer = Some(config.clone());
+                        eprintln!("UDP availability attempt 1/3");
+                        h.tunnel = tunnel::Tunnel::new(config);
+                        if h.tunnel.is_none() {
+                            h.probe.failed(Instant::now());
+                        }
+                    }
+                }
+            }
+            return result;
         }
-        result
     }
 }
 unsafe extern "C" fn write(transport: *mut c_void, s: *mut TransportStream) -> i32 {
@@ -669,7 +620,6 @@ unsafe extern "C" fn write(transport: *mut c_void, s: *mut TransportStream) -> i
             {
                 h.message_channel = Some(channel);
                 h.request_id = Some(u32::from_le_bytes(payload[..4].try_into().unwrap()));
-                h.bootstrap_reply = bootstrap_reply(bytes, h.client_initiator);
                 h.tunnel = tunnel::Tunnel::new(tunnel::Config {
                     request: u32::from_le_bytes(payload[..4].try_into().unwrap()),
                     cookie: payload[8..24].try_into().unwrap(),
@@ -1063,34 +1013,6 @@ mod tests {
         for feedback in [packet(FRAME_H264_SPLIT, 123, &[0; 16]),
             packet(PROBE, 123, &[]), packet(ACK, 123, &[0; 20]), vec![0; 28]] {
             assert!(feedback_pdu(7, &feedback).is_none());
-        }
-    }
-    #[test]
-    fn local_bootstrap_release_preserves_request_binding_and_rejects_bad_packets() {
-        for wide in [false, true] {
-            let mut request = vec![3, 0, 0, 0, 2, 0xf0, 0x80, 0x68, 0, 1, 3, 0xef, 0x70];
-            if wide {
-                request.extend_from_slice(&[0x80, 28]);
-            } else {
-                request.push(28);
-            }
-            request.extend_from_slice(&[2, 0, 0, 0]);
-            request.extend_from_slice(&27u32.to_le_bytes());
-            request.extend_from_slice(&[1, 0, 0, 0]);
-            request.extend_from_slice(&[9; 16]);
-            let length = request.len() as u16;
-            request[2..4].copy_from_slice(&length.to_be_bytes());
-            let reply = bootstrap_reply(&request, Some([0, 7])).unwrap();
-            assert_eq!(reply[7], 0x64);
-            assert_eq!(&reply[8..10], &[0, 7]);
-            let at = response(&reply, Some(1007), Some(27)).unwrap();
-            assert_eq!(&reply[at..], &0x80004004u32.to_le_bytes());
-            assert!(bootstrap_reply(&request, None).is_none());
-            for end in 0..request.len() {
-                assert!(bootstrap_reply(&request[..end], Some([0, 7])).is_none());
-            }
-            request[7] = 0;
-            assert!(bootstrap_reply(&request, Some([0, 7])).is_none());
         }
     }
     #[test]

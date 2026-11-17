@@ -24,6 +24,7 @@ mod input;
 mod layout;
 mod legacy;
 mod login;
+pub(crate) mod listener_settings;
 mod manager;
 mod names;
 mod native_drop;
@@ -36,6 +37,7 @@ pub(crate) mod pointer_observer;
 mod quality;
 mod reconnect;
 mod recovery;
+mod remote_login;
 mod router;
 mod seat;
 mod session;
@@ -126,6 +128,7 @@ struct Config {
     authentication: manager::Mode,
     port: u16,
     virtual_outputs: bool,
+    udp_runtime: Option<std::path::PathBuf>,
 }
 struct PeerState {
     quality: Box<quality::Quality>,
@@ -135,6 +138,7 @@ struct PeerState {
     physical_generation: u64,
     config: Config,
     desktop: Option<Desktop>,
+    initial_lock_keys: Option<u32>,
     captures: Vec<(Capture, i32, i32)>,
     cursor: cursor::Sender,
     layout: Option<layout::Layout>,
@@ -175,7 +179,6 @@ struct PeerState {
     redirect_target: Option<String>,
     redirected: Option<Instant>,
     pending_motion: Option<(u16, u16, u16)>,
-    mouse_buttons: u16,
 }
 struct GraphicsStages {
     since: Instant,
@@ -346,6 +349,12 @@ unsafe extern "C" fn capabilities(peer: *mut HostPeer) -> i32 {
     i32::from(state(peer).authenticated || state(peer).config.authentication.password_signin())
 }
 unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
+    // The host does not implement a persistent bitmap cache. A client's
+    // Confirm Active can otherwise enable it in the negotiated settings and
+    // make FreeRDP wait for a persistent-key list during finalization.
+    if stage == CONNECTION_STATE_FINALIZATION_PERSISTENT_KEY_LIST as i32 {
+        freerdp_settings_set_bool((*(*peer).context).settings, FreeRDP_BitmapCachePersistEnabled, 0);
+    }
     // Client Info has been parsed now. Authenticate before licensing and UDP
     // bootstrapping, rather than waiting until the later capabilities callback.
     if stage == CONNECTION_STATE_CONNECT_TIME_AUTO_DETECT_REQUEST as i32
@@ -364,8 +373,14 @@ unsafe extern "C" fn reached_state(peer: *mut HostPeer, stage: i32) -> i32 {
 }
 unsafe extern "C" fn synchronize(input: *mut HostInput, flags: u32) -> i32 {
     unsafe {
-        if let Some(signin) = &mut state(peer(input)).signin {
+        let s = state(peer(input));
+        if let Some(signin) = &mut s.signin {
             signin.synchronize(flags);
+        }
+        if let Some(desktop) = &mut s.desktop {
+            desktop.synchronize_lock_keys(flags);
+        } else {
+            s.initial_lock_keys = Some(flags);
         }
     }
     1
@@ -415,14 +430,12 @@ unsafe extern "C" fn mouse(input: *mut HostInput, flags: u16, x: u16, y: u16) ->
         if s.native_drop.is_some() {
             return 1;
         }
-        if flags == 0x800 && s.mouse_buttons == 0 {
+        if flags == 0x800 {
             s.pending_motion = Some((flags, x, y));
             return 1;
         }
-        // Button PDUs carry their own position; never replay an older hover
-        // after a click, and preserve all samples while a drag is held.
-        s.pending_motion = None;
-        s.mouse_buttons = input::mouse_buttons(s.mouse_buttons, flags);
+        // Apply the latest position before an ordered button or wheel event.
+        flush_motion(s);
         if let Some(d) = &s.desktop {
             d.mouse(flags, x, y);
         }
@@ -431,13 +444,11 @@ unsafe extern "C" fn mouse(input: *mut HostInput, flags: u16, x: u16, y: u16) ->
 }
 unsafe extern "C" fn relative_mouse(input: *mut HostInput, flags: u16, x: i16, y: i16) -> i32 {
     let s = state(peer(input));
-    if s.authenticated
-        && s.native_drop.is_none()
-        && let Some(desktop) = &s.desktop
-    {
-        s.pending_motion = None;
-        s.mouse_buttons = input::mouse_buttons(s.mouse_buttons, flags);
-        desktop.relative_mouse(flags, x, y);
+    if s.authenticated && s.native_drop.is_none() {
+        flush_motion(s);
+        if let Some(desktop) = &s.desktop {
+            desktop.relative_mouse(flags, x, y);
+        }
     }
     1
 }
@@ -455,12 +466,6 @@ unsafe extern "C" fn extended_mouse(input: *mut HostInput, flags: u16, x: u16, y
     let s = state(peer(input));
     flush_motion(s);
     if s.authenticated {
-        let buttons = (flags & 3) << 8;
-        if flags & PTR_XFLAGS_DOWN as u16 != 0 {
-            s.mouse_buttons |= buttons;
-        } else {
-            s.mouse_buttons &= !buttons;
-        }
         if let Some(desktop) = &s.desktop {
             desktop.extended_mouse(flags, x, y);
         }
@@ -708,6 +713,9 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         s.last_image = Instant::now();
         if let Some(layout) = &s.layout {
             desktop.pointer_regions = layout.pointer_regions(&s.topology);
+        }
+        if let Some(flags) = s.initial_lock_keys.take() {
+            desktop.synchronize_lock_keys(flags);
         }
         s.desktop = Some(desktop);
         s.interaction = crate::interaction::Host::new(s.vcm);
@@ -1219,6 +1227,8 @@ unsafe fn send_frame(peer: *mut HostPeer) -> bool {
 // takeover must revoke recovery grants, unlike an interrupted network link.
 unsafe fn end_connection(peer: *mut HostPeer, state: &mut PeerState, reason: u32) {
     let rdp = (*(*peer).context.cast::<HostContext>()).rdp;
+    // This is the server Error Info PDU namespace, not a client fatal code.
+    eprintln!("Closing RDP peer: server_error_info={reason}");
     state.authenticated = false;
     state.close_sent = true;
     freerdp_set_error_info(rdp, reason);
@@ -1264,6 +1274,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             physical_generation,
             config,
             desktop: None,
+            initial_lock_keys: None,
             captures: Vec::new(),
             cursor: cursor::Sender::default(),
             layout: None,
@@ -1304,7 +1315,6 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             redirect_target: None,
             redirected: None,
             pending_motion: None,
-            mouse_buttons: 0,
         });
         (*peer).ContextExtra = (&mut *state as *mut PeerState).cast();
         let mut transport = None;
@@ -1339,7 +1349,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 FreeRDP_LargePointerFlag,
                 LARGE_POINTER_FLAG_96x96 | LARGE_POINTER_FLAG_384x384,
             );
-            for key in [FreeRDP_RemoteFxCodec, FreeRDP_BitmapCacheEnabled] {
+            for key in [FreeRDP_RemoteFxCodec, FreeRDP_BitmapCacheEnabled, FreeRDP_BitmapCachePersistEnabled] {
                 freerdp_settings_set_bool(settings, key, 0);
             }
             freerdp_settings_set_bool(settings, FreeRDP_NSCodec, 1);
@@ -1394,13 +1404,23 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             if state.vcm.is_null() {
                 return Err("Cannot create virtual channel manager".into());
             }
-            transport = crate::transport::Session::server(peer, &state.config.credentials);
+            transport = crate::transport::Session::server(
+                peer, &state.config.credentials, state.config.udp_runtime.clone(),
+            );
             if (*peer).Initialize.unwrap()(peer) == 0 {
                 return Err("RDP initialization failed".into());
             }
             let trace_loop=std::env::var("FNRDP_HOST_LOOP_TIMING").as_deref()==Ok("1");
             let mut loop_times=[Duration::ZERO;5];let mut loop_count=0u32;let mut loop_since=Instant::now();
+            let memory_started = Instant::now();
+            let mut memory_measured = memory_started;
             loop {
+                if memory_measured.elapsed() >= Duration::from_secs(60) {
+                    if let Some(memory) = crate::memory::diagnostic() {
+                        eprintln!("Session memory: age={}s {memory}", memory_started.elapsed().as_secs());
+                    }
+                    memory_measured = Instant::now();
+                }
                 if (*peer).activated == 0
                     && state.activation_started.elapsed() > Duration::from_secs(30)
                 {
@@ -1479,7 +1499,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 // Otherwise a newly arrived ACK remains queued until the next
                 // peer-loop timeout, even though its transport event woke us.
                 if transport.as_ref().is_some_and(|t| {
-                    !t.poll(state.graphics.as_ref().is_some_and(|g| g.migratable()))
+                    !t.poll((*peer).activated != 0 && state.graphics.as_ref().is_some_and(|g| g.migratable()))
                 }) {
                     shutdown(fd, 2);
                     break;
@@ -1677,6 +1697,13 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
+        // Record the received state before Close/Disconnect replaces it with
+        // our own orderly shutdown reason. Client fatal codes are a different
+        // namespace and must not be inferred from these protocol values.
+        eprintln!("Peer ended: last_error={:#010x} disconnect={}",
+            freerdp_get_last_error((*peer).context),
+            freerdp_get_disconnect_ultimatum((*peer).context));
+        if let Some(memory) = crate::memory::diagnostic() { eprintln!("Peer memory at end: {memory}"); }
         // Preserve an account/startup refusal through Close and drain it before TLS is
         // destroyed, so clients receive a terminal error instead of a silent end.
         if state.connection_refused && !state.close_sent {
@@ -1809,7 +1836,7 @@ pub fn run() -> Result<(), String> {
         return manager::settings(&std::env::var("USER").map_err(|_| "Unknown account")?);
     }
     if args.first().is_some_and(|a| a == "--udp-router") {
-        return crate::transport::broker::run().map_err(|e| e.to_string());
+        return crate::transport::broker::run(listener_settings::DEFAULT_PORT).map_err(|e| e.to_string());
     }
     if args.first().is_some_and(|a| a == "--mount-clipboard") {
         return file_view::run(std::path::Path::new(
@@ -1860,6 +1887,9 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| a == "--desktop-session") {
         return session::run_desktop();
     }
+    if args.first().is_some_and(|a| a == "--remote-login-session") {
+        return remote_login::run();
+    }
     if args.first().is_some_and(|a| a == "--desktop-ended") {
         return session::desktop_ended(
             args.get(1).ok_or("Missing desktop account")?,
@@ -1875,7 +1905,7 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| {
         matches!(
             a.as_str(),
-            "--enable" | "--enable-tls" | "--enable-nla" | "--enable-legacy" | "--disable"
+            "--enable" | "--enable-tls" | "--enable-nla" | "--enable-legacy" | "--disable" | "--set-port"
         )
     }) {
         return auth::configure(&args);
@@ -1987,13 +2017,38 @@ pub fn run() -> Result<(), String> {
         credentials,
         port,
         virtual_outputs: true,
+        udp_runtime: std::env::var_os("FNRDP_HOST_RUNTIME").map(std::path::PathBuf::from),
     };
     if unsafe { winpr_InitializeSSL(0) } == 0 {
         return Err("Cannot initialize TLS".into());
     }
+    let dedicated = if routed {
+        std::env::var("FNRDP_ACCOUNT_PORT").ok()
+            .and_then(|value| value.parse::<u16>().ok())
+            .filter(|port| *port >= 1024 && *port != listener_settings::DEFAULT_PORT)
+            .map(listener_settings::bind).transpose()
+            .map_err(|error| format!("Cannot open this account's RDP port: {error}"))?
+    } else {
+        None
+    };
     let listener = TcpListener::bind((if routed { "127.0.0.1" } else { "0.0.0.0" }, config.port))
         .map_err(|e| e.to_string())?;
     config.port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let dedicated_runtime = if let Some(socket) = &dedicated {
+        let port = socket.local_addr().map_err(|error| error.to_string())?.port();
+        let runtime = config.udp_runtime.as_ref().ok_or("Missing private host runtime")?.join("dedicated-udp");
+        std::fs::create_dir_all(&runtime).map_err(|error| error.to_string())?;
+        let udp = crate::transport::broker::bind(port).map_err(|error| format!("Cannot open this account's UDP port: {error}"))?;
+        let broker_runtime = runtime.clone();
+        std::thread::spawn(move || {
+            if let Err(error) = crate::transport::broker::serve(udp, Some(&broker_runtime)) {
+                eprintln!("Account UDP listener unavailable; using TCP: {error}");
+            }
+        });
+        Some(runtime)
+    } else {
+        None
+    };
     if routed {
         use std::{io::Write, os::unix::fs::OpenOptionsExt};
         let root = std::path::PathBuf::from(
@@ -2027,11 +2082,18 @@ pub fn run() -> Result<(), String> {
     );
     let admissions = Arc::new(ownership::Admissions::default());
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+    if let Some(socket) = &dedicated {
+        socket.set_nonblocking(true).map_err(|e| e.to_string())?;
+    }
+    listener_settings::notify_ready()?;
+    let mut listeners = [(Some(&listener), false), (dedicated.as_ref(), true)].into_iter().cycle();
     while !STOPPING.load(Ordering::Acquire) {
-        let socket = match listener.accept() {
+        let (socket, is_dedicated) = listeners.next().unwrap();
+        let Some(socket) = socket else { continue };
+        let socket = match socket.accept() {
             Ok((socket, _)) => socket,
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(Duration::from_millis(20));
+                std::thread::sleep(Duration::from_millis(10));
                 continue;
             }
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
@@ -2053,16 +2115,26 @@ pub fn run() -> Result<(), String> {
         socket
             .set_write_timeout(Some(Duration::from_secs(15)))
             .map_err(|e| e.to_string())?;
-        let config = config.clone();
+        let mut config = config.clone();
+        if is_dedicated {
+            config.udp_runtime = dedicated_runtime.clone();
+        }
         let physical_generation = PHYSICAL_TAKEOVER.load(Ordering::Acquire);
         std::thread::spawn(move || {
             let _permit = permit;
-            if let Err(e) = handle(socket.into_raw_fd(), config, physical_generation) {
+            let result = handle(socket.into_raw_fd(), config, physical_generation);
+            // All peer/codec/capture owners have dropped before returning arena
+            // pages. Never reclaim from an active frame or periodic timer.
+            crate::memory::release_unused();
+            if let Err(e) = result {
                 eprintln!("{e}");
                 std::thread::sleep(Duration::from_secs(1));
             }
         });
     }
+    drop(listeners);
+
+    drop(dedicated);
     drop(listener);
     // Returning from main would kill detached peer threads before their final
     // PDUs and resource cleanup complete. Permits cover the entire peer lifetime.

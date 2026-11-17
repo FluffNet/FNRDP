@@ -10,7 +10,7 @@ conflicts=('krdp')
 provides=('krdp')
 install=fnrdp.install
 depends=('glibc' 'gcc-libs' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-wayland>=6.8' 'kirigami' 'qqc2-desktop-style' 'breeze-icons' 'kwayland' 'libkscreen' 'wayland' 'openssl' 'dbus' 'libpng' 'json-c>=0.15' 'freerdp>=3.32' 'fuse3' 'shared-mime-info' 'desktop-file-utils')
-depends+=('ffmpeg' 'gstreamer' 'gst-plugins-base' 'gst-plugin-pipewire' 'kcmutils' 'ki18n' 'kcoreaddons' 'kio' 'pam' 'polkit' 'libpulse' 'cups' 'ghostscript')
+depends+=('ffmpeg' 'gstreamer' 'gst-plugins-base' 'gst-plugin-pipewire' 'kcmutils' 'ki18n' 'kcoreaddons' 'kio' 'kguiaddons' 'pam' 'polkit' 'libpulse' 'cups' 'ghostscript')
 depends+=('libxkbcommon' 'util-linux' 'libpipewire' 'libxcvt' 'libglvnd' 'mesa' 'libva')
 optdepends=('kwallet: system password wallet')
 optdepends+=('wpa_supplicant: focused-session Wi-Fi background scan coordination')

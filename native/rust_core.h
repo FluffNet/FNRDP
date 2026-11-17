@@ -13,6 +13,8 @@ extern "C" void fnrdp_gpu_presentation_available(bool);
 extern "C" {
 struct RustBytes { unsigned char *data; size_t length; };
 char *fnrdp_boot();
+char *fnrdp_localization_init(const char *);
+char *fnrdp_translate(const char *);
 char *fnrdp_wallet_call(const char *);
 void fnrdp_cleanse(unsigned char *,size_t);
 char *fnrdp_display_plan(const char *);

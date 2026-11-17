@@ -1,0 +1,29 @@
+warning: Environment variable QT_LOGGING_TO_CONSOLE is deprecated, use
+QT_ASSUME_STDERR_HAS_CONSOLE and/or QT_FORCE_STDERR_LOGGING instead.
+kf.iconthemes: Icon theme "breeze-internal" not found.
+Both point size and pixel size set. Using pixel size.
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+qrc:/qml/Main.qml:706:13: QML Label: Binding loop detected for property "height"
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Failed to create wl_display (Die Datei oder das Verzeichnis konnte nicht gefunden werden)
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Both point size and pixel size set. Using pixel size.
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+Both point size and pixel size set. Using pixel size.

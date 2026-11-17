@@ -43,6 +43,7 @@ class Backend final : public QObject {
     int remoteWidth() const { return m_remoteWidth; }
     int remoteHeight() const { return m_remoteHeight; }
     QVariantMap networkQuality() const { return m_networkQuality; }
+    bool synchronizesLockKey(Qt::Key key) const;
     QVariantMap sessionCapabilities() const { return m_sessionCapabilities; }
     bool reconnectRequired() const { return m_reconnectRequired; }
     bool fileClipboardAvailable() const { return m_fileClipboardAvailable; }
@@ -51,6 +52,7 @@ class Backend final : public QObject {
     RustImageRef nativeFrame(QRect region,quint64 revision) const;
     QCursor remoteCursor() const { return m_cursor; }
     Q_INVOKABLE void setSharedFolder(QUrl folder);
+    Q_INVOKABLE void discardPendingSessionSettings();
     Q_INVOKABLE void setOption(QString key, QVariant value);
     Q_INVOKABLE bool validate(bool requireUsername = true);
     Q_INVOKABLE void requestConnection();
@@ -114,8 +116,11 @@ class Backend final : public QObject {
     QString m_state = "idle";
     QString m_message;
     QVariantMap m_certificate;
+    void synchronizeLockKeys();
+    class KModifierKeyInfo *m_lockKeys = nullptr;
     Session *m_session = nullptr;
     QThread *m_preflight = nullptr;
+    bool m_preflightCancelled = false;
     void *m_frame=nullptr;
     QCursor m_cursor;
     int m_remoteWidth = 0, m_remoteHeight = 0;

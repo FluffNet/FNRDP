@@ -112,6 +112,7 @@ unsafe extern "C" {
         palette: *const Palette,
     ) -> i32;
     pub fn autodetect_get(context: *mut Context) -> *mut AutoDetect;
+    pub fn freerdp_input_send_synchronize_event(input: *mut c_void, flags: u32) -> i32;
     pub fn freerdp_input_send_keyboard_event_ex(
         input: *mut c_void,
         down: i32,

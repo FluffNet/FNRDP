@@ -1,6 +1,8 @@
 #include "backend.h"
+#include "localization.h"
 #include "rust_core.h"
 #include <QApplication>
+#include <KModifierKeyInfo>
 #include <QClipboard>
 #include <QMimeData>
 #include <QUrl>
@@ -9,6 +11,15 @@
 #include <memory>
 
 Backend::Backend(QObject *parent) : QObject(parent) {
+    m_lockKeys = new KModifierKeyInfo(this);
+    connect(m_lockKeys, &KModifierKeyInfo::keyLocked, this, [this](Qt::Key key, bool) {
+        if ((key == Qt::Key_NumLock || key == Qt::Key_CapsLock))
+            synchronizeLockKeys();
+    });
+    connect(m_lockKeys, &KModifierKeyInfo::keyAdded, this, [this](Qt::Key key) {
+        if ((key == Qt::Key_NumLock || key == Qt::Key_CapsLock))
+            synchronizeLockKeys();
+    });
     m_credentials = new Credentials(this);
     m_rust = fnrdp_state_new(nullptr);
     if (!m_rust) qFatal("Could not read FNRDP preferences. The existing configuration has been preserved.");
@@ -88,7 +99,7 @@ void Backend::applyView(const QVariantMap &view) {
     QStringList recents;
     for (const auto &item : view.value("recents").toList()) recents.append(item.toString());
     const bool recentChanged = m_recents != recents; m_recents = recents;
-    const auto state = view.value("state").toString(), message = view.value("message").toString();
+    const auto state = view.value("state").toString(), message = fnrdpUiText(view.value("message").toString());
     const bool rejected = view.value("credentialsRejected").toBool();
     const bool stateChanged = m_state != state || m_message != message || m_credentialsRejected != rejected;
     m_state = state; m_message = message; m_credentialsRejected = rejected;
@@ -111,6 +122,9 @@ void Backend::applyView(const QVariantMap &view) {
 void Backend::setSharedFolder(QUrl folder) {
     if (folder.isLocalFile() && folder.authority().isEmpty()) setOption("shareFolder", folder.toLocalFile());
 }
+void Backend::discardPendingSessionSettings() {
+    if (call({{"op", "discard-pending-session-settings"}}).value("ok").toBool()) m_saveTimer.start();
+}
 void Backend::setOption(QString key, QVariant value) {
     if (!call({{"op", "set-option"}, {"key", key}, {"value", value.toString()}}).value("ok").toBool()) return;
     m_saveTimer.start(); updateCredentialIdentity();
@@ -127,11 +141,11 @@ void Backend::setOption(QString key, QVariant value) {
 void Backend::persist() {
     if (!m_rust) return;
     const auto result=call({{"op","persist"}});
-    if (!result.value("ok").toBool()) emit sessionNotice(result.value("error").toString());
+    if (!result.value("ok").toBool()) emit sessionNotice(fnrdpUiText(result.value("error").toString()));
 }
 void Backend::saveWindowState(int width, int height, bool expanded, int tab) { call({{"op", "window"}, {"width", width}, {"height", height}, {"expanded", expanded}, {"tab", tab}}); m_saveTimer.start(); }
 void Backend::saveConnectionBarState(QString edge, double offset, double width, bool pinned) { call({{"op", "bar"}, {"edge", edge}, {"offset", offset}, {"width", width}, {"pinned", pinned}}); m_saveTimer.start(); }
-void Backend::setState(QString state, QString message) { call({{"op", "status"}, {"state", state}, {"message", message}}); if (state == "connected") persist(); }
+void Backend::setState(QString state, QString message) { call({{"op", "status"}, {"state", state}, {"message", message}}); if (state == "connected") { synchronizeLockKeys(); persist(); } }
 bool Backend::validate(bool requireUsername) { return call({{"op", "validate"}, {"requireUsername", requireUsername}}).value("ok").toBool(); }
 void Backend::requestConnection() {
     if (m_preflight || m_credentials->busy() || (m_session && m_session->isRunning())) return;
@@ -144,11 +158,12 @@ void Backend::requestConnection() {
         char *value = fnrdp_preflight(wire.constData(), +[] { return QThread::currentThread()->isInterruptionRequested(); });
         *result = QString::fromUtf8(value); fnrdp_string_free(value);
     });
+    m_preflightCancelled = false;
     m_preflight = thread;
     thread->setParent(this);
     connect(thread, &QThread::finished, this, [this, thread, target, result] {
         m_preflight = nullptr;
-        call({{"op", "preflight-result"}, {"target", target}, {"cancelled", thread->isInterruptionRequested()},
+        call({{"op", "preflight-result"}, {"target", target}, {"cancelled", m_preflightCancelled},
               {"error", result->startsWith('!') ? result->mid(1) : QString()}});
         thread->deleteLater();
     });
@@ -239,11 +254,15 @@ void Backend::connectToHost(QString password, bool remember, bool savedPassword)
         m_receivingClipboard = false;
     });
     setState("connecting", tr("Preparing connection…"));
+    synchronizeLockKeys();
     m_session->start();
 }
 void Backend::disconnectFromHost() {
     m_reconnectRequested = false;
-    if (m_preflight) m_preflight->requestInterruption();
+    if (m_preflight) {
+        m_preflightCancelled = true;
+        m_preflight->requestInterruption();
+    }
     if (m_session) {
         m_session->stop();
     }
@@ -267,6 +286,17 @@ void Backend::key(quint32 code, bool down, bool repeat) {
         m_session->key(code, down, repeat);
     }
 }
+bool Backend::synchronizesLockKey(Qt::Key key) const {
+    return (key == Qt::Key_NumLock || key == Qt::Key_CapsLock) && m_lockKeys->knowsKey(key);
+}
+void Backend::synchronizeLockKeys() {
+    if (!m_session || !m_lockKeys->knowsKey(Qt::Key_NumLock))
+        return;
+    const quint32 flags = (m_lockKeys->isKeyLocked(Qt::Key_ScrollLock) ? 1 : 0)
+        | (m_lockKeys->isKeyLocked(Qt::Key_NumLock) ? 2 : 0)
+        | (m_lockKeys->isKeyLocked(Qt::Key_CapsLock) ? 4 : 0);
+    m_session->synchronizeLockKeys(flags);
+}
 void Backend::mouse(quint32 flags, int x, int y) {
     if (m_session && m_state == "connected") {
         m_session->mouse(flags, x, y);
@@ -281,7 +311,7 @@ void Backend::resizeDesktop(int width, int height, double pixelRatio) {
 }
 bool Backend::setRemoteResolution(int width, int height) {
     const auto result = call({{"op", "manual-resolution"}, {"width", width}, {"height", height}});
-    if (!result.value("ok").toBool()) { emit sessionNotice(result.value("error").toString()); return false; }
+    if (!result.value("ok").toBool()) { emit sessionNotice(fnrdpUiText(result.value("error").toString())); return false; }
     m_saveTimer.start();
     const auto *screen = QGuiApplication::focusWindow() ? QGuiApplication::focusWindow()->screen() : MonitorLayout::primaryScreen();
     if (m_session) m_session->setMonitorLayout(MonitorLayout::single(QSize(result.value("width").toInt(), result.value("height").toInt()), 1.0, screen ? screen->refreshRate() : 60.0));
@@ -301,13 +331,13 @@ void Backend::sendWindowsKey(){if(m_session)m_session->shortcut("windows");}
 bool Backend::openProfile(QUrl url) {
     const auto result = call({{"op", "open-profile"}, {"path", url.toLocalFile()}});
     if (result.value("ok").toBool()) { m_saveTimer.start(); updateCredentialIdentity(); }
-    emit profileResult(result.value("ok").toBool(), result.value("ok").toBool() ? tr("Connection settings opened.") : result.value("error").toString());
+    emit profileResult(result.value("ok").toBool(), result.value("ok").toBool() ? tr("Connection settings opened.") : fnrdpUiText(result.value("error").toString()));
     return result.value("ok").toBool();
 }
 void Backend::saveProfile(QUrl url) {
     const auto result = call({{"op", "save-profile"}, {"path", url.toLocalFile()}});
     if (result.value("ok").toBool()) persist();
-    emit profileResult(result.value("ok").toBool(), result.value("ok").toBool() ? tr("Connection settings saved. Your password is not included.") : result.value("error").toString());
+    emit profileResult(result.value("ok").toBool(), result.value("ok").toBool() ? tr("Connection settings saved. Your password is not included.") : fnrdpUiText(result.value("error").toString()));
 }
 
 bool Backend::dropFiles(QList<QUrl> files, int x, int y) {

@@ -364,6 +364,9 @@ impl Runtime<'_> {
                 let x = value["x"].int() as i32;
                 let y = value["y"].int() as i32;
                 match kind {
+                    12 => {
+                        freerdp_input_send_synchronize_event(input, value["code"].int() as u32);
+                    }
                     0 => {
                         if std::env::var_os("FNRDP_TRACE_KEYS").is_some() {
                             eprintln!(

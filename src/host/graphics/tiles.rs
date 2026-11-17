@@ -51,6 +51,99 @@ fn plan_limit(monitors: &[HostGfxMonitor], w: u32, h: u32, limit: u32) -> Vec<Re
     result
 }
 type EncodedOutput = (usize, Rect, [Vec<u8>; 2]);
+// Until construction succeeds, every wire-side allocation needs rollback too.
+// Dropping encoders alone does not release the client's offscreen surfaces.
+struct CreatedSurfaces {
+    context: *mut HostGfx,
+    ids: Vec<u16>,
+}
+impl CreatedSurfaces {
+    unsafe fn create(&mut self, create: &HostGfxCreate, map: &HostGfxMap) -> bool {
+        unsafe {
+            if (*self.context).CreateSurface.is_none_or(|send| send(self.context, create) != 0) {
+                return false;
+            }
+            self.ids.push(create.surfaceId);
+            (*self.context).MapSurfaceToOutput.is_some_and(|send| send(self.context, map) == 0)
+        }
+    }
+    fn commit(mut self) { self.ids.clear(); }
+}
+impl Drop for CreatedSurfaces {
+    fn drop(&mut self) {
+        for &id in self.ids.iter().rev() {
+            unsafe {
+                if let Some(delete) = (*self.context).DeleteSurface {
+                    let _ = delete(self.context, &HostGfxDelete { surfaceId: id });
+                }
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod allocation_tests {
+    use super::*;
+    #[derive(Default)]
+    struct Client {
+        live: std::collections::BTreeSet<u16>,
+        deleted: Vec<u16>,
+        fail_create: Option<u16>,
+        fail_map: Option<u16>,
+    }
+    unsafe fn client<'a>(context: *mut HostGfx) -> &'a mut Client {
+        unsafe { &mut *(*context).custom.cast::<Client>() }
+    }
+    unsafe extern "C" fn create(context: *mut HostGfx, pdu: *const HostGfxCreate) -> u32 {
+        unsafe {
+            let id = (*pdu).surfaceId;
+            let client = client(context);
+            if client.fail_create == Some(id) { return 8; }
+            assert!(client.live.insert(id), "duplicate live surface");
+            0
+        }
+    }
+    unsafe extern "C" fn map(context: *mut HostGfx, pdu: *const HostGfxMap) -> u32 {
+        unsafe { if client(context).fail_map == Some((*pdu).surfaceId) { 8 } else { 0 } }
+    }
+    unsafe extern "C" fn delete(context: *mut HostGfx, pdu: *const HostGfxDelete) -> u32 {
+        unsafe {
+            let client = client(context);
+            assert!(client.live.remove(&(*pdu).surfaceId), "double/unowned deletion");
+            client.deleted.push((*pdu).surfaceId);
+        }
+        0
+    }
+    #[test]
+    fn failed_construction_rolls_back_client_allocations_and_success_transfers_ownership() {
+        let mut client = Client::default();
+        let mut context: HostGfx = zero();
+        context.custom = (&mut client as *mut Client).cast();
+        context.CreateSurface = Some(create);
+        context.MapSurfaceToOutput = Some(map);
+        context.DeleteSurface = Some(delete);
+        for round in 0..2000 {
+            client.fail_create = (round % 2 == 0).then_some(2);
+            client.fail_map = (round % 2 != 0).then_some(2);
+            let mut allocated = CreatedSurfaces { context: &mut context, ids: Vec::new() };
+            for id in 0..=2 {
+                let create = HostGfxCreate { surfaceId: id, width: 64, height: 64, ..zero() };
+                let map = HostGfxMap { surfaceId: id, ..zero() };
+                assert_eq!(unsafe { allocated.create(&create, &map) }, id != 2);
+            }
+            drop(allocated);
+            assert!(client.live.is_empty(), "resources retained after failure {round}");
+            assert_eq!(client.deleted, if round % 2 == 0 { vec![1, 0] } else { vec![2, 1, 0] });
+            client.deleted.clear();
+        }
+        client.fail_create = None;
+        client.fail_map = None;
+        let mut allocated = CreatedSurfaces { context: &mut context, ids: Vec::new() };
+        assert!(unsafe { allocated.create(&HostGfxCreate { surfaceId: 1, ..zero() }, &HostGfxMap { surfaceId: 1, ..zero() }) });
+        allocated.commit();
+        assert_eq!(client.live.into_iter().collect::<Vec<_>>(), vec![1]);
+        assert!(client.deleted.is_empty(), "successful surfaces belong to Channel teardown");
+    }
+}
 struct Surface {
     rect: Rect,
     encoder: super::worker::Worker,
@@ -164,6 +257,7 @@ impl Surfaces {
                 super::worker::Worker::new_notifying(rect.w, rect.h, rate, mode, Some(completed.clone()))?,
             ));
         }
+        let mut created = CreatedSurfaces { context, ids: Vec::new() };
         // Output gaps have no video stream. Paint a black backing surface once
         // so a smaller/portrait monitor cannot expose stale or white pixels.
         unsafe {
@@ -197,12 +291,7 @@ impl Surfaces {
                 fillRectCount: 1,
                 fillRects: &mut rect,
             };
-            if (*context)
-                .CreateSurface
-                .is_none_or(|send| send(context, &create) != 0)
-                || (*context)
-                    .MapSurfaceToOutput
-                    .is_none_or(|send| send(context, &map) != 0)
+            if !created.create(&create, &map)
                 || (*context)
                     .SolidFill
                     .is_none_or(|send| send(context, &fill) != 0)
@@ -227,13 +316,7 @@ impl Surfaces {
                 outputOriginY: rect.y,
             };
             unsafe {
-                if (*context)
-                    .CreateSurface
-                    .is_none_or(|send| send(context, &create) != 0)
-                    || (*context)
-                        .MapSurfaceToOutput
-                        .is_none_or(|send| send(context, &map) != 0)
-                {
+                if !created.create(&create, &map) {
                     return None;
                 }
             }
@@ -253,6 +336,7 @@ impl Surfaces {
                 initialized: false,
             });
         }
+        created.commit();
         Some(Self { entries, completed, pending: None, elapsed: Duration::ZERO })
     }
     fn encode(

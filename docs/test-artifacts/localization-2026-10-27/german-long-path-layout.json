@@ -1,0 +1,191 @@
+[
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_143/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_55",
+    "text": "Allgemein",
+    "width": 77.8,
+    "height": 34,
+    "contentWidth": 56.46875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_55",
+    "text": "Anzeige",
+    "width": 77.8,
+    "height": 34,
+    "contentWidth": 44.6875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_55",
+    "text": "Lokale Ressourcen",
+    "width": 77.8,
+    "height": 34,
+    "contentWidth": 67.203125,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_55",
+    "text": "Darstellung und Leistung",
+    "width": 77.8,
+    "height": 34,
+    "contentWidth": 73.6875,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_55",
+    "text": "Erweitert",
+    "width": 77.8,
+    "height": 34,
+    "contentWidth": 52.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Label_QMLTYPE_55",
+    "text": "Remoteaudiowiedergabe:",
+    "width": 146,
+    "height": 17,
+    "contentWidth": 145.078125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/audioPlaybackMode/Label_QMLTYPE_55",
+    "text": "Auf diesem Computer wiedergeben",
+    "width": 401,
+    "height": 32,
+    "contentWidth": 200.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_55",
+    "text": "Remoteaudio",
+    "width": 449,
+    "height": 25,
+    "contentWidth": 117.6875,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/OptionCheck/Label_QMLTYPE_55",
+    "text": "Zwischenablage",
+    "width": 151,
+    "height": 22,
+    "contentWidth": 90.484375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/forwardShortcuts/Label_QMLTYPE_55",
+    "text": "Tastenkombinationen weiterleiten",
+    "width": 274,
+    "height": 22,
+    "contentWidth": 192.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/OptionCheck/Label_QMLTYPE_55",
+    "text": "Drucker",
+    "width": 151,
+    "height": 22,
+    "contentWidth": 44.984375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/OptionCheck/Label_QMLTYPE_55",
+    "text": "Smartcards",
+    "width": 274,
+    "height": 22,
+    "contentWidth": 64.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/microphoneSharing/Label_QMLTYPE_55",
+    "text": "Mikrofone",
+    "width": 151,
+    "height": 22,
+    "contentWidth": 57.890625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/cameraSharing/Label_QMLTYPE_55",
+    "text": "Kameras",
+    "width": 274,
+    "height": 22,
+    "contentWidth": 49.296875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/Label_QMLTYPE_55",
+    "text": "Freigegebener Ordner:",
+    "width": 130,
+    "height": 17,
+    "contentWidth": 129.234375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/SharedFolderField",
+    "text": "/home/mai/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/",
+    "width": 128,
+    "height": 347,
+    "contentWidth": 103.5,
+    "contentHeight": 323,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/browseFolderButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_55",
+    "text": "Durchsuchen…",
+    "width": 84,
+    "height": 17,
+    "contentWidth": 83.984375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_55",
+    "text": "Lokale Geräte und Ressourcen",
+    "width": 449,
+    "height": 25,
+    "contentWidth": 265.984375,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_143/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_55",
+    "text": "Optionen ausblenden",
+    "width": 123,
+    "height": 17,
+    "contentWidth": 122.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "long-path/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_148_QML_153/QQuickItem_QML_156/ColumnView_QML_157/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_143/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_55",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  }
+]

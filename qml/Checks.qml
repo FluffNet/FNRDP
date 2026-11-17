@@ -47,8 +47,14 @@ Item {
             fn();
         } catch (e) {
             console.error(e.message);
+            if (launch && has("--check-localization"))
+                qtBridge.io({ op: "write", path: arg("--capture-ui") + "/failure.txt", text: e.message });
             if (launch && has("--check-credentials-resize"))
                 qtBridge.io({ op: "write", path: arg("--check-credentials-resize") + "/failure.txt", text: e.message });
+            if (launch && has("--check-error-dialogs"))
+                qtBridge.io({ op: "write", path: arg("--check-error-dialogs") + "/failure.txt", text: e.message });
+            if (launch && has("--check-info-pin"))
+                qtBridge.io({ op: "write", path: arg("--check-info-pin") + "/failure.txt", text: e.message });
             done(9);
         }
     }
@@ -193,6 +199,10 @@ Item {
             checkLauncherEnter();
         else if (has("--check-launcher-return"))
             checkLauncherReturn();
+        else if (has("--check-error-dialogs"))
+            checkErrorDialogs();
+        else if (has("--check-info-pin"))
+            checkInformationPin();
         else if (has("--check-loading-animation"))
             checkLoadingAnimation();
         else if (has("--check-playback-popup"))
@@ -333,11 +343,28 @@ Item {
         window.width = window.expandedWidth;
         window.height = window.expandedHeight;
         const tabs = find("settingsTabs");
+        const localizationResults = [];
+        function audit(item, parentVisible, path) {
+            const visible = parentVisible && item.visible !== false && item.opacity !== 0;
+            if (!visible) return;
+            const name = path + "/" + (item.objectName || String(item).split("(")[0]);
+            const wrappedReadOnly = item.readOnly === true && item.wrapMode !== undefined && item.wrapMode > 0;
+            if (item.text !== undefined && ((item.cursorPosition === undefined && item.truncated !== undefined) || wrappedReadOnly) && item.text.length) {
+                const point = item.mapToItem(window.contentItem, 0, 0);
+                const overflow = item.truncated || item.contentWidth > item.width + 2 || item.contentHeight > item.height + 2
+                    || point.x < -2 || point.x + item.width > window.width + 2;
+                localizationResults.push({path:name, text:item.text, width:item.width, height:item.height,
+                    x:point.x, contentWidth:item.contentWidth, contentHeight:item.contentHeight, overflow:overflow});
+            }
+            const children = item.children || [];
+            for (let index = 0; index < children.length; ++index) audit(children[index], visible, name);
+        }
         function page(i) {
             tabs.currentIndex = i;
             after(300, function () {
-                const view = find("settingsScrollView"), bar = find("settingsVerticalScrollBar");
-                require(bar.visible === (view.contentItem.contentHeight > view.contentItem.height + 1), "Scrollbar shown without overflow");
+                const view = find("settingsPages").children[i], bar = qtBridge.find(view, "settingsVerticalScrollBar");
+                require(bar.visible === (view.contentItem.contentHeight > view.contentItem.height + 1), "Scrollbar visibility does not match the current page's overflow");
+                if (has("--check-localization")) audit(window.contentItem, true, "page-" + i);
                 capture(window, folder + "/" + ["general", "display", "local-resources", "experience", "advanced"][i] + ".png");
                 if (i < tabs.count - 1)
                     page(i + 1);
@@ -348,7 +375,29 @@ Item {
                     window.height = window.compactHeight;
                     after(300, function () {
                         capture(window, folder + "/compact.png");
-                        done(0);
+                        if (has("--check-localization")) {
+                            audit(window.contentItem, true, "compact");
+                            io({op:"write", path:folder + "/text-layout.json", text:JSON.stringify(localizationResults, null, 2)});
+                            io({op:"write", path:folder + "/locale-layout.json", text:JSON.stringify({rightToLeft:window.rightToLeft, heading:find("connectionHeading").text})});
+                            const overflow = localizationResults.filter(function(item) { return item.overflow; });
+                            require(overflow.length === 0, "Localized text overflows: " + JSON.stringify(overflow));
+                        }
+                        if (has("--check-long-path")) {
+                            window.optionsExpanded = true;
+                            window.applyWindowLimits();
+                            window.width = window.expandedWidth;
+                            window.height = window.expandedHeight;
+                            tabs.currentIndex = 2;
+                            rdp.setOption("shareFolder", "/home/mai/" + "very-long-folder-name-without-spaces/".repeat(8));
+                            after(400, function() {
+                                localizationResults.length = 0;
+                                audit(window.contentItem, true, "long-path");
+                                io({op:"write", path:folder + "/long-path-layout.json", text:JSON.stringify(localizationResults, null, 2)});
+                                require(localizationResults.filter(function(item) { return item.overflow; }).length === 0, "Long folder path overflows");
+                                capture(window, folder + "/long-path.png");
+                                done(0);
+                            });
+                        } else done(0);
                     });
                 }
             });
@@ -389,15 +438,20 @@ Item {
         window.showCredentialPrompt();
         after(300, function () {
             const field = find("passwordField"), dialog = find("credentialsDialog");
+            require(field.horizontalAlignment === TextInput.AlignLeft && field.rightPadding > field.leftPadding,
+                "Password text and reveal-button spacing must stay left-to-right");
+            require(field._rightActionsRow.mapToItem(field, 0, 0).x >= field.width / 2,
+                "Password reveal control must remain on the right");
             field.text = "FNRDP masking check";
             require(!find("savePasswordCheck").checked && field.echoMode === 2 && field.passwordMaskDelay === 0, "Unsafe password default");
             require(dialog.title === rdp.config.computer, "Credential dialog host title differs");
             field.showPassword = true;
             require(field.echoMode === 0, "Eye did not reveal");
             field.showPassword = false;
-            capture(dialog, arg("--capture-credentials"));
-            field.text = "";
-            done(0);
+            capture(dialog, arg("--capture-credentials"), function() {
+                field.text = "";
+                done(0);
+            });
         });
     }
     function checkCredentialsResize() {
@@ -409,7 +463,7 @@ Item {
         const dialog = find("credentialsDialog");
         after(500, function () {
             capture(dialog, folder + "/default.png");
-            dialog.errorMessage = "The server rejected the sign-in. Check your user name and password.";
+            dialog.errorMessage = qsTranslate("FNRDP", "The server rejected the sign-in. Check your user name and password.");
             after(400, function () {
                 capture(dialog, folder + "/error.png");
                 const nativeWindow = dialog.contentItem.Window.window;
@@ -549,6 +603,70 @@ Item {
             });
         }
         until(function () { return !passwords.busy; }, function () { run(0); });
+    }
+    function checkInformationPin() {
+        const dialog = find("connectionInformationDialog"), nativeWindow = find("connectionInformationWindow");
+        function outsideClick() {
+            qtBridge.mouse(window, 0, Qt.point(5, 5), 0);
+            qtBridge.mouse(window, 1, Qt.point(5, 5), 1);
+            qtBridge.mouse(window, 2, Qt.point(5, 5), 0);
+        }
+        dialog.open();
+        until(function() { return dialog.opened && nativeWindow.active; }, function() {
+            click("connectionInformationPinButton");
+            require(dialog.pinned && !nativeWindow.closeOnFocusLoss, "Pin did not disable focus-loss dismissal");
+            require(!find("connectionInformationOutsideArea").visible, "Pinned dialog still intercepts outside clicks");
+            outsideClick();
+            after(200, function() {
+                require(dialog.opened, "Pinned information closed after an outside click");
+                nativeWindow.requestActivate();
+                capture(dialog, arg("--check-info-pin") + "/pinned.png", function() {
+                    click("connectionInformationPinButton");
+                    require(!dialog.pinned && nativeWindow.closeOnFocusLoss, "Unpin did not restore focus-loss dismissal");
+                    outsideClick();
+                    until(function() { return !dialog.opened && !nativeWindow.visible; }, function() {
+                        io({op:"write", path:arg("--check-info-pin") + "/result.txt", text:"PASS pinned ignores outside clicks; unpinned closes"});
+                        done(0);
+                    });
+                });
+            });
+        });
+    }
+    function checkErrorDialogs() {
+        const results = [];
+        io({op:"write", path:arg("--check-error-dialogs") + "/failure.txt", text:""});
+        const cases = [
+            {name:"connectionErrorDialog", window:"connectionErrorWindow", button:"connectionErrorOkButton", icon:"connectionErrorTitleBarIcon"},
+            {name:"vaultErrorDialog", window:"vaultErrorWindow", button:"vaultErrorOkButton", icon:"vaultErrorTitleBarIcon"}
+        ];
+        const keys = [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape];
+        function run(index) {
+            if (index === cases.length * keys.length) { done(0); return; }
+            const test = cases[Math.floor(index / keys.length)];
+            const dialog = find(test.name), nativeWindow = find(test.window);
+            dialog.message = qsTranslate("FNRDP", "This session was disconnected because another connection was made to the same remote computer using the same user account.\n%1").arg("ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION");
+            dialog.open();
+            until(function() { return dialog.opened && nativeWindow.active && find(test.button).activeFocus; }, function() {
+                require(dialog.title === "FNRDP" && nativeWindow.title === "FNRDP", "Error dialog is not branded FNRDP");
+                require(find(test.icon).visible && find(test.icon).source === "krdc", "Missing title icon");
+                const folder = arg("--check-error-dialogs");
+                const button = find(test.button), key = keys[index % keys.length];
+                function dismiss() {
+                    qtBridge.key(button, key, 0, true, key === Qt.Key_Enter ? Qt.KeypadModifier : 0, true);
+                    qtBridge.key(button, key, 0, false, key === Qt.Key_Enter ? Qt.KeypadModifier : 0, true);
+                    until(function() { return !dialog.opened && !nativeWindow.visible; }, function() {
+                        results.push({dialog:test.name, key:key, focused:true, dismissed:true});
+                        io({op:"write", path:folder + "/results.json", text:JSON.stringify(results)});
+                        console.log("PASS error dialog", test.name, key);
+                        after(150, function() { run(index + 1); });
+                    });
+                }
+                if (folder && index % keys.length === 0)
+                    capture(dialog, folder + "/" + test.name + ".png", dismiss);
+                else dismiss();
+            });
+        }
+        until(function() { return !passwords.busy; }, function() { run(0); });
     }
     function checkLoadingAnimation() {
         const gear = find("connectionLoadingGear"), icon = find("connectionLoadingGearIcon");
@@ -905,9 +1023,9 @@ Item {
             dialog.open();
             after(500, function () {
                 require(rdp.networkQuality.latencyMs >= 0, "No measured ping");
-                capture(dialog, out);
-                if (!has("--keep-open"))
-                    done(0);
+                capture(dialog, out, function() {
+                    if (!has("--keep-open")) done(0);
+                });
             });
             return;
         }
@@ -1049,7 +1167,7 @@ Item {
                             x = Math.round(Number(command.x) + Number(command.dx || 300) * Math.sin(phase));
                             y = Math.round(Number(command.y) + Number(command.dy || 100) * Math.sin(phase * 2));
                             rdp.mouse(0x0800, x, y);
-                            after(8, move);
+                            after(Math.max(1, Number(command.interval || 8)), move);
                         }
                         move();
                         break;
