@@ -632,6 +632,38 @@ pub fn recover_local_audio(user: &str) -> Result<(), String> {
         "/usr/bin/fnrdp-host", "--recover-local-audio",
     ]).map(|_| ())
 }
+// Plasma needs Flatpak exports in its environment before starting its services.
+fn flatpak_data_dirs() -> Option<std::ffi::OsString> {
+    let output = Command::new("flatpak").arg("--installations").output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let installations = String::from_utf8(output.stdout).ok()?;
+    let user_data = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| {
+            std::env::var_os("HOME").map(|home| Path::new(&home).join(".local/share"))
+        });
+    let inherited = std::env::var_os("XDG_DATA_DIRS")
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+    let mut dirs = Vec::new();
+    for path in user_data
+        .into_iter()
+        .map(|path| path.join("flatpak"))
+        .chain(installations.lines().map(std::path::PathBuf::from))
+        .filter(|path| path.is_absolute())
+        .map(|path| path.join("exports/share"))
+        .chain(std::env::split_paths(&inherited))
+    {
+        if !dirs.iter().any(|dir: &std::path::PathBuf| dir.components().eq(path.components())) {
+            dirs.push(path);
+        }
+    }
+    std::env::join_paths(dirs).ok()
+}
+
 pub fn run_desktop() -> Result<(), String> {
     let uid = auth::uid();
     if uid < 1000 {
@@ -697,7 +729,11 @@ pub fn run_desktop() -> Result<(), String> {
     // Keep Plasma's normal Qt Quick backend, including Mesa's CPU OpenGL
     // fallback on adapters without a DRM render node. Forcing Qt's raster
     // backend changes desktop rendering and drops shader-based effects.
-    let mut child = Command::new("/usr/bin/startplasma-wayland")
+    let mut plasma = Command::new("/usr/bin/startplasma-wayland");
+    if let Some(dirs) = flatpak_data_dirs() {
+        plasma.env("XDG_DATA_DIRS", dirs);
+    }
+    let mut child = plasma
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("DBUS_SESSION_BUS_ADDRESS", &bus)
         .env_remove("WAYLAND_DISPLAY")
