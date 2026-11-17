@@ -129,7 +129,7 @@ impl Session {
         let hook = state.lock().ok()?;
         hook.tunnel.as_ref().map(|t| t.traffic())
     }
-    pub unsafe fn server(peer: *mut HostPeer, credentials: &str) -> Option<Self> {
+    pub unsafe fn server(peer: *mut HostPeer, credentials: &str, runtime: Option<PathBuf>) -> Option<Self> {
         if !enabled() && std::env::var("FNRDP_HOST_GRAPHICS_BULK").as_deref() == Ok("0") {
             return None;
         }
@@ -145,7 +145,7 @@ impl Session {
                     format!("{credentials}/key"),
                 )),
                 None,
-                std::env::var_os("FNRDP_HOST_RUNTIME").map(PathBuf::from),
+                runtime,
             )
         }
     }
@@ -556,98 +556,100 @@ unsafe extern "C" fn read(transport: *mut c_void, s: *mut TransportStream) -> i3
             return -1;
         };
         let original = state.lock().unwrap().original.ReadPdu;
-        let result = original.map_or(-1, |read| read(transport, s));
-        if result == 0 {
-            let mut h = state.lock().unwrap();
-            if h.server
-                && !h.response_seen
-                && let Some(bytes) = h.bootstrap_reply.take()
-            {
-                // The system backend otherwise blocks TCP activation on UDP.
-                // Complete only its local bootstrap wait; the wire offer stays
-                // pending until the client's bounded availability probe ends.
-                if (*s).capacity < bytes.len() {
-                    return -1;
-                }
-                ptr::copy_nonoverlapping(bytes.as_ptr(), (*s).buffer, bytes.len());
-                (*s).pointer = (*s).buffer;
-                (*s).length = bytes.len();
-                h.response_seen = true;
-                eprintln!("TCP desktop bootstrap released while UDP remains pending");
-                return bytes.len() as i32;
-            }
-        }
-        if result > 0
-            && let Some(bytes) = stream(s, false)
-        {
-            let mut h = state.lock().unwrap();
-            if h.server && message(bytes).is_some() && bytes[7] == 0x64 {
-                h.client_initiator = Some(bytes[8..10].try_into().unwrap());
-            }
-            if h.server
-                && let Some(at) = response(bytes, h.message_channel, h.request_id)
-            {
-                h.response_ready = bytes[at..at + 4] == [0; 4];
-                if !h.response_ready {
-                    // E_ABORT is the client's final result, including older
-                    // clients without background probing. Remove its pending
-                    // routing entry so it cannot make another account ambiguous.
-                    h.tunnel = None;
-                }
-                let duplicate = h.response_seen;
-                h.response_seen = true;
-                h.bootstrap_reply = None;
-                if duplicate {
-                    // FreeRDP's default handler always re-enters activation.
-                    // Late soft-sync success belongs only to our live tunnel.
-                    (*s).pointer = (*s).buffer;
-                    (*s).length = 0;
-                    return 0;
-                }
-            }
-        }
-        if result > 0
-            && let Some(bytes) = stream(s, false)
-            && let Some((2, at, channel)) = message(bytes)
-        {
-            let Some(payload) = bytes.get(at..at + 24) else {
-                return result;
-            };
-            if payload[4..6] != [1, 0] {
-                return result;
-            }
-            let mut h = state.lock().unwrap();
-            if !h.server && h.request_id.is_none() {
-                h.message_channel = Some(channel);
-                h.request_id = Some(u32::from_le_bytes(payload[..4].try_into().unwrap()));
-                let mut key = ptr::null();
-                let mut length = 0;
-                if h.original
-                    .GetPublicKey
-                    .is_some_and(|get| get(transport, &mut key, &mut length) != 0)
-                    && !key.is_null()
-                    && (1..=16384).contains(&length)
+        loop {
+            let result = original.map_or(-1, |read| read(transport, s));
+            if result == 0 {
+                let mut h = state.lock().unwrap();
+                if h.server
+                    && !h.response_seen
+                    && let Some(bytes) = h.bootstrap_reply.take()
                 {
-                    eprintln!("RDP server offered reliable UDP");
-                    let pin = std::slice::from_raw_parts(key, length as usize).to_vec();
-                    let config = tunnel::Config {
-                        request: u32::from_le_bytes(payload[..4].try_into().unwrap()),
-                        cookie: payload[8..24].try_into().unwrap(),
-                        certificate: None,
-                        pin: Some(pin),
-                        remote: h.remote,
-                        runtime: None,
-                    };
-                    h.offer = Some(config.clone());
-                    eprintln!("UDP availability attempt 1/3");
-                    h.tunnel = tunnel::Tunnel::new(config);
-                    if h.tunnel.is_none() {
-                        h.probe.failed(Instant::now());
+                    // The system backend otherwise blocks TCP activation on UDP.
+                    // Complete only its local bootstrap wait; the wire offer stays
+                    // pending until the client's bounded availability probe ends.
+                    if (*s).capacity < bytes.len() {
+                        return -1;
+                    }
+                    ptr::copy_nonoverlapping(bytes.as_ptr(), (*s).buffer, bytes.len());
+                    (*s).pointer = (*s).buffer;
+                    (*s).length = bytes.len();
+                    h.response_seen = true;
+                    eprintln!("TCP desktop bootstrap released while UDP remains pending");
+                    return bytes.len() as i32;
+                }
+            }
+            if result > 0
+                && let Some(bytes) = stream(s, false)
+            {
+                let mut h = state.lock().unwrap();
+                if h.server && message(bytes).is_some() && bytes[7] == 0x64 {
+                    h.client_initiator = Some(bytes[8..10].try_into().unwrap());
+                }
+                if h.server
+                    && let Some(at) = response(bytes, h.message_channel, h.request_id)
+                {
+                    h.response_ready = bytes[at..at + 4] == [0; 4];
+                    if !h.response_ready {
+                        // E_ABORT is the client's final result, including older
+                        // clients without background probing. Remove its pending
+                        // routing entry so it cannot make another account ambiguous.
+                        h.tunnel = None;
+                    }
+                    let duplicate = h.response_seen;
+                    h.response_seen = true;
+                    h.bootstrap_reply = None;
+                    if duplicate {
+                        // FreeRDP's default handler always re-enters activation.
+                        // Late soft-sync success belongs only to our live tunnel.
+                        (*s).pointer = (*s).buffer;
+                        (*s).length = 0;
+                        continue;
                     }
                 }
             }
+            if result > 0
+                && let Some(bytes) = stream(s, false)
+                && let Some((2, at, channel)) = message(bytes)
+            {
+                let Some(payload) = bytes.get(at..at + 24) else {
+                    return result;
+                };
+                if payload[4..6] != [1, 0] {
+                    return result;
+                }
+                let mut h = state.lock().unwrap();
+                if !h.server && h.request_id.is_none() {
+                    h.message_channel = Some(channel);
+                    h.request_id = Some(u32::from_le_bytes(payload[..4].try_into().unwrap()));
+                    let mut key = ptr::null();
+                    let mut length = 0;
+                    if h.original
+                        .GetPublicKey
+                        .is_some_and(|get| get(transport, &mut key, &mut length) != 0)
+                        && !key.is_null()
+                        && (1..=16384).contains(&length)
+                    {
+                        eprintln!("RDP server offered reliable UDP");
+                        let pin = std::slice::from_raw_parts(key, length as usize).to_vec();
+                        let config = tunnel::Config {
+                            request: u32::from_le_bytes(payload[..4].try_into().unwrap()),
+                            cookie: payload[8..24].try_into().unwrap(),
+                            certificate: None,
+                            pin: Some(pin),
+                            remote: h.remote,
+                            runtime: None,
+                        };
+                        h.offer = Some(config.clone());
+                        eprintln!("UDP availability attempt 1/3");
+                        h.tunnel = tunnel::Tunnel::new(config);
+                        if h.tunnel.is_none() {
+                            h.probe.failed(Instant::now());
+                        }
+                    }
+                }
+            }
+            return result;
         }
-        result
     }
 }
 unsafe extern "C" fn write(transport: *mut c_void, s: *mut TransportStream) -> i32 {

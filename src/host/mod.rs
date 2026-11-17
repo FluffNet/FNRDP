@@ -128,7 +128,7 @@ struct Config {
     authentication: manager::Mode,
     port: u16,
     virtual_outputs: bool,
-    dedicated_tcp: bool,
+    udp_runtime: Option<std::path::PathBuf>,
 }
 struct PeerState {
     quality: Box<quality::Quality>,
@@ -1399,9 +1399,9 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             if state.vcm.is_null() {
                 return Err("Cannot create virtual channel manager".into());
             }
-            if !state.config.dedicated_tcp {
-                transport = crate::transport::Session::server(peer, &state.config.credentials);
-            }
+            transport = crate::transport::Session::server(
+                peer, &state.config.credentials, state.config.udp_runtime.clone(),
+            );
             if (*peer).Initialize.unwrap()(peer) == 0 {
                 return Err("RDP initialization failed".into());
             }
@@ -1494,7 +1494,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                 // Otherwise a newly arrived ACK remains queued until the next
                 // peer-loop timeout, even though its transport event woke us.
                 if transport.as_ref().is_some_and(|t| {
-                    !t.poll(state.graphics.as_ref().is_some_and(|g| g.migratable()))
+                    !t.poll((*peer).activated != 0 && state.graphics.as_ref().is_some_and(|g| g.migratable()))
                 }) {
                     shutdown(fd, 2);
                     break;
@@ -2012,7 +2012,7 @@ pub fn run() -> Result<(), String> {
         credentials,
         port,
         virtual_outputs: true,
-        dedicated_tcp: false,
+        udp_runtime: std::env::var_os("FNRDP_HOST_RUNTIME").map(std::path::PathBuf::from),
     };
     if unsafe { winpr_InitializeSSL(0) } == 0 {
         return Err("Cannot initialize TLS".into());
@@ -2029,6 +2029,21 @@ pub fn run() -> Result<(), String> {
     let listener = TcpListener::bind((if routed { "127.0.0.1" } else { "0.0.0.0" }, config.port))
         .map_err(|e| e.to_string())?;
     config.port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let dedicated_runtime = if let Some(socket) = &dedicated {
+        let port = socket.local_addr().map_err(|error| error.to_string())?.port();
+        let runtime = config.udp_runtime.as_ref().ok_or("Missing private host runtime")?.join("dedicated-udp");
+        std::fs::create_dir_all(&runtime).map_err(|error| error.to_string())?;
+        let udp = crate::transport::broker::bind(port).map_err(|error| format!("Cannot open this account's UDP port: {error}"))?;
+        let broker_runtime = runtime.clone();
+        std::thread::spawn(move || {
+            if let Err(error) = crate::transport::broker::serve(udp, Some(&broker_runtime)) {
+                eprintln!("Account UDP listener unavailable; using TCP: {error}");
+            }
+        });
+        Some(runtime)
+    } else {
+        None
+    };
     if routed {
         use std::{io::Write, os::unix::fs::OpenOptionsExt};
         let root = std::path::PathBuf::from(
@@ -2068,7 +2083,7 @@ pub fn run() -> Result<(), String> {
     listener_settings::notify_ready()?;
     let mut listeners = [(Some(&listener), false), (dedicated.as_ref(), true)].into_iter().cycle();
     while !STOPPING.load(Ordering::Acquire) {
-        let (socket, dedicated_tcp) = listeners.next().unwrap();
+        let (socket, is_dedicated) = listeners.next().unwrap();
         let Some(socket) = socket else { continue };
         let socket = match socket.accept() {
             Ok((socket, _)) => socket,
@@ -2096,7 +2111,9 @@ pub fn run() -> Result<(), String> {
             .set_write_timeout(Some(Duration::from_secs(15)))
             .map_err(|e| e.to_string())?;
         let mut config = config.clone();
-        config.dedicated_tcp = dedicated_tcp;
+        if is_dedicated {
+            config.udp_runtime = dedicated_runtime.clone();
+        }
         let physical_generation = PHYSICAL_TAKEOVER.load(Ordering::Acquire);
         std::thread::spawn(move || {
             let _permit = permit;

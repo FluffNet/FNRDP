@@ -67,6 +67,7 @@ pub(super) fn configure(user: &str) -> Result<(), String> {
             }
         }
         bind(port).map_err(|error| format!("Cannot open this account's RDP port: {error}"))?;
+        crate::transport::broker::bind(port).map_err(|error| format!("Cannot open this account's UDP port: {error}"))?;
     }
     save(&path, next)?;
     if let Err(error) = refresh(user) {
