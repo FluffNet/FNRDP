@@ -452,6 +452,13 @@ impl AppState {
                         self.select_account();
                     }
                 }
+                "discard-pending-session-settings" => {
+                    for key in RECONNECT_OPTIONS {
+                        if let Some(value) = self.session_options.get(*key) {
+                            self.options.insert((*key).into(), value.clone());
+                        }
+                    }
+                }
                 "set-option" => {
                     let key = input["key"].str();
                     let text = input["value"].text();
@@ -847,7 +854,9 @@ mod tests {
             };
             option(&mut state, key, &new);
             assert!(state.view()["reconnectRequired"].bool(), "{key}");
-            option(&mut state, key, &original);
+            state.call(&J::obj([("op", "discard-pending-session-settings".into())]));
+            assert_eq!(state.option(key), original);
+            assert_eq!(state.option("clipboard"), "0");
             assert!(!state.view()["reconnectRequired"].bool());
         }
         option(&mut state, "printers", "1");

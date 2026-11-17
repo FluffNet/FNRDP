@@ -142,9 +142,12 @@ Kirigami.ApplicationWindow {
     }
     function requestConnection() { if (!passwords.busy) rdp.requestConnection() }
     function reconnectWithSettings() {
-        quickSettings.close()
         const reply = qtBridge.io({ op: "restart-session", options: rdp.config })
         if (reply.error) root.showPassiveNotification(reply.error)
+        else {
+            quickSettings.applying = true
+            quickSettings.close()
+        }
     }
     function openConnectionFile(url) {
         if (rdp.openProfile(url)) {
@@ -174,16 +177,16 @@ Kirigami.ApplicationWindow {
     function rememberLauncher() {
         if (launcherBeforeSession || connectedView) return
         saveLayout()
-        launcherBeforeSession = { width: width, height: height, x: x, y: y,
-            screenName: screen.name, expanded: optionsExpanded, tab: tabs.currentIndex }
+        launcherBeforeSession = { screenName: screen.name, expanded: optionsExpanded, tab: tabs.currentIndex }
     }
     function restoreLauncher() {
         const saved = launcherBeforeSession
         restoringLayout = true
         layoutSave.stop()
+        // Reconfigure the launcher while hidden so the session window never
+        // appears at an intermediate size or position during the transition.
+        hide()
         sessionDisplays.endSession()
-        // Set the launcher flags and size limits before leaving fullscreen.
-        // Otherwise its asynchronous normal-window configure uses session bounds.
         connectedView = false
         if (saved) {
             optionsExpanded = saved.expanded
@@ -191,9 +194,13 @@ Kirigami.ApplicationWindow {
             const output = Qt.application.screens.find(s => s.name === saved.screenName)
             if (output) screen = output
         }
-        applyWindowLimits()
+        fitLauncher()
+        const output = screen
+        if (output) {
+            x = output.virtualX + Math.round((output.width - width) / 2)
+            y = output.virtualY + Math.round((output.height - height) / 2)
+        }
         showNormal()
-        if (saved) { x = saved.x; y = saved.y; width = saved.width; height = saved.height }
         launcherBeforeSession = null
         Qt.callLater(function() {
             fitLauncher()
@@ -1395,7 +1402,7 @@ Kirigami.ApplicationWindow {
                 columns: toolbar.sideEdge ? 1 : (root.fullScreen || !root.flag("maximizeToFullscreen") ? 7 : 4)
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
-                SessionToolButton { objectName: "connectionBarPinButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: toolbar.pinned ? "window-pin" : "window-unpin"; checkable: true; checked: toolbar.pinned; onClicked: toolbar.pinned = checked; ToolTip.text: toolbar.pinned ? qsTr("Unpin the connection bar") : qsTr("Pin the connection bar"); ToolTip.visible: hovered }
+                SessionToolButton { objectName: "connectionBarPinButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: toolbar.pinned ? "window-unpin" : "window-pin"; checkable: true; checked: toolbar.pinned; onClicked: toolbar.pinned = checked; ToolTip.text: toolbar.pinned ? qsTr("Unpin the connection bar") : qsTr("Pin the connection bar"); ToolTip.visible: hovered }
                 SessionToolButton {
                     objectName: "connectionQualityButton"
                     Layout.fillWidth: toolbar.sideEdge
@@ -1483,7 +1490,18 @@ Kirigami.ApplicationWindow {
                         ToolTip.delay: 700
                     }
                 }
-                SessionToolButton { objectName: "sessionActionsButton"; Layout.fillWidth: toolbar.sideEdge; icon.name: "view-more-symbolic"; onClicked: sessionMenu.popup(); ToolTip.text: qsTr("Session actions"); ToolTip.visible: hovered }
+                SessionToolButton {
+                    id: sessionActionsButton
+                    objectName: "sessionActionsButton"
+                    Layout.fillWidth: toolbar.sideEdge
+                    icon.name: "view-more-symbolic"
+                    onClicked: {
+                        if (sessionMenu.visible) sessionMenu.close()
+                        else sessionMenu.open()
+                    }
+                    ToolTip.text: qsTr("Session actions")
+                    ToolTip.visible: hovered && !sessionMenu.visible
+                }
                 SessionToolButton { objectName: "connectionBarMinimizeButton"; visible: root.fullScreen || !root.flag("maximizeToFullscreen"); Layout.fillWidth: toolbar.sideEdge; icon.name: "window-minimize"; onClicked: sessionDisplays.minimize(); ToolTip.text: qsTr("Minimize"); ToolTip.visible: hovered }
                 SessionToolButton { objectName: "connectionBarFullscreenButton"; visible: root.fullScreen || !root.flag("maximizeToFullscreen"); Layout.fillWidth: toolbar.sideEdge; icon.name: root.fullScreen ? "view-restore" : "view-fullscreen"; onClicked: root.toggleFullscreen(); ToolTip.text: root.fullScreen ? qsTr("Restore window") : qsTr("Full screen"); ToolTip.visible: hovered }
                 SessionToolButton { objectName: "connectionBarDisconnectButton"; visible: root.fullScreen || !root.flag("maximizeToFullscreen"); Layout.fillWidth: toolbar.sideEdge; icon.name: "window-close"; onClicked: root.requestDisconnect(); ToolTip.text: qsTr("Disconnect"); ToolTip.visible: hovered }
@@ -1491,6 +1509,10 @@ Kirigami.ApplicationWindow {
         }
         Menu {
             id: sessionMenu
+            parent: sessionActionsButton
+            x: Qt.application.layoutDirection === Qt.RightToLeft ? parent.width - width : 0
+            y: parent.height
+            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
             MenuItem { text: qsTr("Send Ctrl+Alt+Delete"); icon.name: "input-keyboard"; onTriggered: { rdp.sendCtrlAltDelete(); surface.forceActiveFocus() } }
             MenuSeparator {}
             MenuItem { objectName: "quickSettingsMenuItem"; text: qsTr("Quick settings…"); icon.name: "configure"; onTriggered: quickSettings.open() }
@@ -1654,8 +1676,8 @@ Kirigami.ApplicationWindow {
             property alias mouseX: titleHover.mouseX
             property alias mouseY: titleHover.mouseY
             property alias containsMouse: titleHover.containsMouse
-            anchors.left: parent.left
-            anchors.right: pinButton.visible ? pinButton.left : closeButton.left
+            anchors.left: pinButton.visible ? pinButton.right : parent.left
+            anchors.right: closeButton.left
             height: parent.height
             DragHandler {
                 target: null
@@ -1693,32 +1715,30 @@ Kirigami.ApplicationWindow {
                 }
             }
         }
-        AppToolButton {
+        SessionToolButton {
             id: pinButton
             objectName: caption.pinButtonName
             visible: caption.pinVisible
-            anchors.right: closeButton.left
+            anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            width: 32
-            height: 32
-            flat: true
+            width: implicitWidth
+            height: implicitHeight
+            icon.name: caption.pinned ? "window-unpin" : "window-pin"
             checkable: true
             checked: caption.pinned
-            icon.name: caption.pinned ? "window-pin" : "window-unpin"
             onClicked: caption.pinToggled(checked)
             Accessible.name: caption.pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
             ToolTip.text: Accessible.name
             ToolTip.visible: hovered
         }
-        AppToolButton {
+        SessionToolButton {
             id: closeButton
             objectName: caption.closeButtonName
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: 32
-            height: 32
+            width: implicitWidth
+            height: implicitHeight
             icon.name: "window-close"
-            flat: true
             Accessible.name: qsTr("Close")
             onClicked: caption.dialogWindow.dismissDialog()
         }
@@ -1809,13 +1829,19 @@ Kirigami.ApplicationWindow {
     }
     AppDialog {
         id: quickSettings
-        onClosed: { quickWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
+        property bool applying: false
+        onClosed: {
+            if (!applying) rdp.discardPendingSessionSettings()
+            applying = false
+            quickWindow.hideForDialog()
+            Qt.callLater(root.restoreRemoteFocus)
+        }
         objectName: "quickSettingsDialog"
         parent: quickWindow.contentAnchor
         popupType: Popup.Item
         title: qsTr("Quick settings")
         padding: 12
-        bottomPadding: 0
+        bottomPadding: rdp.reconnectRequired ? 0 : padding
         spacing: 0
         modal: false
         // Outside clicks are handled by the session surfaces and focus timer.
@@ -1832,16 +1858,17 @@ Kirigami.ApplicationWindow {
             titleBarName: "quickSettingsTitleBar"
             closeButtonName: "quickSettingsCloseButton"
         }
-        standardButtons: Dialog.Close
-        customFooterActions: [
-            Kirigami.Action {
-                text: qsTr("Restart session")
+        footer: DialogButtonBox {
+            visible: rdp.reconnectRequired
+            alignment: Qt.AlignHCenter
+            AppButton {
+                text: qsTr("Apply")
                 icon.name: "view-refresh"
-                visible: rdp.reconnectRequired
                 enabled: root.connectedView && !root.busy
-                onTriggered: root.reconnectWithSettings()
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: root.reconnectWithSettings()
             }
-        ]
+        }
         onAboutToShow: {
             resolutionWidth.text = String(rdp.remoteWidth)
             resolutionHeight.text = String(rdp.remoteHeight)
@@ -1849,7 +1876,6 @@ Kirigami.ApplicationWindow {
             footer.rightPadding = padding
             footer.topPadding = 8
             footer.bottomPadding = padding
-            standardButton(Dialog.Close).DialogButtonBox.buttonBox.alignment = Qt.AlignHCenter
             quickWindow.openForDialog()
         }
         ColumnLayout {
@@ -2691,20 +2717,13 @@ Kirigami.ApplicationWindow {
         width: infoWindow.width
         height: infoWindow.height
         padding: 12
-        bottomPadding: 0
         spacing: 0
         title: qsTr("Connection information")
         modal: false
         closePolicy: pinned ? Popup.CloseOnEscape : Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        standardButtons: Dialog.Close
         onClosed: { infoWindow.hideForDialog(); Qt.callLater(root.restoreRemoteFocus) }
         onAboutToShow: {
             updateTransport()
-            footer.leftPadding = padding
-            footer.rightPadding = padding
-            footer.topPadding = 8
-            footer.bottomPadding = padding
-            standardButton(Dialog.Close).DialogButtonBox.buttonBox.alignment = Qt.AlignHCenter
             infoWindow.openForDialog()
         }
         header: FittedDialogHeader {

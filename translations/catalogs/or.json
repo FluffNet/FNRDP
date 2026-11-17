@@ -392,5 +392,10 @@
   "AV1 (full color)": "AV1 (full color)",
   "H.264 AVC444v2 (native)": "H.264 AVC444v2 (native)",
   "RDPGFX uncompressed": "RDPGFX uncompressed",
-  "libx264 (color)": "libx264 (color)"
+  "libx264 (color)": "libx264 (color)",
+  "Enable": "ଚାଲୁ କରନ୍ତୁ",
+  "Disable": "ବନ୍ଦ କରନ୍ତୁ",
+  "Enabled": "ଚାଲୁ",
+  "Disabled": "ବନ୍ଦ",
+  "Version:": "ସଂସ୍କରଣ:"
 }

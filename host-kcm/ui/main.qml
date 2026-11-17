@@ -7,6 +7,18 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     id: root
     title: qsTranslate("HostSettings", "Remote Desktop")
+    actions: [
+        Kirigami.Action {
+            text: root.active ? qsTranslate("HostSettings", "Disable") : qsTranslate("HostSettings", "Enable")
+            icon.name: root.active ? "system-shutdown" : "media-playback-start"
+            enabled: !root.busy
+            onTriggered: {
+                if (root.active) root.configure("--disable")
+                else if (root.selectedMode === "nla") nlaPassword.open()
+                else root.configure("--enable-" + root.selectedMode)
+            }
+        }
+    ]
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
     property bool active: false
@@ -19,6 +31,7 @@ KCM.SimpleKCM {
     property string savedPort: ""
     property string defaultPort: ""
     property var networkAddresses: []
+    readonly property int rowPadding: 3
     readonly property bool portChanged: portField.text !== savedPort
     readonly property bool authenticationChanged: active && selectedMode !== mode
     property bool applyPortAfterAuthentication: false
@@ -92,9 +105,18 @@ KCM.SimpleKCM {
             text: root.message
         }
         Kirigami.FormLayout {
-            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Status:"); color: root.active ? "#29a35a" : Kirigami.Theme.textColor; text: root.active ? qsTranslate("HostSettings", "On") : qsTranslate("HostSettings", "Off") }
-            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Computer name:"); text: root.computerName }
-            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "User name:"); text: kcm.account }
+            Controls.Label { topPadding: root.rowPadding; bottomPadding: root.rowPadding; Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Status:"); color: root.active ? "#29a35a" : Kirigami.Theme.textColor; text: root.active ? qsTranslate("HostSettings", "Enabled") : qsTranslate("HostSettings", "Disabled") }
+            Controls.Label {
+                topPadding: root.rowPadding
+                bottomPadding: root.rowPadding
+                Kirigami.FormData.label: qsTranslate("HostSettings", "Version:")
+                Layout.fillWidth: true
+                LayoutMirroring.enabled: false
+                horizontalAlignment: root.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
+                text: kcm.version
+            }
+            Controls.Label { topPadding: root.rowPadding; bottomPadding: root.rowPadding; Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Computer name:"); LayoutMirroring.enabled: false; horizontalAlignment: root.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft; text: root.computerName }
+            Controls.Label { topPadding: root.rowPadding; bottomPadding: root.rowPadding; Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "User name:"); LayoutMirroring.enabled: false; horizontalAlignment: root.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft; text: kcm.account }
             Controls.ComboBox {
                 id: authentication
                 Kirigami.FormData.label: qsTranslate("HostSettings", "Authentication:")
@@ -107,36 +129,39 @@ KCM.SimpleKCM {
             Controls.Label {
                 Kirigami.FormData.label: qsTranslate("HostSettings", "Network Addresses:")
                 Layout.fillWidth: true
+                LayoutMirroring.enabled: false
+                horizontalAlignment: root.LayoutMirroring.enabled ? Text.AlignRight : Text.AlignLeft
+                topPadding: root.rowPadding
+                bottomPadding: root.rowPadding
                 wrapMode: Text.WrapAnywhere
-                text: root.networkAddresses.join("\n")
+                text: root.networkAddresses.map(address => "\u2066" + address + "\u2069").join("\n")
             }
-            Controls.TextField {
-                id: portField
+            ColumnLayout {
                 Kirigami.FormData.label: qsTranslate("HostSettings", "Port:")
-                enabled: !root.busy
-                placeholderText: root.defaultPort
-                inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhLatinOnly
-                validator: IntValidator { bottom: 1024; top: 65535; locale: "C" }
-                onAccepted: if (applyButton.enabled) root.applySettings()
-            }
-            Controls.Button {
-                id: applyButton
-                text: qsTranslate("HostSettings", "Apply")
-                enabled: !root.busy && (root.portChanged || root.authenticationChanged)
-                    && (portField.text === "" || portField.acceptableInput)
-                onClicked: root.applySettings()
+                Kirigami.FormData.labelAlignment: Qt.AlignTop
+
+                spacing: 12
+                Controls.TextField {
+                    id: portField
+                    enabled: !root.busy
+                    placeholderText: root.defaultPort
+                    maximumLength: 5
+                    Layout.preferredWidth: portMetrics.advanceWidth + leftPadding + rightPadding
+                    Layout.maximumWidth: Layout.preferredWidth
+                    TextMetrics { id: portMetrics; font: portField.font; text: "00000" }
+                    inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhLatinOnly
+                    validator: IntValidator { bottom: 1024; top: 65535; locale: "C" }
+                    onAccepted: if (applyButton.enabled) root.applySettings()
+                }
+                Controls.Button {
+                    id: applyButton
+                    text: qsTranslate("HostSettings", "Apply")
+                    enabled: !root.busy && (root.portChanged || root.authenticationChanged)
+                        && (portField.text === "" || portField.acceptableInput)
+                    onClicked: root.applySettings()
+                }
             }
             RowLayout {
-                Controls.Button {
-                    text: root.active ? qsTranslate("HostSettings", "Turn Off") : qsTranslate("HostSettings", "Turn On")
-                    icon.name: root.active ? "system-shutdown" : "media-playback-start"
-                    enabled: !root.busy
-                    onClicked: {
-                        if (root.active) root.configure("--disable")
-                        else if (root.selectedMode === "nla") nlaPassword.open()
-                        else root.configure("--enable-" + root.selectedMode)
-                    }
-                }
                 Controls.Button {
                     visible: root.active && root.mode === "nla" && root.selectedMode === "nla"
                     text: qsTranslate("HostSettings", "Update NLA Password...")

@@ -392,5 +392,11 @@
   "AV1 (full color)",
   "H.264 AVC444v2 (native)",
   "RDPGFX uncompressed",
-  "libx264 (color)"
+  "libx264 (color)",
+  "Enable",
+  "Disable",
+  "Enabled",
+  "Disabled",
+  "Network Addresses:",
+  "Version:"
 ]

@@ -392,5 +392,10 @@
   "AV1 (full color)": "AV1 (full color)",
   "H.264 AVC444v2 (native)": "H.264 AVC444v2 (native)",
   "RDPGFX uncompressed": "RDPGFX uncompressed",
-  "libx264 (color)": "libx264 (color)"
+  "libx264 (color)": "libx264 (color)",
+  "Enable": "开启",
+  "Disable": "关闭",
+  "Enabled": "开",
+  "Disabled": "关",
+  "Version:": "版本:"
 }

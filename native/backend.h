@@ -52,6 +52,7 @@ class Backend final : public QObject {
     RustImageRef nativeFrame(QRect region,quint64 revision) const;
     QCursor remoteCursor() const { return m_cursor; }
     Q_INVOKABLE void setSharedFolder(QUrl folder);
+    Q_INVOKABLE void discardPendingSessionSettings();
     Q_INVOKABLE void setOption(QString key, QVariant value);
     Q_INVOKABLE bool validate(bool requireUsername = true);
     Q_INVOKABLE void requestConnection();

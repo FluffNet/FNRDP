@@ -7,10 +7,12 @@
 #include <QCoreApplication>
 class HostModule final : public KQuickConfigModule {
     Q_OBJECT
+    Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(QString account READ account CONSTANT)
 public:
     HostModule(QObject *parent, const KPluginMetaData &data)
         : KQuickConfigModule(parent, data) { fnrdpInstallLocalization(this); setButtons(NoAdditionalButton); }
+    QString version() const { return QStringLiteral(FNRDP_VERSION); }
     QString account() const { return QString::fromLocal8Bit(qgetenv("USER")); }
     Q_INVOKABLE void finishRenderCheck(int code) {
         if (QCoreApplication::arguments().join(' ').contains(QStringLiteral("fnrdp-l10n-out=")))

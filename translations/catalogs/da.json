@@ -392,5 +392,10 @@
   "AV1 (full color)": "AV1 (full color)",
   "H.264 AVC444v2 (native)": "H.264 AVC444v2 (native)",
   "RDPGFX uncompressed": "RDPGFX uncompressed",
-  "libx264 (color)": "libx264 (color)"
+  "libx264 (color)": "libx264 (color)",
+  "Enable": "Slå til",
+  "Disable": "Slå fra",
+  "Enabled": "Til",
+  "Disabled": "Fra",
+  "Version:": "Version:"
 }

@@ -13,11 +13,11 @@
 Backend::Backend(QObject *parent) : QObject(parent) {
     m_lockKeys = new KModifierKeyInfo(this);
     connect(m_lockKeys, &KModifierKeyInfo::keyLocked, this, [this](Qt::Key key, bool) {
-        if (key == Qt::Key_NumLock || key == Qt::Key_CapsLock)
+        if ((key == Qt::Key_NumLock || key == Qt::Key_CapsLock))
             synchronizeLockKeys();
     });
     connect(m_lockKeys, &KModifierKeyInfo::keyAdded, this, [this](Qt::Key key) {
-        if (key == Qt::Key_NumLock || key == Qt::Key_CapsLock)
+        if ((key == Qt::Key_NumLock || key == Qt::Key_CapsLock))
             synchronizeLockKeys();
     });
     m_credentials = new Credentials(this);
@@ -121,6 +121,9 @@ void Backend::applyView(const QVariantMap &view) {
 }
 void Backend::setSharedFolder(QUrl folder) {
     if (folder.isLocalFile() && folder.authority().isEmpty()) setOption("shareFolder", folder.toLocalFile());
+}
+void Backend::discardPendingSessionSettings() {
+    if (call({{"op", "discard-pending-session-settings"}}).value("ok").toBool()) m_saveTimer.start();
 }
 void Backend::setOption(QString key, QVariant value) {
     if (!call({{"op", "set-option"}, {"key", key}, {"value", value.toString()}}).value("ok").toBool()) return;
