@@ -44,6 +44,7 @@ depend = kcmutils
 depend = ki18n
 depend = kcoreaddons
 depend = kio
+depend = kguiaddons
 depend = pam
 depend = polkit
 depend = libpulse

@@ -12,6 +12,7 @@ public:
     ~Session() override;
     void stop(); void answerCertificate(int decision);
     void key(quint32 scan,bool down,bool repeat=false); void unicode(QString text);
+    void synchronizeLockKeys(quint32 flags);
     void mouse(quint32 flags,int x,int y); void resizeDesktop(int width,int height);
     void setMonitorLayout(MonitorLayout layout);
     void setMonitorScreens(QVariantList screens);

@@ -19,6 +19,7 @@ void Session::answerCertificate(int decision){fnrdp_session_certificate(m_rust,2
 void Session::input(QVariantMap value,const QByteArray &data){const auto json=QJsonDocument(QJsonObject::fromVariantMap(value)).toJson(QJsonDocument::Compact);fnrdp_session_input(m_rust,json.constData(),reinterpret_cast<const unsigned char *>(data.constData()),data.size());}
 void Session::key(quint32 scan,bool down,bool repeat){input({{"kind",0},{"code",scan},{"down",down},{"repeat",repeat}});}
 void Session::unicode(QString text){input({{"kind",1},{"text",text}});}
+void Session::synchronizeLockKeys(quint32 flags){input({{"kind",12},{"code",flags}});}
 void Session::mouse(quint32 flags,int x,int y){input({{"kind",2},{"code",flags},{"x",x},{"y",y}});}
 void Session::resizeDesktop(int w,int h){input({{"kind",3},{"x",w},{"y",h}});}
 void Session::setMonitorLayout(MonitorLayout layout){setMonitorScreens(layout.json().value("monitors").toList());}

@@ -2,6 +2,7 @@
 #include "localization.h"
 #include "rust_core.h"
 #include <QApplication>
+#include <KModifierKeyInfo>
 #include <QClipboard>
 #include <QMimeData>
 #include <QUrl>
@@ -10,6 +11,15 @@
 #include <memory>
 
 Backend::Backend(QObject *parent) : QObject(parent) {
+    m_lockKeys = new KModifierKeyInfo(this);
+    connect(m_lockKeys, &KModifierKeyInfo::keyLocked, this, [this](Qt::Key key, bool) {
+        if (key == Qt::Key_NumLock)
+            synchronizeLockKeys();
+    });
+    connect(m_lockKeys, &KModifierKeyInfo::keyAdded, this, [this](Qt::Key key) {
+        if (key == Qt::Key_NumLock)
+            synchronizeLockKeys();
+    });
     m_credentials = new Credentials(this);
     m_rust = fnrdp_state_new(nullptr);
     if (!m_rust) qFatal("Could not read FNRDP preferences. The existing configuration has been preserved.");
@@ -132,7 +142,7 @@ void Backend::persist() {
 }
 void Backend::saveWindowState(int width, int height, bool expanded, int tab) { call({{"op", "window"}, {"width", width}, {"height", height}, {"expanded", expanded}, {"tab", tab}}); m_saveTimer.start(); }
 void Backend::saveConnectionBarState(QString edge, double offset, double width, bool pinned) { call({{"op", "bar"}, {"edge", edge}, {"offset", offset}, {"width", width}, {"pinned", pinned}}); m_saveTimer.start(); }
-void Backend::setState(QString state, QString message) { call({{"op", "status"}, {"state", state}, {"message", message}}); if (state == "connected") persist(); }
+void Backend::setState(QString state, QString message) { call({{"op", "status"}, {"state", state}, {"message", message}}); if (state == "connected") { synchronizeLockKeys(); persist(); } }
 bool Backend::validate(bool requireUsername) { return call({{"op", "validate"}, {"requireUsername", requireUsername}}).value("ok").toBool(); }
 void Backend::requestConnection() {
     if (m_preflight || m_credentials->busy() || (m_session && m_session->isRunning())) return;
@@ -241,6 +251,7 @@ void Backend::connectToHost(QString password, bool remember, bool savedPassword)
         m_receivingClipboard = false;
     });
     setState("connecting", tr("Preparing connection…"));
+    synchronizeLockKeys();
     m_session->start();
 }
 void Backend::disconnectFromHost() {
@@ -271,6 +282,17 @@ void Backend::key(quint32 code, bool down, bool repeat) {
     if (m_session && m_state == "connected") {
         m_session->key(code, down, repeat);
     }
+}
+bool Backend::synchronizesNumLock() const {
+    return m_lockKeys->knowsKey(Qt::Key_NumLock);
+}
+void Backend::synchronizeLockKeys() {
+    if (!m_session || !m_lockKeys->knowsKey(Qt::Key_NumLock))
+        return;
+    const quint32 flags = (m_lockKeys->isKeyLocked(Qt::Key_ScrollLock) ? 1 : 0)
+        | (m_lockKeys->isKeyLocked(Qt::Key_NumLock) ? 2 : 0)
+        | (m_lockKeys->isKeyLocked(Qt::Key_CapsLock) ? 4 : 0);
+    m_session->synchronizeLockKeys(flags);
 }
 void Backend::mouse(quint32 flags, int x, int y) {
     if (m_session && m_state == "connected") {

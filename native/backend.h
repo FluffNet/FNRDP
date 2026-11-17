@@ -43,6 +43,7 @@ class Backend final : public QObject {
     int remoteWidth() const { return m_remoteWidth; }
     int remoteHeight() const { return m_remoteHeight; }
     QVariantMap networkQuality() const { return m_networkQuality; }
+    bool synchronizesNumLock() const;
     QVariantMap sessionCapabilities() const { return m_sessionCapabilities; }
     bool reconnectRequired() const { return m_reconnectRequired; }
     bool fileClipboardAvailable() const { return m_fileClipboardAvailable; }
@@ -114,6 +115,8 @@ class Backend final : public QObject {
     QString m_state = "idle";
     QString m_message;
     QVariantMap m_certificate;
+    void synchronizeLockKeys();
+    class KModifierKeyInfo *m_lockKeys = nullptr;
     Session *m_session = nullptr;
     QThread *m_preflight = nullptr;
     bool m_preflightCancelled = false;
