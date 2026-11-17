@@ -44,7 +44,7 @@ const fn message(
         types,
     }
 }
-// Version 1 is sufficient for querying Num Lock on stock KWin.
+// Version 1 is sufficient for querying lock keys on stock KWin.
 static KEY_STATE_REQUEST: Message = message(c"fetchStates", c"", ptr::null());
 static KEY_STATE_EVENT: Message = message(c"stateChanged", c"uu", ptr::null());
 static KEY_STATE: Interface = Interface {
@@ -56,8 +56,8 @@ static KEY_STATE: Interface = Interface {
     signals: &KEY_STATE_EVENT,
 };
 unsafe extern "C" fn key_state_changed(data: *mut c_void, _: *mut c_void, key: u32, state: u32) {
-    if key == 1 {
-        unsafe { (*data.cast::<Globals>()).num_lock = Some(state != 0); }
+    if let Some(lock) = unsafe { (*data.cast::<Globals>()).locks.get_mut(key as usize) } {
+        *lock = Some(state == 2);
     }
 }
 static KEY_STATE_LISTENER: Listeners<1> = Listeners([key_state_changed as *const c_void]);
@@ -168,7 +168,7 @@ struct Globals {
     input: *mut c_void,
     input_version: u32,
     key_state: *mut c_void,
-    num_lock: Option<bool>,
+    locks: [Option<bool>; 2],
     outputs: Vec<Box<OutputIdentity>>,
 }
 #[derive(Default)]
@@ -625,21 +625,23 @@ impl Desktop {
             wl_display_flush(self.display);
         }
     }
-    pub fn synchronize_num_lock(&mut self, enabled: bool) {
+    pub fn synchronize_lock_keys(&mut self, flags: u32) {
         let proxy = self.globals.key_state;
         if proxy.is_null() {
             return;
         }
         unsafe {
-            self.globals.num_lock = None;
+            self.globals.locks = [None; 2];
             wl_proxy_marshal_flags(proxy, 0, ptr::null(), 1, 0);
             if wl_display_roundtrip(self.display) < 0 {
                 return;
             }
         }
-        if self.globals.num_lock.is_some_and(|actual| actual != enabled) {
-            self.key(69, true);
-            self.key(69, false);
+        for (actual, (mask, key)) in self.globals.locks.into_iter().zip([(4, 58), (2, 69)]) {
+            if actual.is_some_and(|locked| locked != (flags & mask != 0)) {
+                self.key(key, true);
+                self.key(key, false);
+            }
         }
     }
     pub fn key(&mut self, key: u32, down: bool) {

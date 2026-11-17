@@ -138,7 +138,7 @@ struct PeerState {
     physical_generation: u64,
     config: Config,
     desktop: Option<Desktop>,
-    initial_num_lock: Option<bool>,
+    initial_lock_keys: Option<u32>,
     captures: Vec<(Capture, i32, i32)>,
     cursor: cursor::Sender,
     layout: Option<layout::Layout>,
@@ -377,11 +377,10 @@ unsafe extern "C" fn synchronize(input: *mut HostInput, flags: u32) -> i32 {
         if let Some(signin) = &mut s.signin {
             signin.synchronize(flags);
         }
-        let enabled = flags & 2 != 0;
         if let Some(desktop) = &mut s.desktop {
-            desktop.synchronize_num_lock(enabled);
+            desktop.synchronize_lock_keys(flags);
         } else {
-            s.initial_num_lock = Some(enabled);
+            s.initial_lock_keys = Some(flags);
         }
     }
     1
@@ -715,8 +714,8 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         if let Some(layout) = &s.layout {
             desktop.pointer_regions = layout.pointer_regions(&s.topology);
         }
-        if let Some(enabled) = s.initial_num_lock.take() {
-            desktop.synchronize_num_lock(enabled);
+        if let Some(flags) = s.initial_lock_keys.take() {
+            desktop.synchronize_lock_keys(flags);
         }
         s.desktop = Some(desktop);
         s.interaction = crate::interaction::Host::new(s.vcm);
@@ -1275,7 +1274,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             physical_generation,
             config,
             desktop: None,
-            initial_num_lock: None,
+            initial_lock_keys: None,
             captures: Vec::new(),
             cursor: cursor::Sender::default(),
             layout: None,

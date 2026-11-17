@@ -43,7 +43,7 @@ class Backend final : public QObject {
     int remoteWidth() const { return m_remoteWidth; }
     int remoteHeight() const { return m_remoteHeight; }
     QVariantMap networkQuality() const { return m_networkQuality; }
-    bool synchronizesNumLock() const;
+    bool synchronizesLockKey(Qt::Key key) const;
     QVariantMap sessionCapabilities() const { return m_sessionCapabilities; }
     bool reconnectRequired() const { return m_reconnectRequired; }
     bool fileClipboardAvailable() const { return m_fileClipboardAvailable; }

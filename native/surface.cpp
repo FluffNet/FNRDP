@@ -168,7 +168,7 @@ QPoint RemoteSurface::remotePoint(QPointF pos) const {
     return MonitorLayout::mapInput(source, rect, pos, QSize(w,h));
 }
 void RemoteSurface::keyEvent(QKeyEvent *event, bool down) {
-    if (event->key() == Qt::Key_NumLock && m_backend && m_backend->synchronizesNumLock()) {
+    if (m_backend && m_backend->synchronizesLockKey(Qt::Key(event->key()))) {
         event->accept();
         return;
     }

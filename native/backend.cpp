@@ -13,11 +13,11 @@
 Backend::Backend(QObject *parent) : QObject(parent) {
     m_lockKeys = new KModifierKeyInfo(this);
     connect(m_lockKeys, &KModifierKeyInfo::keyLocked, this, [this](Qt::Key key, bool) {
-        if (key == Qt::Key_NumLock)
+        if (key == Qt::Key_NumLock || key == Qt::Key_CapsLock)
             synchronizeLockKeys();
     });
     connect(m_lockKeys, &KModifierKeyInfo::keyAdded, this, [this](Qt::Key key) {
-        if (key == Qt::Key_NumLock)
+        if (key == Qt::Key_NumLock || key == Qt::Key_CapsLock)
             synchronizeLockKeys();
     });
     m_credentials = new Credentials(this);
@@ -283,8 +283,8 @@ void Backend::key(quint32 code, bool down, bool repeat) {
         m_session->key(code, down, repeat);
     }
 }
-bool Backend::synchronizesNumLock() const {
-    return m_lockKeys->knowsKey(Qt::Key_NumLock);
+bool Backend::synchronizesLockKey(Qt::Key key) const {
+    return (key == Qt::Key_NumLock || key == Qt::Key_CapsLock) && m_lockKeys->knowsKey(key);
 }
 void Backend::synchronizeLockKeys() {
     if (!m_session || !m_lockKeys->knowsKey(Qt::Key_NumLock))
