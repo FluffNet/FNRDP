@@ -114,7 +114,7 @@ fn accounts_from(text: &str) -> Vec<String> {
         })
         .collect()
 }
-fn accounts() -> Result<Vec<String>, String> {
+pub(super) fn accounts() -> Result<Vec<String>, String> {
     fs::read_to_string("/etc/passwd")
         .map(|s| accounts_from(&s))
         .map_err(|e| e.to_string())
@@ -122,7 +122,7 @@ fn accounts() -> Result<Vec<String>, String> {
 pub fn eligible(user: &str) -> bool {
     accounts().is_ok_and(|a| a.iter().any(|u| u == user))
 }
-fn atomic(path: &std::path::Path, value: &str, permissions: u32) -> Result<(), String> {
+pub(super) fn atomic(path: &std::path::Path, value: &str, permissions: u32) -> Result<(), String> {
     let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     let mut file = fs::OpenOptions::new()
         .write(true)
@@ -188,11 +188,17 @@ pub fn settings(user: &str) -> Result<(), String> {
             ])
             .status()
             .is_ok_and(|s| s.success());
-    println!(
-        "{{\"mode\":\"{}\",\"active\":{},\"hosting\":{hosting}}}",
-        mode(user).name(),
-        active
-    );
+    use crate::json::Json;
+    use super::listener_settings;
+    let port = listener_settings::configured_port(user)?;
+    println!("{}", Json::obj([
+        ("mode", mode(user).name().into()),
+        ("active", active.into()),
+        ("hosting", hosting.into()),
+        ("port", port.map(|port| port.to_string()).unwrap_or_default().into()),
+        ("defaultPort", listener_settings::DEFAULT_PORT.to_string().into()),
+        ("addresses", Json::Array(listener_settings::addresses(port))),
+    ]).encode());
     Ok(())
 }
 pub fn run() -> Result<(), String> {

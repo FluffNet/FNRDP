@@ -166,7 +166,7 @@ pub fn account_allowed(user: &str) -> bool {
         rc == 0
     }
 }
-fn command(program: &str, args: &[&str]) -> Result<(), String> {
+pub(super) fn command(program: &str, args: &[&str]) -> Result<(), String> {
     let status = Command::new(program)
         .args(args)
         .status()
@@ -201,6 +201,9 @@ pub fn configure(args: &[String]) -> Result<(), String> {
     }
     if !super::manager::eligible(user) {
         return Err("Choose a local desktop account with a login shell".into());
+    }
+    if args[0] == "--set-port" {
+        return super::listener_settings::configure(user);
     }
     let unit = format!("fnrdp-host@{user}.service");
     if args[0] == "--disable" {

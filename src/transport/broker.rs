@@ -96,11 +96,11 @@ fn backend(hash: Option<[u8; 32]>) -> Option<u16> {
     }
     candidate
 }
-pub fn run() -> std::io::Result<()> {
-    let socket = UdpSocket::bind("0.0.0.0:3389")?;
+pub fn run(port: u16) -> std::io::Result<()> {
+    let socket = UdpSocket::bind(("0.0.0.0", port))?;
     super::socket::configure(&socket);
     socket.set_nonblocking(true)?;
-    eprintln!("FNRDP encrypted UDP routing ready on port 3389");
+    eprintln!("FNRDP encrypted UDP routing ready on port {port}");
     let mut routes: HashMap<SocketAddr, Route> = HashMap::new();
     let mut packet = [0u8; 2048];
     let mut budget = 64usize;

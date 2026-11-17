@@ -16,7 +16,27 @@ KCM.SimpleKCM {
     property string message: ""
     property bool failed: false
     property string computerName: ""
-    function localizeMessage(text) { return qsTranslate("FNRDP", text.trim()) }
+    property string savedPort: ""
+    property string defaultPort: ""
+    property var networkAddresses: []
+    readonly property bool portChanged: portField.text !== savedPort
+    readonly property bool authenticationChanged: active && selectedMode !== mode
+    property bool applyPortAfterAuthentication: false
+
+    function applySettings() {
+        if (!authenticationChanged) {
+            configure("--set-port", portField.text)
+        } else if (selectedMode === "nla") {
+            nlaPassword.open()
+        } else {
+            applyPortAfterAuthentication = portChanged
+            configure("--enable-" + selectedMode)
+        }
+    }
+    function localizeMessage(text) {
+        const lines = text.split("\n").filter(line => line.trim() !== "This incident has been reported.")
+        return qsTranslate("FNRDP", lines.join("\n").trim())
+    }
     function refresh() { kcm.invoke("--settings") }
     function configure(operation, secret) {
         root.busy = true
@@ -34,12 +54,23 @@ KCM.SimpleKCM {
                     try {
                         const state = JSON.parse(text)
                         root.active = state.active
+                        root.savedPort = state.port || ""
+                        root.defaultPort = state.defaultPort || ""
+                        root.networkAddresses = state.addresses || []
+                        portField.text = root.savedPort
                         root.mode = ["tls", "nla", "legacy"].includes(state.mode) ? state.mode : "tls"
                         authentication.currentIndex = ["tls", "nla", "legacy"].indexOf(root.mode)
                     } catch (e) { root.failed = true; root.message = qsTranslate("HostSettings", "Could not read Remote Desktop settings.") }
                 } else { root.failed = true; root.message = root.localizeMessage(text) }
                 root.busy = false
             } else {
+                if (root.applyPortAfterAuthentication) {
+                    root.applyPortAfterAuthentication = false
+                    if (success) {
+                        root.configure("--set-port", portField.text)
+                        return
+                    }
+                }
                 root.failed = !success
                 root.message = success ? qsTranslate("HostSettings", "Remote Desktop settings updated.") : root.localizeMessage(text)
                 password.text = ""
@@ -61,7 +92,7 @@ KCM.SimpleKCM {
             text: root.message
         }
         Kirigami.FormLayout {
-            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Status:"); text: root.active ? qsTranslate("HostSettings", "On") : qsTranslate("HostSettings", "Off") }
+            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Status:"); color: root.active ? "#29a35a" : Kirigami.Theme.textColor; text: root.active ? qsTranslate("HostSettings", "On") : qsTranslate("HostSettings", "Off") }
             Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Computer name:"); text: root.computerName }
             Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "User name:"); text: kcm.account }
             Controls.ComboBox {
@@ -71,15 +102,30 @@ KCM.SimpleKCM {
                 model: [qsTranslate("HostSettings", "TLS + Linux account password"), qsTranslate("HostSettings", "Network Level Authentication (NLA)"), qsTranslate("HostSettings", "Legacy RDP")]
                 implicitContentWidthPolicy: Controls.ComboBox.WidestTextWhenCompleted
                 Layout.minimumWidth: 0
-                contentItem: Controls.Label {
-                    text: authentication.displayText
-                    font: authentication.font
-                    wrapMode: Text.Wrap
-                    verticalAlignment: Text.AlignVCenter
-                }
                 Layout.fillWidth: true
             }
-            Controls.Label { Layout.fillWidth: true; wrapMode: Text.Wrap; Kirigami.FormData.label: qsTranslate("HostSettings", "Port:"); text: "3389" }
+            Controls.Label {
+                Kirigami.FormData.label: qsTranslate("HostSettings", "Network Addresses:")
+                Layout.fillWidth: true
+                wrapMode: Text.WrapAnywhere
+                text: root.networkAddresses.join("\n")
+            }
+            Controls.TextField {
+                id: portField
+                Kirigami.FormData.label: qsTranslate("HostSettings", "Port:")
+                enabled: !root.busy
+                placeholderText: root.defaultPort
+                inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhLatinOnly
+                validator: IntValidator { bottom: 1024; top: 65535; locale: "C" }
+                onAccepted: if (applyButton.enabled) root.applySettings()
+            }
+            Controls.Button {
+                id: applyButton
+                text: qsTranslate("HostSettings", "Apply")
+                enabled: !root.busy && (root.portChanged || root.authenticationChanged)
+                    && (portField.text === "" || portField.acceptableInput)
+                onClicked: root.applySettings()
+            }
             RowLayout {
                 Controls.Button {
                     text: root.active ? qsTranslate("HostSettings", "Turn Off") : qsTranslate("HostSettings", "Turn On")
@@ -92,14 +138,11 @@ KCM.SimpleKCM {
                     }
                 }
                 Controls.Button {
-                    visible: root.active && (root.selectedMode !== root.mode || root.selectedMode === "nla")
-                    text: root.selectedMode === "legacy" ? qsTranslate("HostSettings", "Use Legacy RDP") : root.selectedMode === "tls" ? qsTranslate("HostSettings", "Use TLS") : root.mode === "nla" ? qsTranslate("HostSettings", "Update NLA Password...") : qsTranslate("HostSettings", "Set Up NLA...")
+                    visible: root.active && root.mode === "nla" && root.selectedMode === "nla"
+                    text: qsTranslate("HostSettings", "Update NLA Password...")
                     icon.name: "dialog-password"
                     enabled: !root.busy
-                    onClicked: {
-                        if (root.selectedMode === "nla") nlaPassword.open()
-                        else root.configure("--enable-" + root.selectedMode)
-                    }
+                    onClicked: nlaPassword.open()
                 }
             }
         }
@@ -128,7 +171,10 @@ KCM.SimpleKCM {
             standardButton(Controls.Dialog.Cancel).text = qsTranslate("HostSettings", "Cancel")
         }
         onAccepted: {
-            if (password.text.length > 0) root.configure("--enable-nla", password.text)
+            if (password.text.length > 0) {
+                root.applyPortAfterAuthentication = root.authenticationChanged && root.portChanged
+                root.configure("--enable-nla", password.text)
+            }
             password.text = ""
         }
         onRejected: password.text = ""

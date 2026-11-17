@@ -24,6 +24,7 @@ mod input;
 mod layout;
 mod legacy;
 mod login;
+pub(crate) mod listener_settings;
 mod manager;
 mod names;
 mod native_drop;
@@ -127,6 +128,7 @@ struct Config {
     authentication: manager::Mode,
     port: u16,
     virtual_outputs: bool,
+    dedicated_tcp: bool,
 }
 struct PeerState {
     quality: Box<quality::Quality>,
@@ -1397,7 +1399,9 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             if state.vcm.is_null() {
                 return Err("Cannot create virtual channel manager".into());
             }
-            transport = crate::transport::Session::server(peer, &state.config.credentials);
+            if !state.config.dedicated_tcp {
+                transport = crate::transport::Session::server(peer, &state.config.credentials);
+            }
             if (*peer).Initialize.unwrap()(peer) == 0 {
                 return Err("RDP initialization failed".into());
             }
@@ -1827,7 +1831,7 @@ pub fn run() -> Result<(), String> {
         return manager::settings(&std::env::var("USER").map_err(|_| "Unknown account")?);
     }
     if args.first().is_some_and(|a| a == "--udp-router") {
-        return crate::transport::broker::run().map_err(|e| e.to_string());
+        return crate::transport::broker::run(listener_settings::DEFAULT_PORT).map_err(|e| e.to_string());
     }
     if args.first().is_some_and(|a| a == "--mount-clipboard") {
         return file_view::run(std::path::Path::new(
@@ -1896,7 +1900,7 @@ pub fn run() -> Result<(), String> {
     if args.first().is_some_and(|a| {
         matches!(
             a.as_str(),
-            "--enable" | "--enable-tls" | "--enable-nla" | "--enable-legacy" | "--disable"
+            "--enable" | "--enable-tls" | "--enable-nla" | "--enable-legacy" | "--disable" | "--set-port"
         )
     }) {
         return auth::configure(&args);
@@ -2008,10 +2012,20 @@ pub fn run() -> Result<(), String> {
         credentials,
         port,
         virtual_outputs: true,
+        dedicated_tcp: false,
     };
     if unsafe { winpr_InitializeSSL(0) } == 0 {
         return Err("Cannot initialize TLS".into());
     }
+    let dedicated = if routed {
+        std::env::var("FNRDP_ACCOUNT_PORT").ok()
+            .and_then(|value| value.parse::<u16>().ok())
+            .filter(|port| *port >= 1024 && *port != listener_settings::DEFAULT_PORT)
+            .map(listener_settings::bind).transpose()
+            .map_err(|error| format!("Cannot open this account's RDP port: {error}"))?
+    } else {
+        None
+    };
     let listener = TcpListener::bind((if routed { "127.0.0.1" } else { "0.0.0.0" }, config.port))
         .map_err(|e| e.to_string())?;
     config.port = listener.local_addr().map_err(|e| e.to_string())?.port();
@@ -2048,11 +2062,18 @@ pub fn run() -> Result<(), String> {
     );
     let admissions = Arc::new(ownership::Admissions::default());
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+    if let Some(socket) = &dedicated {
+        socket.set_nonblocking(true).map_err(|e| e.to_string())?;
+    }
+    listener_settings::notify_ready()?;
+    let mut listeners = [(Some(&listener), false), (dedicated.as_ref(), true)].into_iter().cycle();
     while !STOPPING.load(Ordering::Acquire) {
-        let socket = match listener.accept() {
+        let (socket, dedicated_tcp) = listeners.next().unwrap();
+        let Some(socket) = socket else { continue };
+        let socket = match socket.accept() {
             Ok((socket, _)) => socket,
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(Duration::from_millis(20));
+                std::thread::sleep(Duration::from_millis(10));
                 continue;
             }
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
@@ -2074,7 +2095,8 @@ pub fn run() -> Result<(), String> {
         socket
             .set_write_timeout(Some(Duration::from_secs(15)))
             .map_err(|e| e.to_string())?;
-        let config = config.clone();
+        let mut config = config.clone();
+        config.dedicated_tcp = dedicated_tcp;
         let physical_generation = PHYSICAL_TAKEOVER.load(Ordering::Acquire);
         std::thread::spawn(move || {
             let _permit = permit;
@@ -2088,6 +2110,9 @@ pub fn run() -> Result<(), String> {
             }
         });
     }
+    drop(listeners);
+
+    drop(dedicated);
     drop(listener);
     // Returning from main would kill detached peer threads before their final
     // PDUs and resource cleanup complete. Permits cover the entire peer lifetime.
