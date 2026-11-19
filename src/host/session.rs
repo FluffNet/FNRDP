@@ -374,19 +374,26 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
     loop {
         let discovered = checked_desktop_exists(uid).and_then(|compositor| {
             guard::checked_sessions(uid).and_then(|sessions| match (compositor, sessions.is_empty()) {
-                (true, false) => Ok(true),
-                (false, true) => Ok(false),
+                (true, false) => Ok(Some(sessions)),
+                (false, true) => Ok(None),
                 _ => Err("Desktop discovery is inconsistent".into()),
             })
         });
         match discovered {
-            Ok(true) => return lock(uid).map(|()| None),
-            Ok(false) => break,
+            Ok(Some(sessions)) => {
+                eprintln!("Desktop event=reuse account={user} uid={uid} registered_sessions={sessions:?}");
+                return lock(uid).map(|()| None);
+            }
+            Ok(None) => {
+                eprintln!("Desktop event=creation-selected account={user} uid={uid} discovery=absent");
+                break;
+            }
             Err(error) => {
                 if discovery_started.elapsed() >= Duration::from_secs(5) {
+                    eprintln!("Desktop event=discovery-refused account={user} uid={uid} reason={error:?}");
                     return Err(format!("Desktop discovery failed; refusing fresh startup: {error}"));
                 }
-                eprintln!("Retrying desktop discovery: {error}");
+                eprintln!("Desktop event=discovery-retry account={user} uid={uid} reason={error:?}");
                 thread::sleep(Duration::from_millis(200));
             }
         }
