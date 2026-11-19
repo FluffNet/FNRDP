@@ -61,14 +61,14 @@ fn uid(user: &str, group: bool) -> Result<u32, String> {
         .parse()
         .map_err(|_| "Invalid desktop account ID".into())
 }
-pub(super) fn sessions(user_uid: u32) -> Vec<String> {
-    let Ok(out) = Command::new("/usr/bin/loginctl")
+pub(super) fn checked_sessions(user_uid: u32) -> Result<Vec<String>, String> {
+    let out = Command::new("/usr/bin/loginctl")
         .args(["list-sessions", "--no-legend", "--no-pager"])
-        .output()
-    else {
-        return Vec::new();
-    };
-    String::from_utf8_lossy(&out.stdout)
+        .output().map_err(|e| format!("Cannot enumerate login sessions: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("Cannot enumerate login sessions: {}", String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter_map(|line| {
             let fields = line.split_whitespace().collect::<Vec<_>>();
@@ -81,7 +81,10 @@ pub(super) fn sessions(user_uid: u32) -> Vec<String> {
                 None
             }
         })
-        .collect()
+        .collect())
+}
+pub(super) fn sessions(user_uid: u32) -> Vec<String> {
+    checked_sessions(user_uid).unwrap_or_default()
 }
 pub(super) fn session_command(operation: &str, user_uid: u32) {
     for id in sessions(user_uid) {
