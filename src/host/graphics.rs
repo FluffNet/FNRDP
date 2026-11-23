@@ -996,8 +996,10 @@ impl Channel {
         eprintln!("Software encoding policy: using {}", selected.name());
     }
     fn prepare_desktop(&mut self, w: u32, h: u32) {
+        // Bitmap/video mixing can leave stale client pixels and stall ACKs.
+        // Keep video compression enabled, with mixing opt-in for diagnostics.
         self.desktop = if self.state.mode.is_some_and(Mode::native)
-            || std::env::var("FNRDP_HOST_DESKTOP_GRAPHICS").as_deref() == Ok("0")
+            || std::env::var("FNRDP_HOST_DESKTOP_GRAPHICS").as_deref() != Ok("1")
         {
             None
         } else {
