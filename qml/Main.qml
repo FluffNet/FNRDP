@@ -138,12 +138,12 @@ Kirigami.ApplicationWindow {
     function flag(key) { return rdp.config[key] === "1" }
     function recoverSession() {
         const reply = qtBridge.io({ op: "recover-session" })
-        if (reply.error) root.showPassiveNotification(reply.error)
+        if (reply.error) root.showClientNotice(reply.error)
     }
     function requestConnection() { if (!passwords.busy) rdp.requestConnection() }
     function reconnectWithSettings() {
         const reply = qtBridge.io({ op: "restart-session", options: rdp.config })
-        if (reply.error) root.showPassiveNotification(reply.error)
+        if (reply.error) root.showClientNotice(reply.error)
         else {
             quickSettings.applying = true
             quickSettings.close()
@@ -320,7 +320,30 @@ Kirigami.ApplicationWindow {
         if (connectedView || busy) { close.accepted = false; closeRequested = true; requestDisconnect() }
         else { saveLayout(); Qt.quit() }
     }
-    Connections { target: sessionDisplays; function onLayoutWarning(message) { root.showPassiveNotification(message, "long") } }
+    Connections { target: sessionDisplays; function onLayoutWarning(message) { root.showClientNotice(message, "long") } }
+    function showClientNotice(message, timeout) {
+        if (!message) return
+        clientNotice.text = message
+        clientNotice.visible = true
+        clientNoticeTimer.interval = timeout === "long" ? 12000 : 7000
+        clientNoticeTimer.restart()
+    }
+    Kirigami.InlineMessage {
+        id: clientNotice
+        objectName: "dismissibleClientNotice"
+        parent: Overlay.overlay
+        x: (parent.width - width) / 2
+        y: parent.height - height - 16
+        width: Math.max(0, Math.min(600, parent.width - 32))
+        visible: false
+        showCloseButton: true
+        type: Kirigami.MessageType.Warning
+        onVisibleChanged: if (!visible) clientNoticeTimer.stop()
+    }
+    Timer {
+        id: clientNoticeTimer
+        onTriggered: clientNotice.visible = false
+    }
     Timer { id: layoutSave; interval: 250; onTriggered: root.saveLayout() }
 
     component ButtonSurface: Rectangle {
@@ -907,7 +930,7 @@ Kirigami.ApplicationWindow {
         }
         function onCertificatePrompt() { rememberCertificate.checked = false; certificateDialog.open() }
         function onProfileResult(success, message) { profileNotice.text = message; profileNotice.color = success ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor }
-        function onSessionNotice(message) { root.showPassiveNotification(message) }
+        function onSessionNotice(message) { root.showClientNotice(message) }
         function onStateChanged() {
             if (rdp.state === "idle" && !root.connectedView) root.launcherBeforeSession = null
             if (rdp.state === "connecting" && !root.connectedView) root.rememberLauncher()
