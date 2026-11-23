@@ -1,7 +1,7 @@
 pkgname = fnrdp
 pkgbase = fnrdp
 xdata = pkgtype=pkg
-pkgver = 2026.11-3
+pkgver = 2026.12-1
 pkgdesc = Native remote desktop client and experimental host for Fluff Linux
 url = https://github.com/FluffNet/FNRDP
 builddate = 1791949137
