@@ -301,7 +301,7 @@ pub struct Incoming {
     complete: bool,
     progress: Progress,
     metadata_ready: bool,
-    manifest_entries: Vec<(String, bool, u64)>,
+    manifest_entries: Vec<(String, bool, u64, (i64, i64))>,
     metadata_only: bool,
 }
 impl Incoming {
@@ -319,6 +319,9 @@ impl Incoming {
         }
         let mut names = BTreeSet::new();
         let mut descriptors = Vec::new();
+        let received = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?;
+        let fallback_time = (received.as_secs() as i64, i64::from(received.subsec_nanos()));
         let mut size = 0u64;
         for (index, d) in bytes[4..].chunks_exact(592).enumerate() {
             let units = d[72..592]
@@ -343,7 +346,12 @@ impl Incoming {
                 }
             }
             let flags = u32::from_le_bytes(d[..4].try_into().unwrap());
-            descriptors.push((index as u32, name, directory, length, flags & 0x40 != 0));
+            let modified = if flags & 0x20 != 0 {
+                let ticks = u64::from_le_bytes(d[56..64].try_into().unwrap());
+                ((ticks / 10_000_000) as i64 - 11_644_473_600,
+                    ((ticks % 10_000_000) * 100) as i64)
+            } else { fallback_time };
+            descriptors.push((index as u32, name, directory, length, flags & 0x40 != 0, modified));
         }
         if !metadata_only {
             reserve_cache(root, size)?;
@@ -371,11 +379,11 @@ impl Incoming {
             metadata_only,
             manifest_entries: descriptors
                 .iter()
-                .map(|(_, name, directory, size, _)| (name.clone(), *directory, *size))
+                .map(|(_, name, directory, size, _, modified)| (name.clone(), *directory, *size, *modified))
                 .collect(),
         };
         let mut top = BTreeSet::new();
-        for (index, name, directory, size, declared_size) in descriptors {
+        for (index, name, directory, size, declared_size, _) in descriptors {
             let path = incoming.base.join("data").join(name.replace('\\', "/"));
             let first = name.split('\\').next().unwrap();
             if top.insert(first.to_owned()) {
@@ -467,8 +475,8 @@ impl Incoming {
         self.metadata_ready
             .then(|| self.manifest_entries.get(index as usize))
             .flatten()
-            .filter(|(_, directory, _)| !directory)
-            .map(|(_, _, size)| *size)
+            .filter(|(_, directory, _, _)| !directory)
+            .map(|(_, _, size, _)| *size)
     }
     pub fn next(&mut self) -> Result<Option<(u32, u32, u64, u32)>, String> {
         if !self.metadata_ready {
@@ -484,12 +492,14 @@ impl Incoming {
                 self.manifest_entries
                     .iter()
                     .enumerate()
-                    .map(|(index, (name, directory, size))| {
+                    .map(|(index, (name, directory, size, modified))| {
                         crate::json::J::obj([
                             ("name", name.clone().into()),
                             ("directory", (*directory).into()),
                             ("size", size.to_string().into()),
                             ("index", (index as u32).to_string().into()),
+                            ("mtime", modified.0.to_string().into()),
+                            ("mtime_ns", modified.1.into()),
                         ])
                     })
                     .collect(),
@@ -628,6 +638,34 @@ mod tests {
             let expected = stamp.duration_since(UNIX_EPOCH).unwrap().as_nanos() / 100
                 + 116_444_736_000_000_000;
             assert_eq!(u64::from_le_bytes(descriptor[56..64].try_into().unwrap()) as u128, expected);
+        }
+    }
+    #[test]
+    fn received_timestamps_reach_the_streaming_manifest_and_missing_dates_use_now() {
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let path = cache.0.join("dated.txt");
+        fs::write(&path, b"abc").unwrap();
+        File::options().write(true).open(&path).unwrap().set_times(
+            fs::FileTimes::new().set_modified(std::time::UNIX_EPOCH
+                + std::time::Duration::new(946_684_800, 123_456_700))).unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing.prepare(crate::launch::file_url(&path).as_bytes()).unwrap();
+        let mut descriptors = outgoing.descriptors();
+        for supplied in [true, false] {
+            if !supplied { descriptors[4..8].copy_from_slice(&0x44u32.to_le_bytes()); }
+            let before = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+            let mut incoming = cache.begin_streaming(&descriptors).unwrap();
+            incoming.next().unwrap();
+            let manifest = crate::json::J::parse_file_metadata(&fs::read(incoming.base.join(".manifest")).unwrap()).unwrap();
+            let entry = &manifest.arr()[0];
+            let seconds = entry["mtime"].str().parse::<i64>().unwrap();
+            if supplied {
+                assert_eq!(seconds, 946_684_800);
+                assert_eq!(entry["mtime_ns"].int(), 123_456_700);
+            } else {
+                assert!(seconds >= before as i64);
+                assert_ne!(seconds, 0);
+            }
         }
     }
     #[test]
