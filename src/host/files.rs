@@ -97,10 +97,17 @@ pub(super) fn reserve_cache(root: &Path, requested: u64) -> Result<(), String> {
     }
     Ok(())
 }
+// FILETIME is 100 ns ticks since 1601; Unix metadata is seconds since 1970.
+fn filetime(seconds: i64, nanoseconds: i64) -> Option<u64> {
+    if !(0..1_000_000_000).contains(&nanoseconds) { return None; }
+    u64::try_from((i128::from(seconds) + 11_644_473_600) * 10_000_000
+        + i128::from(nanoseconds) / 100).ok()
+}
 struct Local {
     name: String,
     file: Option<File>,
     size: u64,
+    modified: Option<u64>,
 }
 #[derive(Default)]
 pub struct Outgoing {
@@ -119,6 +126,7 @@ impl Outgoing {
                     .transpose()
                     .map_err(|e| e.to_string())?,
                 size: f.size,
+                modified: f.modified,
             });
         }
         Ok(Self { files })
@@ -155,6 +163,7 @@ impl Outgoing {
                     name: name.clone(),
                     file: None,
                     size: 0,
+                    modified: filetime(metadata.mtime(), metadata.mtime_nsec()),
                 });
                 for item in fs::read_dir(path).map_err(|e| e.to_string())? {
                     let item = item.map_err(|e| e.to_string())?;
@@ -181,6 +190,7 @@ impl Outgoing {
                     name,
                     file: Some(file),
                     size: metadata.len(),
+                    modified: filetime(metadata.mtime(), metadata.mtime_nsec()),
                 });
             } else {
                 return Err("Only regular files and folders can be copied".into());
@@ -203,7 +213,11 @@ impl Outgoing {
         bytes.extend_from_slice(&(self.files.len() as u32).to_le_bytes());
         for f in &self.files {
             let mut d = [0u8; 592];
-            d[0..4].copy_from_slice(&0x44u32.to_le_bytes());
+            let flags: u32 = 0x44 | if f.modified.is_some() { 0x20 } else { 0 };
+            d[0..4].copy_from_slice(&flags.to_le_bytes());
+            if let Some(modified) = f.modified {
+                d[56..64].copy_from_slice(&modified.to_le_bytes());
+            }
             d[36..40]
                 .copy_from_slice(&(if f.file.is_none() { 0x10u32 } else { 0x80 }).to_le_bytes());
             d[64..68].copy_from_slice(&((f.size >> 32) as u32).to_le_bytes());
@@ -579,6 +593,43 @@ impl Drop for Incoming {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn filetime_conversion_preserves_epoch_and_subseconds_without_overflow() {
+        assert_eq!(filetime(0, 0), Some(116_444_736_000_000_000));
+        assert_eq!(filetime(-1, 123_456_700), Some(116_444_735_991_234_567));
+        assert_eq!(filetime(-11_644_473_600, 0), Some(0));
+        assert_eq!(filetime(-11_644_473_601, 0), None);
+        assert_eq!(filetime(i64::MAX, 0), None);
+        assert_eq!(filetime(0, -1), None);
+        assert_eq!(filetime(0, 1_000_000_000), None);
+    }
+    #[test]
+    fn outgoing_files_and_folders_preserve_their_original_modification_times() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let cache = Cache::at(&std::env::temp_dir()).unwrap();
+        let folder = cache.0.join("timestamp-folder");
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("empty.txt");
+        fs::write(&path, []).unwrap();
+        let file_stamp = UNIX_EPOCH + Duration::new(946_684_800, 123_456_700);
+        let folder_stamp = UNIX_EPOCH + Duration::new(1_577_836_800, 765_432_100);
+        File::options().write(true).open(&path).unwrap()
+            .set_times(fs::FileTimes::new().set_modified(file_stamp)).unwrap();
+        File::open(&folder).unwrap()
+            .set_times(fs::FileTimes::new().set_modified(folder_stamp)).unwrap();
+        let mut outgoing = Outgoing::default();
+        outgoing.prepare(crate::launch::file_url(&folder).as_bytes()).unwrap();
+        let descriptors = outgoing.descriptors();
+        let pinned = outgoing.pin().unwrap();
+        assert_eq!(pinned.descriptors(), descriptors);
+        for (descriptor, stamp) in descriptors[4..].chunks_exact(592).zip([folder_stamp, file_stamp]) {
+            let flags = u32::from_le_bytes(descriptor[..4].try_into().unwrap());
+            assert_ne!(flags & 0x20, 0);
+            let expected = stamp.duration_since(UNIX_EPOCH).unwrap().as_nanos() / 100
+                + 116_444_736_000_000_000;
+            assert_eq!(u64::from_le_bytes(descriptor[56..64].try_into().unwrap()) as u128, expected);
+        }
+    }
     #[test]
     fn outgoing_nested_folders_exceed_former_host_entry_cap() {
         let cache = Cache::at(&std::env::temp_dir()).unwrap();
