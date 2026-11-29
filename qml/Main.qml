@@ -2241,7 +2241,7 @@ Kirigami.ApplicationWindow {
                 }
                 Label { text: root.busy ? rdp.message : qsTr("Waiting for the remote desktop…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
-            AppButton { text: qsTr("Cancel"); visible: root.busy; Layout.alignment: Qt.AlignRight; onClicked: rdp.disconnectFromHost() }
+            AppButton { objectName: "connectionCancelButton"; text: qsTr("Cancel"); icon.name: "dialog-cancel"; visible: root.busy; Layout.alignment: Qt.AlignRight; onClicked: rdp.disconnectFromHost() }
         }
     }
     FittedDialogWindow {

@@ -325,6 +325,13 @@ impl Session {
             }
         }
     }
+    pub fn wait_for_reconnect_retry(&self, delay: Duration) -> bool {
+        let guard = self.certificate.lock().unwrap();
+        let _ = self.certificate_wake
+            .wait_timeout_while(guard, delay, |_| !self.stopped())
+            .unwrap();
+        !self.stopped()
+    }
     pub fn answer_certificate(&self, decision: i32) {
         *self.certificate.lock().unwrap() = Some(decision.clamp(0, 2));
         self.certificate_wake.notify_all();
@@ -787,7 +794,7 @@ impl Session {
                             && (cb.error)(owner).reconnectable() =>
                         {
                             status("connecting", "Connection interrupted. Reconnecting…".into());
-                            if !(cb.reconnect)(owner) {
+                            if !(cb.reconnect)(owner) || self.stopped() {
                                 break;
                             }
                             if image_announced {
@@ -1167,6 +1174,22 @@ mod tests {
         assert_eq!(thread.join().unwrap(), 0);
     }
     #[test]
+    fn cancelling_reconnect_wakes_the_retry_delay() {
+        let session = std::sync::Arc::new(Session::new(J::obj([]), vec![]));
+        let worker = session.clone();
+        let started = std::time::Instant::now();
+        let thread = std::thread::spawn(move || {
+            worker.wait_for_reconnect_retry(Duration::from_secs(30))
+        });
+        std::thread::sleep(Duration::from_millis(20));
+        session.stop();
+        assert!(!thread.join().unwrap());
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(!session.wait_for_reconnect_retry(Duration::from_secs(30)));
+        let healthy = Session::new(J::obj([]), vec![]);
+        assert!(healthy.wait_for_reconnect_retry(Duration::ZERO));
+    }
+    #[test]
     fn controller_reconnects_and_always_cleans_up() {
         #[derive(Default)]
         struct Native {
@@ -1174,6 +1197,7 @@ mod tests {
             steps: usize,
             code: u32,
             cleaned: bool,
+            cancel_on_reconnect: bool,
             rejected: bool,
             states: Vec<String>,
         }
@@ -1209,7 +1233,11 @@ mod tests {
             }
         }
         fn reconnect(p: *mut c_void) -> bool {
-            unsafe { native(p) }.code = 0;
+            let n = unsafe { native(p) };
+            n.code = 0;
+            if n.cancel_on_reconnect {
+                unsafe { &*n.session }.stop();
+            }
             true
         }
         fn error(p: *mut c_void) -> NativeError {
@@ -1246,23 +1274,26 @@ mod tests {
             status,
             rejected,
         };
-        let s = Session::new(
-            J::obj([
-                ("computer", "192.0.2.1".into()),
-                ("username", "test".into()),
-                ("reconnect", "1".into()),
-            ]),
-            b"test".to_vec(),
-        );
-        let mut n = Native {
-            session: &s,
-            ..Native::default()
-        };
-        s.run((&mut n as *mut Native).cast(), &cb);
-        assert!(n.cleaned);
-        assert!(!n.rejected);
-        assert_eq!(n.states.iter().filter(|s| *s == "connected").count(), 2);
-        assert_eq!(n.states.last().unwrap(), "disconnected");
+        for cancel_on_reconnect in [false, true] {
+            let s = Session::new(
+                J::obj([
+                    ("computer", "192.0.2.1".into()),
+                    ("username", "test".into()),
+                    ("reconnect", "1".into()),
+                ]),
+                b"test".to_vec(),
+            );
+            let mut n = Native {
+                session: &s,
+                cancel_on_reconnect,
+                ..Native::default()
+            };
+            s.run((&mut n as *mut Native).cast(), &cb);
+            assert!(n.cleaned);
+            assert!(!n.rejected);
+            assert_eq!(n.states.iter().filter(|s| *s == "connected").count(), if cancel_on_reconnect { 1 } else { 2 });
+            assert_eq!(n.states.last().unwrap(), "disconnected");
+        }
     }
     #[test]
     fn initial_compatibility_retry_is_bounded_and_reports_only_final_rejection() {

@@ -794,7 +794,15 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
     }
 }
 unsafe extern "C" fn reconnect_check(instance: *mut Instance) -> i32 {
-    unsafe { (!(*runtime((*instance).context)).session.stopped()) as i32 }
+    unsafe {
+        let session = &(*runtime((*instance).context)).session;
+        if session.stopped() {
+            // FreeRDP's helper logs a false return but does not end its retry loop.
+            // Reassert the abort across reconnect attempts that reset abort state.
+            session.stop();
+        }
+        1
+    }
 }
 unsafe extern "C" fn retry_connection(
     instance: *mut Instance,
@@ -803,7 +811,21 @@ unsafe extern "C" fn retry_connection(
     userarg: *mut c_void,
 ) -> isize {
     unsafe {
+        let r = runtime((*instance).context);
+        if (*r).session.stopped() {
+            return -1;
+        }
         let delay = client_common_retry_dialog(instance, what, current, userarg);
+        if what.is_null() || CStr::from_ptr(what).to_bytes() != b"connection" {
+            return delay;
+        }
+        // Own the backoff so Cancel wakes it immediately. FreeRDP otherwise sleeps
+        // without checking cancellation after an unsuccessful reconnect attempt.
+        if delay < 0 || (current > 0 && !(*r).session.wait_for_reconnect_retry(
+            std::time::Duration::from_millis(delay as u64),
+        )) {
+            return -1;
+        }
         if delay >= 0 && !what.is_null() && CStr::from_ptr(what).to_bytes() == b"connection" {
             let ctx = (*instance).context;
             let r = runtime(ctx);
@@ -815,7 +837,7 @@ unsafe extern "C" fn retry_connection(
             (*r).transport = crate::transport::Session::client(ctx);
             (*r).audio = audio::Connection::attach(ctx);
         }
-        delay
+        0
     }
 }
 pub unsafe fn performance_settings(settings: *mut c_void, requested: u32, cache: bool) -> bool {
