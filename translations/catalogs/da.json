@@ -397,5 +397,6 @@
   "Disable": "Slå fra",
   "Enabled": "Til",
   "Disabled": "Fra",
-  "Version:": "Version:"
+  "Version:": "Version:",
+  "Network Addresses:": "Netværksadresser:"
 }

@@ -397,5 +397,6 @@
   "Disable": "끄기",
   "Enabled": "켜짐",
   "Disabled": "꺼짐",
-  "Version:": "버전:"
+  "Version:": "버전:",
+  "Network Addresses:": "네트워크 주소:"
 }

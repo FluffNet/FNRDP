@@ -397,5 +397,6 @@
   "Disable": "Désactiver",
   "Enabled": "Activé",
   "Disabled": "Désactivé",
-  "Version:": "Version:"
+  "Version:": "Version:",
+  "Network Addresses:": "Adresses réseau :"
 }

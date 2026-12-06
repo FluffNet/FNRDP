@@ -397,5 +397,6 @@
   "Disable": "Stäng av",
   "Enabled": "På",
   "Disabled": "Av",
-  "Version:": "Version:"
+  "Version:": "Version:",
+  "Network Addresses:": "Nätverksadresser:"
 }

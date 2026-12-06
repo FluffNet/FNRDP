@@ -397,5 +397,6 @@
   "Disable": "I-off",
   "Enabled": "Naka-on",
   "Disabled": "Naka-off",
-  "Version:": "Bersyon:"
+  "Version:": "Bersyon:",
+  "Network Addresses:": "Mga address ng network:"
 }

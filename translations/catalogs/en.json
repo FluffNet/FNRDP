@@ -397,5 +397,6 @@
   "Disable": "Disable",
   "Enabled": "Enabled",
   "Disabled": "Disabled",
-  "Version:": "Version:"
+  "Version:": "Version:",
+  "Network Addresses:": "Network Addresses:"
 }

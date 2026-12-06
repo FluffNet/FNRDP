@@ -397,5 +397,6 @@
   "Disable": "Poista käytöstä",
   "Enabled": "Päällä",
   "Disabled": "Pois",
-  "Version:": "Versio:"
+  "Version:": "Versio:",
+  "Network Addresses:": "Verkko-osoitteet:"
 }

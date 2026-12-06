@@ -397,5 +397,6 @@
   "Disable": "Выключить",
   "Enabled": "Включено",
   "Disabled": "Выключено",
-  "Version:": "Версия:"
+  "Version:": "Версия:",
+  "Network Addresses:": "Сетевые адреса:"
 }

@@ -397,5 +397,6 @@
   "Disable": "無効にする",
   "Enabled": "オン",
   "Disabled": "オフ",
-  "Version:": "バージョン:"
+  "Version:": "バージョン:",
+  "Network Addresses:": "ネットワークアドレス:"
 }
