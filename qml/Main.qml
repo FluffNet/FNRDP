@@ -1590,6 +1590,11 @@ Kirigami.ApplicationWindow {
             Qt.callLater(function() {
                 for (const kind of [Dialog.Ok, Dialog.Cancel, Dialog.Close, Dialog.Yes, Dialog.No]) {
                     const button = standardButton(kind)
+                    if (button) {
+                        button.icon.name = kind === Dialog.Ok || kind === Dialog.Yes ? "dialog-ok"
+                            : kind === Dialog.Close ? "window-close" : "dialog-cancel"
+                        button.display = AbstractButton.TextBesideIcon
+                    }
                     root.styleDialogButton(button)
                 }
                 for (const action of customFooterActions) {
@@ -1997,6 +2002,7 @@ Kirigami.ApplicationWindow {
                             AppButton {
                                 objectName: "quickApplyResolution"
                                 text: qsTr("Apply")
+                                icon.name: "dialog-ok-apply"
                                 enabled: resolutionWidth.acceptableInput && resolutionHeight.acceptableInput
                                 onClicked: rdp.setRemoteResolution(Number(resolutionWidth.text), Number(resolutionHeight.text))
                             }

@@ -155,6 +155,7 @@ KCM.SimpleKCM {
                 }
                 Controls.Button {
                     id: applyButton
+                    icon.name: "dialog-ok-apply"
                     text: qsTranslate("HostSettings", "Apply")
                     enabled: !root.busy && (root.portChanged || root.authenticationChanged)
                         && (portField.text === "" || portField.acceptableInput)
@@ -193,7 +194,11 @@ KCM.SimpleKCM {
             password.text = ""
             password.forceActiveFocus()
             standardButton(Controls.Dialog.Ok).text = qsTranslate("HostSettings", "OK")
+            standardButton(Controls.Dialog.Ok).icon.name = "dialog-ok"
+            standardButton(Controls.Dialog.Ok).display = Controls.AbstractButton.TextBesideIcon
             standardButton(Controls.Dialog.Cancel).text = qsTranslate("HostSettings", "Cancel")
+            standardButton(Controls.Dialog.Cancel).icon.name = "dialog-cancel"
+            standardButton(Controls.Dialog.Cancel).display = Controls.AbstractButton.TextBesideIcon
         }
         onAccepted: {
             if (password.text.length > 0) {
