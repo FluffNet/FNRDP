@@ -115,6 +115,10 @@ pub struct Unicode {
     high: [Option<u16>; 2],
 }
 impl Unicode {
+    pub fn text(&mut self, unit: u16, down: bool) -> Option<char> {
+        let code = self.decode(unit, down)?;
+        down.then(|| char::from_u32(code)).flatten().filter(|c| *c != '\0')
+    }
     pub fn decode(&mut self, unit: u16, down: bool) -> Option<u32> {
         let pending = &mut self.high[usize::from(down)];
         if (0xd800..=0xdbff).contains(&unit) {
@@ -132,6 +136,20 @@ impl Unicode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn committed_text_is_layout_independent_and_releases_do_not_duplicate() {
+        let mut unicode = Unicode::default();
+        for ch in "abc ABC 123 !@# שלום é😀".chars() {
+            let mut units = [0; 2];
+            let encoded = ch.encode_utf16(&mut units);
+            let down = encoded.iter().filter_map(|u| unicode.text(*u, true)).collect::<String>();
+            let up = encoded.iter().filter_map(|u| unicode.text(*u, false)).collect::<String>();
+            assert_eq!(down, ch.to_string());
+            assert!(up.is_empty());
+        }
+        assert_eq!(unicode.text(0, true), None);
+        assert_eq!(unicode.text(0xdc00, true), None);
+    }
     #[test]
     fn desktop_targeting_preserves_relative_source_and_capture() {
         assert_eq!(

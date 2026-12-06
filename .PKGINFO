@@ -62,3 +62,5 @@ makedepend = base-devel
 makedepend = rust>=1.85
 makedepend = cmake>=3.25
 makedepend = pkgconf
+
+depend = libei>=1.6

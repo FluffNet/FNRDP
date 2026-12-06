@@ -7,6 +7,7 @@ use std::{
 pub mod clipboard;
 #[path = "desktop/outputs.rs"]
 pub mod outputs;
+mod text;
 pub mod dmabuf;
 pub mod feed;
 pub(super) fn capture_modifier()->u64 {
@@ -296,6 +297,8 @@ pub struct Desktop {
     keys: std::collections::BTreeSet<u32>,
     buttons: std::cell::RefCell<std::collections::BTreeSet<u32>>,
     unicode: super::input::Unicode,
+    text_input: Option<text::TextInput>,
+    text_unavailable: bool,
     position: std::cell::RefCell<super::pointer_observer::Position>,
 }
 pub fn wayland_socket() -> Result<String, String> {
@@ -359,6 +362,8 @@ impl Desktop {
                 keys: Default::default(),
                 buttons: Default::default(),
                 unicode: Default::default(),
+                text_input: None,
+                text_unavailable: false,
                 position: std::cell::RefCell::new(super::pointer_observer::Position::new(socket.to_str().unwrap())),
             };
             desktop.registry = wl_proxy_marshal_flags(
@@ -664,22 +669,20 @@ impl Desktop {
         }
     }
     pub fn unicode(&mut self, unit: u16, down: bool) {
-        let Some(code) = self.unicode.decode(unit, down) else {
-            return;
-        };
-        if self.globals.input_version >= 6 {
-            unsafe {
-                wl_proxy_marshal_flags(
-                    self.globals.input,
-                    12,
-                    ptr::null(),
-                    self.globals.input_version,
-                    0,
-                    0x01000000 | code,
-                    u32::from(down),
-                );
-                wl_display_flush(self.display);
+        // Committed text is independent of the physical keyboard's layout and
+        // modifiers. UTF-16 release events must not commit a second character.
+        let Some(character) = self.unicode.text(unit, down) else { return; };
+        let code = character as u32;
+        if self.text_input.is_none() && !self.text_unavailable {
+            match text::TextInput::connect() {
+                Ok(input) => { self.text_input = Some(input); eprintln!("Unicode text input ready (KWin EIS)"); }
+                Err(reason) => { self.text_unavailable = true; eprintln!("Unicode text input unavailable: {reason}"); }
             }
+        }
+        if self.text_input.as_mut().is_some_and(|input| !input.send(code)) {
+            self.text_input.take();
+            self.text_unavailable = true;
+            eprintln!("Unicode text input lost; reconnect to restore text input");
         }
     }
 }
