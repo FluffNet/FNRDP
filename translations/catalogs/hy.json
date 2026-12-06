@@ -397,5 +397,18 @@
   "Disable": "Անջատել",
   "Enabled": "Միացված",
   "Disabled": "Անջատված",
-  "Version:": "Տարբերակ:"
+  "Version:": "Տարբերակ:",
+  "Network Addresses:": "Ցանցային հասցեներ:",
+  "Invalid monitor coordinates.": "Մոնիտորի անվավեր կոորդինատներ։",
+  "The display arrangement contains overlapping monitors.": "Էկրանների դասավորությունը պարունակում է համընկնող մոնիտորներ։",
+  "Invalid display scale.": "Էկրանի անվավեր մասշտաբ։",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Էկրանների դասավորությունից հնարավոր չէ կազմել RDP պիքսելների հարակից դասավորություն։",
+  "Using the primary monitor.": "Օգտագործվում է հիմնական մոնիտորը։",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Սերվերը համօգտագործում է առկա աշխատասեղանը։ Այն ցուցադրվում է հիմնական մոնիտորի վրա։",
+  "No active display is available.": "Ակտիվ էկրան հասանելի չէ։",
+  "Too many host outputs.": "Հոսթի ցուցադրման ելքերը չափազանց շատ են։",
+  "A display exceeds the RDP monitor size limits.": "Էկրանը գերազանցում է RDP մոնիտորի չափի սահմանները։",
+  "Invalid display refresh rate.": "Էկրանի թարմացման անվավեր հաճախականություն։",
+  "The display arrangement exceeds the RDP desktop size limits.": "Էկրանների դասավորությունը գերազանցում է RDP աշխատասեղանի չափի սահմանները։",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP պահանջում է, որ մոնիտորներն ունենան ընդհանուր եզր․ էկրանների դասավորության մեջ բաց կա։"
 }

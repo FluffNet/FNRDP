@@ -397,5 +397,18 @@
   "Disable": "අක්‍රිය කරන්න",
   "Enabled": "සක්‍රිය",
   "Disabled": "අක්‍රිය",
-  "Version:": "අනුවාදය:"
+  "Version:": "අනුවාදය:",
+  "Network Addresses:": "ජාල ලිපින:",
+  "Invalid monitor coordinates.": "මොනිටරයේ ඛණ්ඩාංක වලංගු නොවේ.",
+  "The display arrangement contains overlapping monitors.": "තිර සැකැස්මේ එකිනෙක මත පිහිටි මොනිටර ඇත.",
+  "Invalid display scale.": "තිර පරිමාණය වලංගු නොවේ.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "තිර සැකැස්මට යාබද RDP පික්සල් සැකැස්මක් සෑදිය නොහැක.",
+  "Using the primary monitor.": "ප්‍රධාන මොනිටරය භාවිත කරයි.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "සේවාදායකය පවතින වැඩතලයක් බෙදා ගනී. එය ප්‍රධාන මොනිටරයේ පෙන්වයි.",
+  "No active display is available.": "සක්‍රිය තිරයක් ලබා ගත නොහැක.",
+  "Too many host outputs.": "ධාරකයේ තිර ප්‍රතිදාන බොහෝ ඇත.",
+  "A display exceeds the RDP monitor size limits.": "තිරයක් RDP මොනිටර ප්‍රමාණ සීමා ඉක්මවයි.",
+  "Invalid display refresh rate.": "තිර නැවුම් කිරීමේ වේගය වලංගු නොවේ.",
+  "The display arrangement exceeds the RDP desktop size limits.": "තිර සැකැස්ම RDP වැඩතල ප්‍රමාණ සීමා ඉක්මවයි.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP සඳහා මොනිටරවල පොදු දාරයක් තිබිය යුතුය; තිර සැකැස්මේ පරතරයක් ඇත."
 }

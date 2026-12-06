@@ -398,5 +398,17 @@
   "Enabled": "פעיל",
   "Disabled": "לא פעיל",
   "Network Addresses:": "כתובות רשת:",
-  "Version:": "גירסה:"
+  "Version:": "גירסה:",
+  "Invalid monitor coordinates.": "קואורדינטות המסך אינן תקינות.",
+  "The display arrangement contains overlapping monitors.": "סידור התצוגות כולל מסכים חופפים.",
+  "Invalid display scale.": "קנה המידה של התצוגה אינו תקין.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "אי אפשר ליצור פריסת פיקסלים רציפה לRDP בסידור התצוגות הזה.",
+  "Using the primary monitor.": "נעשה שימוש במסך הראשי.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "השרת משתף שולחן עבודה קיים. הוא מוצג במסך הראשי.",
+  "No active display is available.": "אין תצוגה פעילה זמינה.",
+  "Too many host outputs.": "יש יותר מדי פלטי תצוגה במארח.",
+  "A display exceeds the RDP monitor size limits.": "תצוגה חורגת ממגבלות גודל המסך של RDP.",
+  "Invalid display refresh rate.": "קצב ריענון התצוגה אינו תקין.",
+  "The display arrangement exceeds the RDP desktop size limits.": "סידור התצוגות חורג ממגבלות גודל שולחן העבודה של RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP דורש שהמסכים יחלקו קצה משותף; יש רווח בסידור התצוגות."
 }

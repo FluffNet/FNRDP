@@ -59,6 +59,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
+static NEXT_CONNECTION_ID: AtomicU64 = AtomicU64::new(1);
 static STOPPING: AtomicBool = AtomicBool::new(false);
 static PHYSICAL_TAKEOVER: AtomicU64 = AtomicU64::new(0);
 static DESKTOP_OWNER: LazyLock<ownership::Desktop> = LazyLock::new(ownership::Desktop::default);
@@ -131,6 +132,9 @@ struct Config {
     udp_runtime: Option<std::path::PathBuf>,
 }
 struct PeerState {
+    connection_id: u64,
+    connected_at: Instant,
+    desktop_announced: bool,
     quality: Box<quality::Quality>,
     graphics_stages: GraphicsStages,
     ownership: Option<ownership::Lease<'static>>,
@@ -299,6 +303,7 @@ unsafe fn authenticate_account(peer: *mut HostPeer) -> i32 {
                     if state.login.is_some() {
                         state.authenticated = true;
                         state.activation_started = Instant::now();
+                        eprintln!("Connection event=authenticated connection={}-{} account={} method=reconnect", std::process::id(), state.connection_id, state.config.user);
                         eprintln!("TLS session resumed with standard RDP reconnect proof");
                         return 1;
                     }
@@ -334,6 +339,7 @@ unsafe fn authenticate_account(peer: *mut HostPeer) -> i32 {
             std::ptr::write_volatile(b, 0);
         }
         state.authenticated = accepted;
+        eprintln!("Connection event=authentication connection={}-{} account={} result={}", std::process::id(), state.connection_id, state.config.user, if accepted { "accepted" } else { "rejected" });
         if accepted {
             state.activation_started = Instant::now();
         }
@@ -755,6 +761,7 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
 }
 fn reject_connection(state: &mut PeerState, reason: &str) -> i32 {
     eprintln!("Connection refused: {reason}");
+    eprintln!("Connection event=refused connection={}-{} account={} reason={reason:?}", std::process::id(), state.connection_id, state.config.user);
     state.connection_refused = true;
     // The owner loop closes and drains after this callback unwinds. Never
     // recursively process peer events inside PostConnect.
@@ -789,6 +796,10 @@ unsafe extern "C" fn activate(peer: *mut HostPeer) -> i32 {
                     }
                     s.logon_announced = true;
                     s.cookie_refreshed = Instant::now();
+                }
+                if s.authenticated && !s.desktop_announced {
+                    s.desktop_announced = true;
+                    eprintln!("Connection event=desktop-ready connection={}-{} account={}", std::process::id(), s.connection_id, s.config.user);
                 }
                 if s.authenticated && clipboard::legacy_client((*peer).context) {
                     // Old mstsc starts resource redirection only after the
@@ -1266,7 +1277,12 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             freerdp_peer_free(peer);
             return Err("Cannot allocate peer context".into());
         }
+        let connection_id = NEXT_CONNECTION_ID.fetch_add(1, Ordering::Relaxed);
+        eprintln!("Connection event=accepted connection={}-{} account={}", std::process::id(), connection_id, config.user);
         let mut state = Box::new(PeerState {
+            connection_id,
+            connected_at: Instant::now(),
+            desktop_announced: false,
             quality: Box::default(),
             graphics_stages: GraphicsStages::default(),
             ownership: None,
@@ -1703,6 +1719,24 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
         eprintln!("Peer ended: last_error={:#010x} disconnect={}",
             freerdp_get_last_error((*peer).context),
             freerdp_get_disconnect_ultimatum((*peer).context));
+        let reason = if state.connection_refused {
+            "refused"
+        } else if STOPPING.load(Ordering::Acquire) {
+            "service-stop"
+        } else if state.replaced.load(Ordering::Acquire) {
+            "replaced"
+        } else if PHYSICAL_TAKEOVER.load(Ordering::Acquire) != state.physical_generation {
+            "physical-takeover"
+        } else if state.redirected.is_some() {
+            "redirected"
+        } else {
+            "peer-ended"
+        };
+        eprintln!("Connection event=ended connection={}-{} account={} authenticated={} desktop_ready={} duration_ms={} reason={} last_error={:#010x} disconnect={} detail={:?}",
+            std::process::id(), state.connection_id, state.config.user, state.authenticated,
+            state.desktop_announced, state.connected_at.elapsed().as_millis(), reason,
+            freerdp_get_last_error((*peer).context),
+            freerdp_get_disconnect_ultimatum((*peer).context), result.as_ref().err());
         if let Some(memory) = crate::memory::diagnostic() { eprintln!("Peer memory at end: {memory}"); }
         // Preserve an account/startup refusal through Close and drain it before TLS is
         // destroyed, so clients receive a terminal error instead of a silent end.
@@ -1773,6 +1807,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
         // Layout, devices, input and PAM cleanup must finish before the next
         // authenticated connection is allowed to prepare this user's desktop.
         state.ownership.take();
+        eprintln!("Connection event=cleanup-complete connection={}-{} account={}", std::process::id(), state.connection_id, state.config.user);
         eprintln!("Session ended; desktop capture and held keys released");
         result
     }

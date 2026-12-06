@@ -397,5 +397,18 @@
   "Disable": "Bigire",
   "Enabled": "Vekirî",
   "Disabled": "Girtî",
-  "Version:": "Guhertoya:"
+  "Version:": "Guhertoya:",
+  "Network Addresses:": "Navnîşanên torê:",
+  "Invalid monitor coordinates.": "Koordînatên monitorê ne derbasdar in.",
+  "The display arrangement contains overlapping monitors.": "Di rêzkirina dîmenan de monitorên li ser hev hene.",
+  "Invalid display scale.": "Pîvana dîmenê ne derbasdar e.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Rêzkirina dîmenan nikare rêzkirineke pîkselên RDP ya hevgirêdayî çêbike.",
+  "Using the primary monitor.": "Monitora sereke tê bikaranîn.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Pêşkêşker sermaseyeke heyî parve dike. Ew li ser monitora sereke tê nîşandan.",
+  "No active display is available.": "Tu dîmeneke çalak tune ye.",
+  "Too many host outputs.": "Derketinên dîmenê yên mêvandar pir zêde ne.",
+  "A display exceeds the RDP monitor size limits.": "Dîmenek ji sînorên mezinahiya monitora RDP derbas dibe.",
+  "Invalid display refresh rate.": "Leza nûkirina dîmenê ne derbasdar e.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Rêzkirina dîmenan ji sînorên mezinahiya sermaseya RDP derbas dibe.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP dixwaze monitor keviyekê parve bikin; di rêzkirina dîmenan de valahî heye."
 }

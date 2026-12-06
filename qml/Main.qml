@@ -138,12 +138,12 @@ Kirigami.ApplicationWindow {
     function flag(key) { return rdp.config[key] === "1" }
     function recoverSession() {
         const reply = qtBridge.io({ op: "recover-session" })
-        if (reply.error) root.showPassiveNotification(reply.error)
+        if (reply.error) root.showClientNotice(reply.error)
     }
     function requestConnection() { if (!passwords.busy) rdp.requestConnection() }
     function reconnectWithSettings() {
         const reply = qtBridge.io({ op: "restart-session", options: rdp.config })
-        if (reply.error) root.showPassiveNotification(reply.error)
+        if (reply.error) root.showClientNotice(reply.error)
         else {
             quickSettings.applying = true
             quickSettings.close()
@@ -320,7 +320,30 @@ Kirigami.ApplicationWindow {
         if (connectedView || busy) { close.accepted = false; closeRequested = true; requestDisconnect() }
         else { saveLayout(); Qt.quit() }
     }
-    Connections { target: sessionDisplays; function onLayoutWarning(message) { root.showPassiveNotification(message, "long") } }
+    Connections { target: sessionDisplays; function onLayoutWarning(message) { root.showClientNotice(message, "long") } }
+    function showClientNotice(message, timeout) {
+        if (!message) return
+        clientNotice.text = message
+        clientNotice.visible = true
+        clientNoticeTimer.interval = timeout === "long" ? 12000 : 7000
+        clientNoticeTimer.restart()
+    }
+    Kirigami.InlineMessage {
+        id: clientNotice
+        objectName: "dismissibleClientNotice"
+        parent: Overlay.overlay
+        x: (parent.width - width) / 2
+        y: parent.height - height - 16
+        width: Math.max(0, Math.min(600, parent.width - 32))
+        visible: false
+        showCloseButton: true
+        type: Kirigami.MessageType.Warning
+        onVisibleChanged: if (!visible) clientNoticeTimer.stop()
+    }
+    Timer {
+        id: clientNoticeTimer
+        onTriggered: clientNotice.visible = false
+    }
     Timer { id: layoutSave; interval: 250; onTriggered: root.saveLayout() }
 
     component ButtonSurface: Rectangle {
@@ -907,7 +930,7 @@ Kirigami.ApplicationWindow {
         }
         function onCertificatePrompt() { rememberCertificate.checked = false; certificateDialog.open() }
         function onProfileResult(success, message) { profileNotice.text = message; profileNotice.color = success ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor }
-        function onSessionNotice(message) { root.showPassiveNotification(message) }
+        function onSessionNotice(message) { root.showClientNotice(message) }
         function onStateChanged() {
             if (rdp.state === "idle" && !root.connectedView) root.launcherBeforeSession = null
             if (rdp.state === "connecting" && !root.connectedView) root.rememberLauncher()
@@ -1567,6 +1590,11 @@ Kirigami.ApplicationWindow {
             Qt.callLater(function() {
                 for (const kind of [Dialog.Ok, Dialog.Cancel, Dialog.Close, Dialog.Yes, Dialog.No]) {
                     const button = standardButton(kind)
+                    if (button) {
+                        button.icon.name = kind === Dialog.Ok || kind === Dialog.Yes ? "dialog-ok"
+                            : kind === Dialog.Close ? "window-close" : "dialog-cancel"
+                        button.display = AbstractButton.TextBesideIcon
+                    }
                     root.styleDialogButton(button)
                 }
                 for (const action of customFooterActions) {
@@ -1974,6 +2002,7 @@ Kirigami.ApplicationWindow {
                             AppButton {
                                 objectName: "quickApplyResolution"
                                 text: qsTr("Apply")
+                                icon.name: "dialog-ok-apply"
                                 enabled: resolutionWidth.acceptableInput && resolutionHeight.acceptableInput
                                 onClicked: rdp.setRemoteResolution(Number(resolutionWidth.text), Number(resolutionHeight.text))
                             }
@@ -2218,7 +2247,7 @@ Kirigami.ApplicationWindow {
                 }
                 Label { text: root.busy ? rdp.message : qsTr("Waiting for the remote desktop…"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
-            AppButton { text: qsTr("Cancel"); visible: root.busy; Layout.alignment: Qt.AlignRight; onClicked: rdp.disconnectFromHost() }
+            AppButton { objectName: "connectionCancelButton"; text: qsTr("Cancel"); icon.name: "dialog-cancel"; visible: root.busy; Layout.alignment: Qt.AlignRight; onClicked: rdp.disconnectFromHost() }
         }
     }
     FittedDialogWindow {

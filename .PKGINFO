@@ -1,7 +1,7 @@
 pkgname = fnrdp
 pkgbase = fnrdp
 xdata = pkgtype=pkg
-pkgver = 2026.11-2
+pkgver = 2026.12-1
 pkgdesc = Native remote desktop client and experimental host for Fluff Linux
 url = https://github.com/FluffNet/FNRDP
 builddate = 1791949137
@@ -62,3 +62,5 @@ makedepend = base-devel
 makedepend = rust>=1.85
 makedepend = cmake>=3.25
 makedepend = pkgconf
+
+depend = libei>=1.6

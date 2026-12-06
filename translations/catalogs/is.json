@@ -397,5 +397,18 @@
   "Disable": "Slökkva",
   "Enabled": "Kveikt",
   "Disabled": "Slökkt",
-  "Version:": "Útgáfa:"
+  "Version:": "Útgáfa:",
+  "Network Addresses:": "Netföng:",
+  "Invalid monitor coordinates.": "Ógild hnit skjás.",
+  "The display arrangement contains overlapping monitors.": "Skjáuppsetningin inniheldur skjái sem skarast.",
+  "Invalid display scale.": "Ógild skjástærðarkvörðun.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Skjáuppsetningin getur ekki myndað samliggjandi RDP-pixlaskipan.",
+  "Using the primary monitor.": "Aðalskjárinn er notaður.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Þjónninn deilir fyrirliggjandi skjáborði. Það er sýnt á aðalskjánum.",
+  "No active display is available.": "Enginn virkur skjár er tiltækur.",
+  "Too many host outputs.": "Of mörg skjáúttök á hýsilvélinni.",
+  "A display exceeds the RDP monitor size limits.": "Skjár fer yfir stærðarmörk RDP-skjáa.",
+  "Invalid display refresh rate.": "Ógild endurnýjunartíðni skjás.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Skjáuppsetningin fer yfir stærðarmörk RDP-skjáborðs.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP krefst þess að skjáir deili brún; bil er í skjáuppsetningunni."
 }

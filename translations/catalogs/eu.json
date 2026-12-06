@@ -397,5 +397,18 @@
   "Disable": "Desaktibatu",
   "Enabled": "Aktibatuta",
   "Disabled": "Desaktibatuta",
-  "Version:": "bertsioa:"
+  "Version:": "bertsioa:",
+  "Network Addresses:": "Sareko helbideak:",
+  "Invalid monitor coordinates.": "Monitorearen koordenatu baliogabeak.",
+  "The display arrangement contains overlapping monitors.": "Pantailen antolamenduak gainjarritako monitoreak ditu.",
+  "Invalid display scale.": "Pantaila-eskala baliogabea.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Pantailen antolamenduak ezin du aldameneko RDP pixel-antolamendurik osatu.",
+  "Using the primary monitor.": "Monitore nagusia erabiltzen.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Zerbitzariak lehendik dagoen mahaigaina partekatzen du. Monitore nagusian erakusten.",
+  "No active display is available.": "Ez dago pantaila aktiborik erabilgarri.",
+  "Too many host outputs.": "Ostalariak pantaila-irteera gehiegi ditu.",
+  "A display exceeds the RDP monitor size limits.": "Pantaila batek RDP monitorearen tamaina-mugak gainditzen ditu.",
+  "Invalid display refresh rate.": "Pantailaren freskatze-maiztasun baliogabea.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Pantailen antolamenduak RDP mahaigainaren tamaina-mugak gainditzen ditu.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDPk monitoreek ertz bat partekatzea eskatzen du; pantailen antolamenduan hutsune bat dago."
 }

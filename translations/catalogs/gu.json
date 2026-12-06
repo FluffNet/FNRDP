@@ -397,5 +397,18 @@
   "Disable": "બંધ કરો",
   "Enabled": "ચાલુ",
   "Disabled": "બંધ",
-  "Version:": "આવૃત્તિ:"
+  "Version:": "આવૃત્તિ:",
+  "Network Addresses:": "નેટવર્ક સરનામાં:",
+  "Invalid monitor coordinates.": "મોનિટરના નિર્દેશાંકો અમાન્ય છે.",
+  "The display arrangement contains overlapping monitors.": "ડિસ્પ્લે ગોઠવણીમાં એકબીજા પર આવતા મોનિટર છે.",
+  "Invalid display scale.": "ડિસ્પ્લે સ્કેલ અમાન્ય છે.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ડિસ્પ્લે ગોઠવણી સંલગ્ન RDP પિક્સેલ ગોઠવણી બનાવી શકતી નથી.",
+  "Using the primary monitor.": "મુખ્ય મોનિટરનો ઉપયોગ થઈ રહ્યો છે.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "સર્વર હાલનું ડેસ્કટોપ વહેંચે છે. તે મુખ્ય મોનિટર પર દર્શાવાય છે.",
+  "No active display is available.": "કોઈ સક્રિય ડિસ્પ્લે ઉપલબ્ધ નથી.",
+  "Too many host outputs.": "હોસ્ટ પર ઘણા બધા ડિસ્પ્લે આઉટપુટ છે.",
+  "A display exceeds the RDP monitor size limits.": "એક ડિસ્પ્લે RDP મોનિટરના કદની મર્યાદાઓ ઓળંગે છે.",
+  "Invalid display refresh rate.": "ડિસ્પ્લેનો રિફ્રેશ દર અમાન્ય છે.",
+  "The display arrangement exceeds the RDP desktop size limits.": "ડિસ્પ્લે ગોઠવણી RDP ડેસ્કટોપના કદની મર્યાદાઓ ઓળંગે છે.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP માટે મોનિટરોની એક કિનારી સામાન્ય હોવી જરૂરી છે; ડિસ્પ્લે ગોઠવણીમાં અંતર છે."
 }

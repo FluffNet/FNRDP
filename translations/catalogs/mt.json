@@ -397,5 +397,18 @@
   "Disable": "Itfi",
   "Enabled": "Mixgħul",
   "Disabled": "Mitfi",
-  "Version:": "Verżjoni:"
+  "Version:": "Verżjoni:",
+  "Network Addresses:": "Indirizzi tan-netwerk:",
+  "Invalid monitor coordinates.": "Koordinati tal-monitor mhux validi.",
+  "The display arrangement contains overlapping monitors.": "L-arranġament tal-iskrins fih monitors li jirkbu fuq xulxin.",
+  "Invalid display scale.": "Skala tal-iskrin mhux valida.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "L-arranġament tal-iskrins ma jistax jifforma tqassim ta' pixels RDP maġenb xulxin.",
+  "Using the primary monitor.": "Qed jintuża l-monitor primarju.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Is-server jaqsam desktop eżistenti. Qed jintwera fuq il-monitor primarju.",
+  "No active display is available.": "M'hemm l-ebda skrin attiv disponibbli.",
+  "Too many host outputs.": "Wisq outputs tal-iskrin fuq il-host.",
+  "A display exceeds the RDP monitor size limits.": "Skrin jaqbeż il-limiti tad-daqs tal-monitor RDP.",
+  "Invalid display refresh rate.": "Rata ta' aġġornament tal-iskrin mhux valida.",
+  "The display arrangement exceeds the RDP desktop size limits.": "L-arranġament tal-iskrins jaqbeż il-limiti tad-daqs tad-desktop RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP jeħtieġ li l-monitors jaqsmu tarf; hemm spazju fl-arranġament tal-iskrins."
 }

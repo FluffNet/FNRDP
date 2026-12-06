@@ -225,7 +225,7 @@ pub fn lock_current_desktop() -> Result<(), String> {
     }
     Err("The desktop did not confirm locking during host shutdown".into())
 }
-fn desktop_exists(uid: u32) -> bool {
+fn checked_desktop_exists(uid: u32) -> Result<bool, String> {
     user_bus(
         uid,
         &[
@@ -238,7 +238,14 @@ fn desktop_exists(uid: u32) -> bool {
             "org.kde.KWin",
         ],
     )
-    .is_ok_and(|s| s == "b true")
+    .and_then(|reply| match reply.as_str() {
+        "b true" => Ok(true),
+        "b false" => Ok(false),
+        _ => Err("Invalid KWin discovery reply".into()),
+    })
+}
+fn desktop_exists(uid: u32) -> bool {
+    checked_desktop_exists(uid).unwrap_or(false)
 }
 pub fn resumable(uid: u32) -> bool {
     desktop_exists(uid) && !guard::sessions(uid).is_empty()
@@ -363,8 +370,33 @@ pub fn desktop_ended(user: &str, vt: u32) -> Result<(), String> {
     Ok(())
 }
 pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
-    if desktop_exists(uid) && !guard::sessions(uid).is_empty() {
-        return lock(uid).map(|()| None);
+    let discovery_started = Instant::now();
+    loop {
+        let discovered = checked_desktop_exists(uid).and_then(|compositor| {
+            guard::checked_sessions(uid).and_then(|sessions| match (compositor, sessions.is_empty()) {
+                (true, false) => Ok(Some(sessions)),
+                (false, true) => Ok(None),
+                _ => Err("Desktop discovery is inconsistent".into()),
+            })
+        });
+        match discovered {
+            Ok(Some(sessions)) => {
+                eprintln!("Desktop event=reuse account={user} uid={uid} registered_sessions={sessions:?}");
+                return lock(uid).map(|()| None);
+            }
+            Ok(None) => {
+                eprintln!("Desktop event=creation-selected account={user} uid={uid} discovery=absent");
+                break;
+            }
+            Err(error) => {
+                if discovery_started.elapsed() >= Duration::from_secs(5) {
+                    eprintln!("Desktop event=discovery-refused account={user} uid={uid} reason={error:?}");
+                    return Err(format!("Desktop discovery failed; refusing fresh startup: {error}"));
+                }
+                eprintln!("Desktop event=discovery-retry account={user} uid={uid} reason={error:?}");
+                thread::sleep(Duration::from_millis(200));
+            }
+        }
     }
     let unit = format!("fnrdp-desktop@{user}.service");
     if output("/usr/bin/systemctl", &["is-active", &unit]).is_ok_and(|s| s == "active") {
@@ -379,7 +411,7 @@ pub fn prepare(user: &str, uid: u32) -> Result<Option<GreeterPause>, String> {
         ]).unwrap_or_default();
         let age = monotonic_usec().and_then(|now| now.checked_sub(launched))
             .filter(|_| launched != 0).map(Duration::from_micros);
-        if !retired_desktop(desktop_exists(uid), &phase, age) {
+        if !retired_desktop(checked_desktop_exists(uid)?, &phase, age) {
             return Err("The remote desktop session is still starting or shutting down".into());
         }
         eprintln!("Retiring the launcher of an ended remote desktop for {user}");

@@ -397,5 +397,18 @@
   "Disable": "Cuir dheth",
   "Enabled": "Air",
   "Disabled": "Dheth",
-  "Version:": "Tionndadh:"
+  "Version:": "Tionndadh:",
+  "Network Addresses:": "Seòlaidhean lìonraidh:",
+  "Invalid monitor coordinates.": "Co-chomharran monatair mì-dhligheach.",
+  "The display arrangement contains overlapping monitors.": "Tha monatairean a' dol thairis air a chèile ann an rèiteachadh nan sgrìnichean.",
+  "Invalid display scale.": "Sgèile taisbeanaidh mhì-dhligheach.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Chan urrainn do rèiteachadh nan sgrìnichean cruth piogsail RDP co-cheangailte a chruthachadh.",
+  "Using the primary monitor.": "A' cleachdadh a' phrìomh-mhonatair.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Tha am frithealaiche a' co-roinneadh deasg a tha ann. Ga sealltainn air a' phrìomh-mhonatair.",
+  "No active display is available.": "Chan eil taisbeanadh gnìomhach ri fhaighinn.",
+  "Too many host outputs.": "Tha cus thoraidhean taisbeanaidh air an òstair.",
+  "A display exceeds the RDP monitor size limits.": "Tha taisbeanadh a' dol thar crìochan meud monatair RDP.",
+  "Invalid display refresh rate.": "Reat ath-nuadhachaidh taisbeanaidh mì-dhligheach.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Tha rèiteachadh nan sgrìnichean a' dol thar crìochan meud deasg RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Feumaidh monatairean oir a cho-roinneadh airson RDP; tha beàrn ann an rèiteachadh nan sgrìnichean."
 }

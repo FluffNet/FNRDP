@@ -397,5 +397,18 @@
   "Disable": "Wañuchiy",
   "Enabled": "K'anchasqa",
   "Disabled": "Wañuchisqa",
-  "Version:": "miray:"
+  "Version:": "miray:",
+  "Network Addresses:": "Llikapa tiyayninkuna:",
+  "Invalid monitor coordinates.": "Monitorpa maypi kasqan yupaykuna mana allinchu.",
+  "The display arrangement contains overlapping monitors.": "Pantallakuna churaypi huknin hukninpa hawanpi kachkan.",
+  "Invalid display scale.": "Pantallapa sayaynin mana allinchu.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Pantallakuna churayqa manam tupaq RDP pixel churayta ruwayta atinchu.",
+  "Using the primary monitor.": "Hatun monitorta llamk'achichkan.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Sirwiq kachkaq hamp'arata rakichkan. Hatun monitorpi rikuchichkan.",
+  "No active display is available.": "Manam llamk'aq pantalla kanchu.",
+  "Too many host outputs.": "Qurikuqpa pantalla lluqsiyninkuna nisyu achkha kachkan.",
+  "A display exceeds the RDP monitor size limits.": "Huk pantalla RDP monitorpa sayay saywachayninta yallin.",
+  "Invalid display refresh rate.": "Pantallapa musuqyachiy usqhaynin mana allinchu.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Pantallakuna churayqa RDP hamp'arapa sayay saywachayninta yallin.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP munan monitorkuna huk patata rakikunankuta; pantallakuna churaypi karunchay kan."
 }

@@ -397,5 +397,18 @@
   "Disable": "Dhaamsi",
   "Enabled": "Banaa",
   "Disabled": "Dhaame",
-  "Version:": "Gosa:"
+  "Version:": "Gosa:",
+  "Network Addresses:": "Teessoowwan neetworkii:",
+  "Invalid monitor coordinates.": "Qindoominni bakka moniitaraa sirrii miti.",
+  "The display arrangement contains overlapping monitors.": "Qindaa'inni agarsiisaa moniitara walirra bu'an qaba.",
+  "Invalid display scale.": "Iskeeliin agarsiisaa sirrii miti.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Qindaa'inni agarsiisaa qindaa'ina piikselii RDP walitti aanan uumuu hin danda'u.",
+  "Using the primary monitor.": "Moniitara ijoo fayyadamaa jira.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Sarvariin deeskitooppii jiru qoodaa jira. Moniitara ijoo irratti agarsiifamaa jira.",
+  "No active display is available.": "Agarsiisni hojiirra jiru hin jiru.",
+  "Too many host outputs.": "Ba'iinsi agarsiisaa keessummeessaa baay'ee hedduu dha.",
+  "A display exceeds the RDP monitor size limits.": "Agarsiisni tokko daangaa guddina moniitara RDP darba.",
+  "Invalid display refresh rate.": "Saffisni haaromsuu agarsiisaa sirrii miti.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Qindaa'inni agarsiisaa daangaa guddina deeskitooppii RDP darba.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP moniitara qarqara waloo qabaatan barbaada; qindaa'ina agarsiisaa keessatti qaawwi jira."
 }

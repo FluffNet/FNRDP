@@ -397,5 +397,18 @@
   "Disable": "Kikapcsolás",
   "Enabled": "Be",
   "Disabled": "Ki",
-  "Version:": "verzió:"
+  "Version:": "verzió:",
+  "Network Addresses:": "Hálózati címek:",
+  "Invalid monitor coordinates.": "Érvénytelen monitorkoordináták.",
+  "The display arrangement contains overlapping monitors.": "A kijelzőelrendezés átfedő monitorokat tartalmaz.",
+  "Invalid display scale.": "Érvénytelen kijelzőméretezés.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "A kijelzőelrendezés nem alkothat összefüggő RDP-képpontelrendezést.",
+  "Using the primary monitor.": "Az elsődleges monitor használata.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "A kiszolgáló egy meglévő asztalt oszt meg. Megjelenítés az elsődleges monitoron.",
+  "No active display is available.": "Nincs elérhető aktív kijelző.",
+  "Too many host outputs.": "Túl sok kijelzőkimenet a gazdagépen.",
+  "A display exceeds the RDP monitor size limits.": "Egy kijelző túllépi az RDP monitorméret-korlátait.",
+  "Invalid display refresh rate.": "Érvénytelen kijelzőfrissítési gyakoriság.",
+  "The display arrangement exceeds the RDP desktop size limits.": "A kijelzőelrendezés túllépi az RDP asztalméret-korlátait.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Az RDP megköveteli, hogy a monitorok közös éllel rendelkezzenek; a kijelzőelrendezésben rés van."
 }

@@ -397,5 +397,18 @@
   "Disable": "ປິດ",
   "Enabled": "ເປີດ",
   "Disabled": "ປິດ",
-  "Version:": "ຮຸ່ນ:"
+  "Version:": "ຮຸ່ນ:",
+  "Network Addresses:": "ທີ່ຢູ່ເຄືອຂ່າຍ:",
+  "Invalid monitor coordinates.": "ພິກັດຈໍພາບບໍ່ຖືກຕ້ອງ.",
+  "The display arrangement contains overlapping monitors.": "ການຈັດວາງຈໍພາບມີຈໍຊ້ອນກັນ.",
+  "Invalid display scale.": "ອັດຕາສ່ວນຈໍພາບບໍ່ຖືກຕ້ອງ.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ການຈັດວາງຈໍພາບບໍ່ສາມາດສ້າງຜັງພິກເຊລ RDP ທີ່ຕິດກັນໄດ້.",
+  "Using the primary monitor.": "ກຳລັງໃຊ້ຈໍພາບຫຼັກ.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "ເຊີບເວີກຳລັງແບ່ງປັນເດັສທັອບທີ່ມີຢູ່. ກຳລັງສະແດງໃນຈໍພາບຫຼັກ.",
+  "No active display is available.": "ບໍ່ມີຈໍພາບທີ່ໃຊ້ງານໄດ້.",
+  "Too many host outputs.": "ໂຮສມີຊ່ອງສົ່ງອອກຈໍພາບຫຼາຍເກີນໄປ.",
+  "A display exceeds the RDP monitor size limits.": "ຈໍພາບໜຶ່ງເກີນຂີດຈຳກັດຂະໜາດຈໍພາບ RDP.",
+  "Invalid display refresh rate.": "ອັດຕາຣີເຟຣຊຈໍພາບບໍ່ຖືກຕ້ອງ.",
+  "The display arrangement exceeds the RDP desktop size limits.": "ການຈັດວາງຈໍພາບເກີນຂີດຈຳກັດຂະໜາດເດັສທັອບ RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ຕ້ອງການໃຫ້ຈໍພາບມີຂອບຕິດກັນ; ການຈັດວາງຈໍພາບມີຊ່ອງຫວ່າງ."
 }

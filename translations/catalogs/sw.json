@@ -397,5 +397,18 @@
   "Disable": "Zima",
   "Enabled": "Washa",
   "Disabled": "Zima",
-  "Version:": "Toleo:"
+  "Version:": "Toleo:",
+  "Network Addresses:": "Anwani za mtandao:",
+  "Invalid monitor coordinates.": "Viwianishi vya skrini si sahihi.",
+  "The display arrangement contains overlapping monitors.": "Mpangilio wa skrini una skrini zinazofunikana.",
+  "Invalid display scale.": "Kipimo cha skrini si sahihi.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Mpangilio wa skrini hauwezi kuunda mpangilio wa pikseli za RDP zinazopakana.",
+  "Using the primary monitor.": "Skrini kuu inatumika.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Seva inashiriki eneo-kazi lililopo. Linaonyeshwa kwenye skrini kuu.",
+  "No active display is available.": "Hakuna skrini inayotumika inayopatikana.",
+  "Too many host outputs.": "Matokeo ya skrini ya seva mwenyeji ni mengi mno.",
+  "A display exceeds the RDP monitor size limits.": "Skrini inazidi mipaka ya ukubwa wa skrini ya RDP.",
+  "Invalid display refresh rate.": "Kiwango cha kuonyesha upya skrini si sahihi.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Mpangilio wa skrini unazidi mipaka ya ukubwa wa eneo-kazi la RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP inahitaji skrini zishiriki ukingo; kuna nafasi katika mpangilio wa skrini."
 }

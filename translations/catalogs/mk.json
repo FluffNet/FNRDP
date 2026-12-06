@@ -397,5 +397,18 @@
   "Disable": "Исклучи",
   "Enabled": "Вклучено",
   "Disabled": "Исклучено",
-  "Version:": "Верзија:"
+  "Version:": "Верзија:",
+  "Network Addresses:": "Мрежни адреси:",
+  "Invalid monitor coordinates.": "Неважечки координати на мониторот.",
+  "The display arrangement contains overlapping monitors.": "Распоредот на екраните содржи монитори што се преклопуваат.",
+  "Invalid display scale.": "Неважечко скалирање на екранот.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Распоредот на екраните не може да формира соседен распоред на RDP пиксели.",
+  "Using the primary monitor.": "Се користи примарниот монитор.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Серверот споделува постоечка работна површина. Се прикажува на примарниот монитор.",
+  "No active display is available.": "Нема достапен активен екран.",
+  "Too many host outputs.": "Премногу излези за екран на домаќинот.",
+  "A display exceeds the RDP monitor size limits.": "Екран ги надминува ограничувањата за големина на RDP монитор.",
+  "Invalid display refresh rate.": "Неважечка стапка на освежување на екранот.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Распоредот на екраните ги надминува ограничувањата за големина на RDP работната површина.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP бара мониторите да делат раб; распоредот на екраните има празнина."
 }

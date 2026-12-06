@@ -397,5 +397,18 @@
   "Disable": "Nonaktifkan",
   "Enabled": "Aktif",
   "Disabled": "Nonaktif",
-  "Version:": "Versi:"
+  "Version:": "Versi:",
+  "Network Addresses:": "Alamat jaringan:",
+  "Invalid monitor coordinates.": "Koordinat monitor tidak valid.",
+  "The display arrangement contains overlapping monitors.": "Susunan layar berisi monitor yang tumpang tindih.",
+  "Invalid display scale.": "Skala layar tidak valid.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Susunan layar tidak dapat membentuk tata letak piksel RDP yang berdampingan.",
+  "Using the primary monitor.": "Menggunakan monitor utama.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Server membagikan desktop yang sudah ada. Menampilkannya pada monitor utama.",
+  "No active display is available.": "Tidak ada layar aktif yang tersedia.",
+  "Too many host outputs.": "Terlalu banyak keluaran layar pada host.",
+  "A display exceeds the RDP monitor size limits.": "Sebuah layar melebihi batas ukuran monitor RDP.",
+  "Invalid display refresh rate.": "Laju penyegaran layar tidak valid.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Susunan layar melebihi batas ukuran desktop RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP mengharuskan monitor berbagi sisi; terdapat celah dalam susunan layar."
 }

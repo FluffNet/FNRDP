@@ -397,5 +397,18 @@
   "Disable": "خاموش کردن",
   "Enabled": "روشن",
   "Disabled": "خاموش",
-  "Version:": "نگارش:"
+  "Version:": "نگارش:",
+  "Network Addresses:": "نشانی‌های شبکه:",
+  "Invalid monitor coordinates.": "مختصات نمایشگر نامعتبر است.",
+  "The display arrangement contains overlapping monitors.": "چیدمان نمایشگرها دارای نمایشگرهای هم‌پوشان است.",
+  "Invalid display scale.": "مقیاس نمایشگر نامعتبر است.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "چیدمان نمایشگرها نمی‌تواند آرایش پیکسلی پیوسته‌ای برای RDP بسازد.",
+  "Using the primary monitor.": "از نمایشگر اصلی استفاده می‌شود.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "سرور یک میزکار موجود را به اشتراک می‌گذارد. روی نمایشگر اصلی نشان داده می‌شود.",
+  "No active display is available.": "هیچ نمایشگر فعالی در دسترس نیست.",
+  "Too many host outputs.": "تعداد خروجی‌های نمایشگر میزبان بیش از حد است.",
+  "A display exceeds the RDP monitor size limits.": "یک نمایشگر از محدودیت‌های اندازهٔ نمایشگر RDP فراتر رفته است.",
+  "Invalid display refresh rate.": "نرخ نوسازی نمایشگر نامعتبر است.",
+  "The display arrangement exceeds the RDP desktop size limits.": "چیدمان نمایشگرها از محدودیت‌های اندازهٔ میزکار RDP فراتر رفته است.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP نیاز دارد که نمایشگرها لبهٔ مشترک داشته باشند؛ در چیدمان نمایشگرها فاصله وجود دارد."
 }

@@ -397,5 +397,18 @@
   "Disable": "Gbanyụọ",
   "Enabled": "Agbanyere",
   "Disabled": "Agbanyụghị",
-  "Version:": "Ụdị:"
+  "Version:": "Ụdị:",
+  "Network Addresses:": "Adreesị netwọk:",
+  "Invalid monitor coordinates.": "Nhazi ebe monita ezighi ezi.",
+  "The display arrangement contains overlapping monitors.": "Nhazi ihuenyo nwere monita ndị kpuchiri ibe ha.",
+  "Invalid display scale.": "Nha ihuenyo ezighi ezi.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Nhazi ihuenyo enweghị ike ịmepụta nhazi pikselụ RDP jikọrọ ọnụ.",
+  "Using the primary monitor.": "A na-eji monita bụ isi.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Sava na-ekekọrịta desktọpụ dị adị. A na-egosi ya na monita bụ isi.",
+  "No active display is available.": "Enweghị ihuenyo na-arụ ọrụ dị.",
+  "Too many host outputs.": "Ọpụpụ ihuenyo nke onye nnabata karịrị akarị.",
+  "A display exceeds the RDP monitor size limits.": "Otu ihuenyo karịrị oke nha monita RDP.",
+  "Invalid display refresh rate.": "Ọnụego ume ọhụrụ ihuenyo ezighi ezi.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Nhazi ihuenyo karịrị oke nha desktọpụ RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP chọrọ ka monita nwee otu ọnụ jikọrọ ha; enwere oghere na nhazi ihuenyo."
 }

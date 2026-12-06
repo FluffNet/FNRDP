@@ -397,5 +397,18 @@
   "Disable": "끄기",
   "Enabled": "켜짐",
   "Disabled": "꺼짐",
-  "Version:": "버전:"
+  "Version:": "버전:",
+  "Network Addresses:": "네트워크 주소:",
+  "Invalid monitor coordinates.": "모니터 좌표가 올바르지 않습니다.",
+  "The display arrangement contains overlapping monitors.": "디스플레이 배치에 겹치는 모니터가 있습니다.",
+  "Invalid display scale.": "디스플레이 배율이 올바르지 않습니다.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "디스플레이 배치로 인접한 RDP 픽셀 배치를 구성할 수 없습니다.",
+  "Using the primary monitor.": "기본 모니터를 사용합니다.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "서버가 기존 데스크톱을 공유합니다. 기본 모니터에 표시합니다.",
+  "No active display is available.": "사용 가능한 활성 디스플레이가 없습니다.",
+  "Too many host outputs.": "호스트의 디스플레이 출력이 너무 많습니다.",
+  "A display exceeds the RDP monitor size limits.": "디스플레이가 RDP 모니터 크기 제한을 초과합니다.",
+  "Invalid display refresh rate.": "디스플레이 새로 고침 빈도가 올바르지 않습니다.",
+  "The display arrangement exceeds the RDP desktop size limits.": "디스플레이 배치가 RDP 데스크톱 크기 제한을 초과합니다.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP에서는 모니터의 가장자리가 맞닿아야 합니다. 디스플레이 배치에 간격이 있습니다."
 }

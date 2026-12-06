@@ -397,5 +397,18 @@
   "Disable": "ਬੰਦ ਕਰੋ",
   "Enabled": "ਚਾਲੂ",
   "Disabled": "ਬੰਦ",
-  "Version:": "ਵਰਜਨ:"
+  "Version:": "ਵਰਜਨ:",
+  "Network Addresses:": "ਨੈੱਟਵਰਕ ਪਤੇ:",
+  "Invalid monitor coordinates.": "ਮਾਨੀਟਰ ਦੇ ਨਿਰਦੇਸ਼ਾਂਕ ਗਲਤ ਹਨ।",
+  "The display arrangement contains overlapping monitors.": "ਡਿਸਪਲੇਅ ਦੀ ਤਰਤੀਬ ਵਿੱਚ ਮਾਨੀਟਰ ਇੱਕ-ਦੂਜੇ ਉੱਤੇ ਆ ਰਹੇ ਹਨ।",
+  "Invalid display scale.": "ਡਿਸਪਲੇਅ ਦਾ ਪੈਮਾਨਾ ਗਲਤ ਹੈ।",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ਡਿਸਪਲੇਅ ਦੀ ਤਰਤੀਬ ਜੁੜੀ ਹੋਈ RDP ਪਿਕਸਲ ਤਰਤੀਬ ਨਹੀਂ ਬਣਾ ਸਕਦੀ।",
+  "Using the primary monitor.": "ਮੁੱਖ ਮਾਨੀਟਰ ਵਰਤਿਆ ਜਾ ਰਿਹਾ ਹੈ।",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "ਸਰਵਰ ਮੌਜੂਦਾ ਡੈਸਕਟਾਪ ਸਾਂਝਾ ਕਰ ਰਿਹਾ ਹੈ। ਇਸ ਨੂੰ ਮੁੱਖ ਮਾਨੀਟਰ ਉੱਤੇ ਦਿਖਾਇਆ ਜਾ ਰਿਹਾ ਹੈ।",
+  "No active display is available.": "ਕੋਈ ਸਰਗਰਮ ਡਿਸਪਲੇਅ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
+  "Too many host outputs.": "ਹੋਸਟ ਉੱਤੇ ਬਹੁਤ ਜ਼ਿਆਦਾ ਡਿਸਪਲੇਅ ਆਉਟਪੁੱਟ ਹਨ।",
+  "A display exceeds the RDP monitor size limits.": "ਇੱਕ ਡਿਸਪਲੇਅ RDP ਮਾਨੀਟਰ ਦੇ ਆਕਾਰ ਦੀਆਂ ਹੱਦਾਂ ਤੋਂ ਵੱਧ ਹੈ।",
+  "Invalid display refresh rate.": "ਡਿਸਪਲੇਅ ਦੀ ਰਿਫਰੈਸ਼ ਦਰ ਗਲਤ ਹੈ।",
+  "The display arrangement exceeds the RDP desktop size limits.": "ਡਿਸਪਲੇਅ ਦੀ ਤਰਤੀਬ RDP ਡੈਸਕਟਾਪ ਦੇ ਆਕਾਰ ਦੀਆਂ ਹੱਦਾਂ ਤੋਂ ਵੱਧ ਹੈ।",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ਲਈ ਮਾਨੀਟਰਾਂ ਦਾ ਇੱਕ ਕਿਨਾਰਾ ਸਾਂਝਾ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ; ਡਿਸਪਲੇਅ ਦੀ ਤਰਤੀਬ ਵਿੱਚ ਖਾਲੀ ਥਾਂ ਹੈ।"
 }

@@ -397,5 +397,18 @@
   "Disable": "Dezactivează",
   "Enabled": "Activat",
   "Disabled": "Dezactivat",
-  "Version:": "Versiunea:"
+  "Version:": "Versiunea:",
+  "Network Addresses:": "Adrese de rețea:",
+  "Invalid monitor coordinates.": "Coordonate de monitor nevalide.",
+  "The display arrangement contains overlapping monitors.": "Aranjamentul ecranelor conține monitoare suprapuse.",
+  "Invalid display scale.": "Scală de afișare nevalidă.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Aranjamentul ecranelor nu poate forma un aranjament alăturat de pixeli RDP.",
+  "Using the primary monitor.": "Se utilizează monitorul principal.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Serverul partajează un desktop existent. Acesta este afișat pe monitorul principal.",
+  "No active display is available.": "Nu este disponibil niciun ecran activ.",
+  "Too many host outputs.": "Prea multe ieșiri de afișare pe gazdă.",
+  "A display exceeds the RDP monitor size limits.": "Un ecran depășește limitele de dimensiune ale monitorului RDP.",
+  "Invalid display refresh rate.": "Rată de reîmprospătare a ecranului nevalidă.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Aranjamentul ecranelor depășește limitele de dimensiune ale desktopului RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP necesită ca monitoarele să aibă o margine comună; aranjamentul ecranelor are un spațiu gol."
 }

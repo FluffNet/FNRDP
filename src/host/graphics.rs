@@ -9,6 +9,7 @@ pub(crate) mod gpu;
 mod tiles;
 mod worker;
 mod prepare;
+mod recovery;
 unsafe extern "C" {
     fn rdpgfx_server_context_new(vcm: *mut c_void) -> *mut HostGfx;
     fn rdpgfx_server_context_free(context: *mut HostGfx);
@@ -297,6 +298,7 @@ struct State {
     preference: String,
     flow: Flow,
     generation: u64,
+    ack_revision: u64,
     mac_client: bool,
 }
 unsafe extern "C" fn caps(context: *mut HostGfx, pdu: *const HostGfxCaps) -> u32 {
@@ -365,9 +367,12 @@ unsafe extern "C" fn acknowledged(context: *mut HostGfx, pdu: *const HostGfxAck)
                     (*pdu).totalFramesDecoded
                 );
             }
-            (&mut *(*context).custom.cast::<State>())
-                .flow
-                .acknowledge((*pdu).frameId, (*pdu).queueDepth);
+            let state = &mut *(*context).custom.cast::<State>();
+            let before = (state.flow.acknowledged, state.flow.suspended);
+            state.flow.acknowledge((*pdu).frameId, (*pdu).queueDepth);
+            if before != (state.flow.acknowledged, state.flow.suspended) {
+                state.ack_revision = state.ack_revision.wrapping_add(1);
+            }
         }
     }
     0
@@ -483,6 +488,7 @@ pub struct Channel {
     frames_started: bool,
     progress: Instant,
     progress_frame: u32,
+    recovery: recovery::Recovery,
     target_rate: f64,
     mean_encode_ms: f64,
     encode_samples: u32,
@@ -606,6 +612,7 @@ impl Channel {
                     suspended: false,
                 },
                 generation: 0,
+                ack_revision: 0,
                 mac_client: matches!(
                     freerdp_settings_get_uint32((*rdp).settings, FreeRDP_OsMajorType),
                     3 | 6
@@ -640,6 +647,7 @@ impl Channel {
                 frames_started: false,
                 progress: Instant::now(),
                 progress_frame: frame_base,
+                recovery: recovery::Recovery::default(),
                 target_rate: 60.0,
                 mean_encode_ms: 0.0,
                 encode_samples: 0,
@@ -739,6 +747,7 @@ impl Channel {
                 self.reset_surface = true;
                 return Ok(true);
             }
+            self.recovery.observe(self.state.ack_revision);
             if !self.frames_started
                 || self.state.flow.suspended
                 || self.state.flow.sent == self.state.flow.acknowledged
@@ -746,15 +755,21 @@ impl Channel {
             {
                 self.progress = Instant::now();
                 self.progress_frame = self.state.flow.acknowledged;
-            } else if self.progress.elapsed() >= Duration::from_secs(5) {
+            } else if recovery::timed_out(self.progress.elapsed()) {
                 let mode = self.state.mode.unwrap();
-                let next = mode
-                    .fallback()
-                    .ok_or("Graphics frame acknowledgements stalled")?;
+                let next = match self.recovery.next(mode.fallback().is_some()) {
+                    recovery::Action::Fallback => mode.fallback().unwrap(),
+                    recovery::Action::Redraw => mode,
+                    recovery::Action::Refuse => {
+                        return Err(format!(
+                            "Graphics acknowledgements still stalled after recovery: sent={} acknowledged={} mode={}",
+                            self.state.flow.sent, self.state.flow.acknowledged, mode.name()
+                        ));
+                    }
+                };
                 eprintln!(
-                    "{} made no acknowledged progress; falling back to {}",
-                    mode.name(),
-                    next.name()
+                    "Graphics acknowledgement timeout: mode={} sent={} acknowledged={}; recovering with {} and a full surface redraw",
+                    mode.name(), self.state.flow.sent, self.state.flow.acknowledged, next.name()
                 );
                 self.state.mode = Some(next);
                 self.state.flow.acknowledged = self.state.flow.sent;
@@ -981,8 +996,10 @@ impl Channel {
         eprintln!("Software encoding policy: using {}", selected.name());
     }
     fn prepare_desktop(&mut self, w: u32, h: u32) {
+        // Bitmap/video mixing can leave stale client pixels and stall ACKs.
+        // Keep video compression enabled, with mixing opt-in for diagnostics.
         self.desktop = if self.state.mode.is_some_and(Mode::native)
-            || std::env::var("FNRDP_HOST_DESKTOP_GRAPHICS").as_deref() == Ok("0")
+            || std::env::var("FNRDP_HOST_DESKTOP_GRAPHICS").as_deref() != Ok("1")
         {
             None
         } else {
@@ -1948,6 +1965,37 @@ mod tests {
             mode = mode.unwrap().fallback();
         }
         assert_eq!(mode, None);
+    }
+    #[test]
+    fn recovery_requires_real_acknowledgement_and_keeps_queue_bounded() {
+        let mut state = State {
+            mode: Some(Mode::Raw), h264: false, preference: String::new(),
+            flow: Flow { sent: 12, acknowledged: 10, suspended: false },
+            generation: 0, ack_revision: 0, mac_client: true,
+        };
+        let mut context: HostGfx = zero();
+        context.custom = (&mut state as *mut State).cast();
+        let mut recovery = recovery::Recovery::default();
+        assert!(!state.flow.available());
+        assert_eq!(recovery.next(false), recovery::Action::Redraw);
+        // Replacing a surface retires old frames, but is not client progress.
+        state.flow.acknowledged = state.flow.sent;
+        for _ in 0..2 {
+            assert!(state.flow.available());
+            state.flow.sent += 1;
+        }
+        assert!(!state.flow.available());
+        let mut ack = HostGfxAck { frameId: 11, queueDepth: 0, totalFramesDecoded: 11 };
+        unsafe { acknowledged(&mut context, &ack); }
+        recovery.observe(state.ack_revision);
+        assert_eq!(recovery.next(false), recovery::Action::Refuse);
+        assert!(!state.flow.available());
+        // A delayed ACK for a newly sent frame resumes the bounded pipeline.
+        ack.frameId = 13;
+        unsafe { acknowledged(&mut context, &ack); }
+        recovery.observe(state.ack_revision);
+        assert!(state.flow.available());
+        assert_eq!(recovery.next(false), recovery::Action::Redraw);
     }
     #[test]
     fn slow_clients_cannot_accumulate_a_video_queue() {

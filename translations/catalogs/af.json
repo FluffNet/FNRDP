@@ -397,5 +397,18 @@
   "Disable": "Skakel af",
   "Enabled": "Aan",
   "Disabled": "Af",
-  "Version:": "Weergawe:"
+  "Version:": "Weergawe:",
+  "Network Addresses:": "Netwerkadresse:",
+  "Invalid monitor coordinates.": "Ongeldige monitorkoördinate.",
+  "The display arrangement contains overlapping monitors.": "Die skermrangskikking bevat oorvleuelende monitors.",
+  "Invalid display scale.": "Ongeldige skermskaal.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Die skermrangskikking kan nie 'n aangrensende RDP-pikseluitleg vorm nie.",
+  "Using the primary monitor.": "Die primêre monitor word gebruik.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Die bediener deel 'n bestaande werkskerm. Dit word op die primêre monitor vertoon.",
+  "No active display is available.": "Geen aktiewe skerm is beskikbaar nie.",
+  "Too many host outputs.": "Te veel gasheerskermuitsette.",
+  "A display exceeds the RDP monitor size limits.": "'n Skerm oorskry die RDP-monitorgroottebeperkings.",
+  "Invalid display refresh rate.": "Ongeldige skermverfristempo.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Die skermrangskikking oorskry die RDP-werkskermgroottebeperkings.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP vereis dat monitors 'n rand deel; die skermrangskikking het 'n gaping."
 }

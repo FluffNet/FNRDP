@@ -398,5 +398,17 @@
   "Enabled",
   "Disabled",
   "Network Addresses:",
-  "Version:"
+  "Version:",
+  "Invalid monitor coordinates.",
+  "The display arrangement contains overlapping monitors.",
+  "Invalid display scale.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.",
+  "Using the primary monitor.",
+  "The server shares an existing desktop. Showing it on the primary monitor.",
+  "No active display is available.",
+  "Too many host outputs.",
+  "A display exceeds the RDP monitor size limits.",
+  "Invalid display refresh rate.",
+  "The display arrangement exceeds the RDP desktop size limits.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap."
 ]

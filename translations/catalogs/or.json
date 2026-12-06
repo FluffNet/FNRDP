@@ -397,5 +397,18 @@
   "Disable": "ବନ୍ଦ କରନ୍ତୁ",
   "Enabled": "ଚାଲୁ",
   "Disabled": "ବନ୍ଦ",
-  "Version:": "ସଂସ୍କରଣ:"
+  "Version:": "ସଂସ୍କରଣ:",
+  "Network Addresses:": "ନେଟୱର୍କ ଠିକଣାଗୁଡ଼ିକ:",
+  "Invalid monitor coordinates.": "ମନିଟରର ନିର୍ଦ୍ଦେଶାଙ୍କ ଅବୈଧ।",
+  "The display arrangement contains overlapping monitors.": "ପ୍ରଦର୍ଶନ ବିନ୍ୟାସରେ ପରସ୍ପର ଉପରେ ଥିବା ମନିଟର ଅଛି।",
+  "Invalid display scale.": "ପ୍ରଦର୍ଶନର ମାପ ଅବୈଧ।",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ପ୍ରଦର୍ଶନ ବିନ୍ୟାସ ସଂଲଗ୍ନ RDP ପିକ୍ସେଲ ବିନ୍ୟାସ ତିଆରି କରିପାରିବ ନାହିଁ।",
+  "Using the primary monitor.": "ପ୍ରାଥମିକ ମନିଟର ବ୍ୟବହାର ହେଉଛି।",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "ସର୍ଭର ଏକ ବିଦ୍ୟମାନ ଡେସ୍କଟପ୍ ଅଂଶୀଦାର କରୁଛି। ଏହା ପ୍ରାଥମିକ ମନିଟରରେ ଦେଖାଯାଉଛି।",
+  "No active display is available.": "କୌଣସି ସକ୍ରିୟ ପ୍ରଦର୍ଶନ ଉପଲବ୍ଧ ନାହିଁ।",
+  "Too many host outputs.": "ହୋଷ୍ଟରେ ଅତ୍ୟଧିକ ପ୍ରଦର୍ଶନ ଆଉଟପୁଟ୍ ଅଛି।",
+  "A display exceeds the RDP monitor size limits.": "ଏକ ପ୍ରଦର୍ଶନ RDP ମନିଟର ଆକାର ସୀମା ଅତିକ୍ରମ କରିଛି।",
+  "Invalid display refresh rate.": "ପ୍ରଦର୍ଶନର ସତେଜକରଣ ହାର ଅବୈଧ।",
+  "The display arrangement exceeds the RDP desktop size limits.": "ପ୍ରଦର୍ଶନ ବିନ୍ୟାସ RDP ଡେସ୍କଟପ୍ ଆକାର ସୀମା ଅତିକ୍ରମ କରିଛି।",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ପାଇଁ ମନିଟରଗୁଡ଼ିକ ଏକ ଧାରରେ ଯୋଡ଼ି ହେବା ଆବଶ୍ୟକ; ପ୍ରଦର୍ଶନ ବିନ୍ୟାସରେ ଫାଙ୍କ ଅଛି।"
 }

@@ -397,5 +397,18 @@
   "Disable": "Απενεργοποίηση",
   "Enabled": "Ενεργό",
   "Disabled": "Ανενεργό",
-  "Version:": "Έκδοση:"
+  "Version:": "Έκδοση:",
+  "Network Addresses:": "Διευθύνσεις δικτύου:",
+  "Invalid monitor coordinates.": "Μη έγκυρες συντεταγμένες οθόνης.",
+  "The display arrangement contains overlapping monitors.": "Η διάταξη οθονών περιέχει επικαλυπτόμενες οθόνες.",
+  "Invalid display scale.": "Μη έγκυρη κλίμακα οθόνης.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Η διάταξη οθονών δεν μπορεί να σχηματίσει συνεχόμενη διάταξη εικονοστοιχείων RDP.",
+  "Using the primary monitor.": "Χρησιμοποιείται η κύρια οθόνη.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Ο διακομιστής κοινοποιεί μια υπάρχουσα επιφάνεια εργασίας. Εμφανίζεται στην κύρια οθόνη.",
+  "No active display is available.": "Δεν υπάρχει διαθέσιμη ενεργή οθόνη.",
+  "Too many host outputs.": "Υπερβολικά πολλές έξοδοι οθόνης στον κεντρικό υπολογιστή.",
+  "A display exceeds the RDP monitor size limits.": "Μια οθόνη υπερβαίνει τα όρια μεγέθους οθόνης RDP.",
+  "Invalid display refresh rate.": "Μη έγκυρος ρυθμός ανανέωσης οθόνης.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Η διάταξη οθονών υπερβαίνει τα όρια μεγέθους επιφάνειας εργασίας RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Το RDP απαιτεί οι οθόνες να μοιράζονται μια ακμή· η διάταξη οθονών έχει κενό."
 }

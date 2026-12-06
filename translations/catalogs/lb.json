@@ -397,5 +397,18 @@
   "Disable": "Ausschalten",
   "Enabled": "Un",
   "Disabled": "Aus",
-  "Version:": "Versioun:"
+  "Version:": "Versioun:",
+  "Network Addresses:": "Netzwierkadressen:",
+  "Invalid monitor coordinates.": "Ongülteg Monitorkoordinaten.",
+  "The display arrangement contains overlapping monitors.": "D'Bildschiermuerdnung enthält Monitore mat Iwwerlappungen.",
+  "Invalid display scale.": "Ongülteg Bildschiermskaléierung.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "D'Bildschiermuerdnung kann keng zesummenhängend RDP-Pixeluerdnung bilden.",
+  "Using the primary monitor.": "Den Haaptmonitor gëtt benotzt.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "De Server deelt en existente Desktop. En gëtt um Haaptmonitor gewisen.",
+  "No active display is available.": "Keen aktive Bildschierm ass disponibel.",
+  "Too many host outputs.": "Ze vill Bildschiermausgäng um Host.",
+  "A display exceeds the RDP monitor size limits.": "E Bildschierm iwwerschreit d'RDP-Limitte fir d'Monitorgréisst.",
+  "Invalid display refresh rate.": "Ongülteg Bildschiermaktualiséierungsfrequenz.",
+  "The display arrangement exceeds the RDP desktop size limits.": "D'Bildschiermuerdnung iwwerschreit d'RDP-Limitte fir d'Desktopgréisst.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP verlaangt eng gemeinsam Kant tëscht de Monitoren; d'Bildschiermuerdnung huet eng Lück."
 }

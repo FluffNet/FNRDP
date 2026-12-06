@@ -397,5 +397,18 @@
   "Disable": "Kapat",
   "Enabled": "Açık",
   "Disabled": "Kapalı",
-  "Version:": "Sürüm:"
+  "Version:": "Sürüm:",
+  "Network Addresses:": "Ağ adresleri:",
+  "Invalid monitor coordinates.": "Geçersiz monitör koordinatları.",
+  "The display arrangement contains overlapping monitors.": "Ekran düzeni üst üste binen monitörler içeriyor.",
+  "Invalid display scale.": "Geçersiz ekran ölçeği.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ekran düzeni bitişik bir RDP piksel düzeni oluşturamıyor.",
+  "Using the primary monitor.": "Birincil monitör kullanılıyor.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Sunucu mevcut bir masaüstünü paylaşıyor. Birincil monitörde gösteriliyor.",
+  "No active display is available.": "Kullanılabilir etkin ekran yok.",
+  "Too many host outputs.": "Ana makinede çok fazla ekran çıkışı var.",
+  "A display exceeds the RDP monitor size limits.": "Bir ekran RDP monitör boyutu sınırlarını aşıyor.",
+  "Invalid display refresh rate.": "Geçersiz ekran yenileme hızı.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ekran düzeni RDP masaüstü boyutu sınırlarını aşıyor.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP, monitörlerin bir kenarı paylaşmasını gerektirir; ekran düzeninde boşluk var."
 }

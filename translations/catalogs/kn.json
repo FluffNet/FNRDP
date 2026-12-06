@@ -397,5 +397,18 @@
   "Disable": "ಆಫ್ ಮಾಡು",
   "Enabled": "ಆನ್",
   "Disabled": "ಆಫ್",
-  "Version:": "ಆವೃತ್ತಿ:"
+  "Version:": "ಆವೃತ್ತಿ:",
+  "Network Addresses:": "ಜಾಲಬಂಧ ವಿಳಾಸಗಳು:",
+  "Invalid monitor coordinates.": "ಮಾನಿಟರ್ ನಿರ್ದೇಶಾಂಕಗಳು ಅಮಾನ್ಯವಾಗಿವೆ.",
+  "The display arrangement contains overlapping monitors.": "ಪ್ರದರ್ಶನಗಳ ವಿನ್ಯಾಸದಲ್ಲಿ ಅತಿಕ್ರಮಿಸುವ ಮಾನಿಟರ್‌ಗಳಿವೆ.",
+  "Invalid display scale.": "ಪ್ರದರ್ಶನದ ಮಾಪಕ ಅಮಾನ್ಯವಾಗಿದೆ.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ಪ್ರದರ್ಶನಗಳ ವಿನ್ಯಾಸವು ಹೊಂದಿಕೊಂಡಿರುವ RDP ಪಿಕ್ಸೆಲ್ ವಿನ್ಯಾಸವನ್ನು ರೂಪಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  "Using the primary monitor.": "ಪ್ರಾಥಮಿಕ ಮಾನಿಟರ್ ಬಳಸಲಾಗುತ್ತಿದೆ.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "ಸರ್ವರ್ ಅಸ್ತಿತ್ವದಲ್ಲಿರುವ ಡೆಸ್ಕ್‌ಟಾಪ್ ಹಂಚಿಕೊಳ್ಳುತ್ತಿದೆ. ಅದನ್ನು ಪ್ರಾಥಮಿಕ ಮಾನಿಟರ್‌ನಲ್ಲಿ ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
+  "No active display is available.": "ಯಾವುದೇ ಸಕ್ರಿಯ ಪ್ರದರ್ಶನ ಲಭ್ಯವಿಲ್ಲ.",
+  "Too many host outputs.": "ಹೋಸ್ಟ್‌ನಲ್ಲಿ ತುಂಬಾ ಪ್ರದರ್ಶನ ಔಟ್‌ಪುಟ್‌ಗಳಿವೆ.",
+  "A display exceeds the RDP monitor size limits.": "ಒಂದು ಪ್ರದರ್ಶನವು RDP ಮಾನಿಟರ್ ಗಾತ್ರದ ಮಿತಿಗಳನ್ನು ಮೀರಿದೆ.",
+  "Invalid display refresh rate.": "ಪ್ರದರ್ಶನದ ರಿಫ್ರೆಶ್ ದರ ಅಮಾನ್ಯವಾಗಿದೆ.",
+  "The display arrangement exceeds the RDP desktop size limits.": "ಪ್ರದರ್ಶನಗಳ ವಿನ್ಯಾಸವು RDP ಡೆಸ್ಕ್‌ಟಾಪ್ ಗಾತ್ರದ ಮಿತಿಗಳನ್ನು ಮೀರಿದೆ.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDPಗೆ ಮಾನಿಟರ್‌ಗಳು ಒಂದು ಅಂಚನ್ನು ಹಂಚಿಕೊಳ್ಳಬೇಕು; ಪ್ರದರ್ಶನಗಳ ವಿನ್ಯಾಸದಲ್ಲಿ ಅಂತರವಿದೆ."
 }

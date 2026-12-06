@@ -397,5 +397,18 @@
   "Disable": "Lülita välja",
   "Enabled": "Sees",
   "Disabled": "Väljas",
-  "Version:": "Versioon:"
+  "Version:": "Versioon:",
+  "Network Addresses:": "Võrguaadressid:",
+  "Invalid monitor coordinates.": "Vigased kuvari koordinaadid.",
+  "The display arrangement contains overlapping monitors.": "Ekraanide paigutus sisaldab kattuvaid kuvareid.",
+  "Invalid display scale.": "Vigane ekraani mõõtkava.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ekraanide paigutus ei saa moodustada külgnevat RDP pikslipaigutust.",
+  "Using the primary monitor.": "Kasutatakse peamist kuvarit.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Server jagab olemasolevat töölauda. Seda näidatakse peamisel kuvaril.",
+  "No active display is available.": "Ühtegi aktiivset ekraani pole saadaval.",
+  "Too many host outputs.": "Hostil on liiga palju ekraaniväljundeid.",
+  "A display exceeds the RDP monitor size limits.": "Ekraan ületab RDP kuvari suuruse piirangud.",
+  "Invalid display refresh rate.": "Vigane ekraani värskendussagedus.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ekraanide paigutus ületab RDP töölaua suuruse piirangud.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP nõuab kuvaritelt ühist serva; ekraanide paigutuses on vahe."
 }

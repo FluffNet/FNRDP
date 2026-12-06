@@ -397,5 +397,18 @@
   "Disable": "បិទដំណើរការ",
   "Enabled": "បើក",
   "Disabled": "បិទ",
-  "Version:": "កំណែ:"
+  "Version:": "កំណែ:",
+  "Network Addresses:": "អាសយដ្ឋានបណ្ដាញ៖",
+  "Invalid monitor coordinates.": "កូអរដោនេម៉ូនីទ័រមិនត្រឹមត្រូវ។",
+  "The display arrangement contains overlapping monitors.": "ការរៀបចំអេក្រង់មានម៉ូនីទ័រត្រួតគ្នា។",
+  "Invalid display scale.": "មាត្រដ្ឋានអេក្រង់មិនត្រឹមត្រូវ។",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ការរៀបចំអេក្រង់មិនអាចបង្កើតប្លង់ភីកសែល RDP ដែលនៅជាប់គ្នាបានទេ។",
+  "Using the primary monitor.": "កំពុងប្រើម៉ូនីទ័រចម្បង។",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "ម៉ាស៊ីនមេចែករំលែកផ្ទៃតុដែលមានស្រាប់។ កំពុងបង្ហាញវានៅលើម៉ូនីទ័រចម្បង។",
+  "No active display is available.": "មិនមានអេក្រង់សកម្មទេ។",
+  "Too many host outputs.": "មានច្រកបង្ហាញរបស់ម៉ាស៊ីនច្រើនពេក។",
+  "A display exceeds the RDP monitor size limits.": "អេក្រង់មួយលើសដែនកំណត់ទំហំម៉ូនីទ័រ RDP។",
+  "Invalid display refresh rate.": "អត្រាធ្វើឱ្យអេក្រង់ស្រស់មិនត្រឹមត្រូវ។",
+  "The display arrangement exceeds the RDP desktop size limits.": "ការរៀបចំអេក្រង់លើសដែនកំណត់ទំហំផ្ទៃតុ RDP។",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP តម្រូវឱ្យម៉ូនីទ័រមានគែមជាប់គ្នា។ ការរៀបចំអេក្រង់មានចន្លោះ។"
 }

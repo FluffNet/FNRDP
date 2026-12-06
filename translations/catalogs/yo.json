@@ -397,5 +397,18 @@
   "Disable": "Pa",
   "Enabled": "Títàn",
   "Disabled": "Pípa",
-  "Version:": "Ẹ̀dà:"
+  "Version:": "Ẹ̀dà:",
+  "Network Addresses:": "Àwọn àdírẹ́sì nẹ́tíwọ́ọ̀kì:",
+  "Invalid monitor coordinates.": "Àwọn ipò mànítọ̀ kò tọ́.",
+  "The display arrangement contains overlapping monitors.": "Ètò àwọn ojú-ìwòye ní àwọn mànítọ̀ tí ó bo ara wọn.",
+  "Invalid display scale.": "Ìwọ̀n ojú-ìwòye kò tọ́.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ètò àwọn ojú-ìwòye kò lè dá ètò píkísẹ́lì RDP tí ó so pọ̀ sílẹ̀.",
+  "Using the primary monitor.": "A ń lo mànítọ̀ àkọ́kọ́.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Sáfà ń pín tábìlì iṣẹ́ tí ó ti wà. A ń fihàn lórí mànítọ̀ àkọ́kọ́.",
+  "No active display is available.": "Kò sí ojú-ìwòye tí ń ṣiṣẹ́ tí ó wà.",
+  "Too many host outputs.": "Àwọn àbájáde ojú-ìwòye olùgbà pọ̀ jù.",
+  "A display exceeds the RDP monitor size limits.": "Ojú-ìwòye kan ti kọjá ààlà ìwọ̀n mànítọ̀ RDP.",
+  "Invalid display refresh rate.": "Ìwọ̀n ìmúdójúìwọ̀n ojú-ìwòye kò tọ́.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ètò àwọn ojú-ìwòye ti kọjá ààlà ìwọ̀n tábìlì iṣẹ́ RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP nílò kí àwọn mànítọ̀ pín etí kan; àlàfo wà nínú ètò àwọn ojú-ìwòye."
 }

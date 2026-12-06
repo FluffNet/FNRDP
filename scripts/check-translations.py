@@ -38,10 +38,31 @@ for folder in ['qml','native','host-kcm']:
   for match in re.finditer(r'\b(?:qsTr|tr|i18n)\(\s*("(?:[^"\\]|\\.)*")|\bqsTranslate\(\s*"[^"]*"\s*,\s*("(?:[^"\\]|\\.)*")',path.read_text()):
    source=json.loads(match.group(1) or match.group(2))
    if source not in sources:errors.append(f'{path.relative_to(root)}: UI message missing from source catalog: {source!r}')
+# Monitor errors reach the client through Rust rather than a literal qsTr call.
+# Keep each line of composed warnings separately translatable.
+monitor_source=(root/'src/monitors.rs').read_text().split('#[cfg(test)]')[0]
+monitor_messages=re.findall(r'\bErr\(\s*("(?:[^"\\]|\\.)*")\.into\(\)\s*,?\s*\)',monitor_source)
+monitor_messages+=re.findall(r'"warning"\.into\(\),\s*("(?:[^"\\]|\\.)*")\.into\(\)',monitor_source)
+for literal in monitor_messages:
+ source=json.loads(literal)
+ if source not in sources:errors.append(f'src/monitors.rs: displayed monitor message missing from source catalog: {source!r}')
+for literal in re.findall(r'format!\(("(?:[^"\\]|\\.)*")\)',monitor_source):
+ source=json.loads(literal)
+ for line in source.split('\n'):
+  if line and '{' not in line and line not in sources:errors.append(f'src/monitors.rs: composed warning missing from source catalog: {line!r}')
 for name in ['src/host/graphics.rs','src/native_graphics/host.rs']:
  for match in re.finditer(r'\.(?:fail|fallback_avc420)\("([^"\\]*(?:\\.[^"\\]*)*)"', (root/name).read_text()):
   source=json.loads('"'+match.group(1)+'"')
   if source not in sources:errors.append(f'{name}: displayed graphics explanation missing from source catalog: {source!r}')
+# Codec-specific diagnostics are formatted before reaching QML. Their catalog
+# templates use %1, while Rust uses {} for the preserved codec name.
+for name,pattern in [
+ ('src/native_graphics/decoder.rs',r'decoder\.fallback\s*=\s*format!\(("(?:[^"\\]|\\.)*")'),
+ ('src/native_graphics/client.rs',r'let reason\s*=\s*format!\(("(?:[^"\\]|\\.)*")'),
+ ('src/native_graphics/host.rs',r'self\.fail\(&format!\(("(?:[^"\\]|\\.)*")')]:
+ for literal in re.findall(pattern,(root/name).read_text()):
+  source=json.loads(literal).replace('{}','%1')
+  if source not in sources:errors.append(f'{name}: formatted graphics explanation missing from source catalog: {source!r}')
 print(f'{len(complete)}/{len(languages)} complete catalogs; {len(sources)} source messages; {len(variants)} regional variants')
 if not args.allow_incomplete:
  aliases={code:{code} for code in languages+variants}

@@ -397,5 +397,18 @@
   "Disable": "Dami",
   "Enabled": "Shidan",
   "Disabled": "Dansan",
-  "Version:": "Nooca:"
+  "Version:": "Nooca:",
+  "Network Addresses:": "Cinwaannada shabakadda:",
+  "Invalid monitor coordinates.": "Isku-duwayaasha shaashaddu ma saxna.",
+  "The display arrangement contains overlapping monitors.": "Habeynta shaashadaha waxaa ku jira shaashado is dul saaran.",
+  "Invalid display scale.": "Miisaanka shaashaddu ma saxna.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Habeynta shaashaduhu ma samayn karto hab pixels RDP oo isku xiga.",
+  "Using the primary monitor.": "Shaashadda koowaad ayaa la isticmaalayaa.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Seerfarku wuxuu wadaagayaa desktop jira. Waxaa lagu soo bandhigayaa shaashadda koowaad.",
+  "No active display is available.": "Ma jirto shaashad shaqaynaysa oo la heli karo.",
+  "Too many host outputs.": "Wax-soo-saarrada shaashadda martigeliyaha ayaa aad u badan.",
+  "A display exceeds the RDP monitor size limits.": "Shaashad ayaa dhaaftay xadka cabbirka shaashadda RDP.",
+  "Invalid display refresh rate.": "Heerka cusboonaysiinta shaashaddu ma saxna.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Habeynta shaashaduhu waxay dhaaftay xadka cabbirka desktop-ka RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP wuxuu u baahan yahay in shaashaduhu wadaagaan gees; habeynta shaashadaha waxaa ku jira farqi."
 }

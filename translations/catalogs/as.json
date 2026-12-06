@@ -397,5 +397,18 @@
   "Disable": "বন্ধ কৰক",
   "Enabled": "চালু",
   "Disabled": "বন্ধ",
-  "Version:": "সংস্কৰণ:"
+  "Version:": "সংস্কৰণ:",
+  "Network Addresses:": "নেটৱৰ্ক ঠিকনাসমূহ:",
+  "Invalid monitor coordinates.": "মনিটৰৰ স্থানাংক অবৈধ।",
+  "The display arrangement contains overlapping monitors.": "প্ৰদৰ্শনৰ বিন্যাসত ওপৰা-ওপৰি হোৱা মনিটৰ আছে।",
+  "Invalid display scale.": "প্ৰদৰ্শনৰ স্কেল অবৈধ।",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "প্ৰদৰ্শনৰ বিন্যাসে সংলগ্ন RDP পিক্সেল বিন্যাস গঠন কৰিব নোৱাৰে।",
+  "Using the primary monitor.": "প্ৰাথমিক মনিটৰ ব্যৱহাৰ কৰা হৈছে।",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "চাৰ্ভাৰে এটা বৰ্তমানৰ ডেস্কটপ ভাগ কৰিছে। ইয়াক প্ৰাথমিক মনিটৰত দেখুওৱা হৈছে।",
+  "No active display is available.": "কোনো সক্ৰিয় প্ৰদৰ্শন উপলব্ধ নাই।",
+  "Too many host outputs.": "হোষ্টৰ প্ৰদৰ্শন আউটপুট অত্যধিক।",
+  "A display exceeds the RDP monitor size limits.": "এটা প্ৰদৰ্শনে RDP মনিটৰৰ আকাৰৰ সীমা অতিক্ৰম কৰিছে।",
+  "Invalid display refresh rate.": "প্ৰদৰ্শনৰ সতেজকৰণৰ হাৰ অবৈধ।",
+  "The display arrangement exceeds the RDP desktop size limits.": "প্ৰদৰ্শনৰ বিন্যাসে RDP ডেস্কটপৰ আকাৰৰ সীমা অতিক্ৰম কৰিছে।",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDPৰ বাবে মনিটৰসমূহে এটা কাষ ভাগ কৰিব লাগিব; প্ৰদৰ্শনৰ বিন্যাসত ফাঁক আছে।"
 }

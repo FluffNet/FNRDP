@@ -397,5 +397,18 @@
   "Disable": "Сүндерү",
   "Enabled": "Кушылган",
   "Disabled": "Сүнгән",
-  "Version:": "юрамасы:"
+  "Version:": "юрамасы:",
+  "Network Addresses:": "Челтәр адреслары:",
+  "Invalid monitor coordinates.": "Монитор координаталары дөрес түгел.",
+  "The display arrangement contains overlapping monitors.": "Экраннар урнашуында бер-берсен каплаучы мониторлар бар.",
+  "Invalid display scale.": "Экран масштабы дөрес түгел.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Экраннар урнашуы тоташ RDP пиксель урнашуын булдыра алмый.",
+  "Using the primary monitor.": "Төп монитор кулланыла.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Сервер булган эш өстәлен уртаклаша. Ул төп мониторда күрсәтелә.",
+  "No active display is available.": "Актив экран юк.",
+  "Too many host outputs.": "Хостта экран чыгышлары артык күп.",
+  "A display exceeds the RDP monitor size limits.": "Экран RDP мониторы үлчәме чикләрен уза.",
+  "Invalid display refresh rate.": "Экранның яңарту ешлыгы дөрес түгел.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Экраннар урнашуы RDP эш өстәле үлчәме чикләрен уза.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP мониторларның уртак кыры булуын таләп итә; экраннар урнашуында бушлык бар."
 }

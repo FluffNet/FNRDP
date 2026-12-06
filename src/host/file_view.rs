@@ -278,6 +278,7 @@ impl Drop for View {
 }
 #[derive(Clone)]
 struct Entry {
+    modified: (i64, i64),
     index: Option<u32>,
     directory: bool,
     size: u64,
@@ -398,6 +399,7 @@ impl Tree {
                 entries
                     .entry(p.to_string_lossy().into_owned())
                     .or_insert(Entry {
+                        modified: timestamp_now(),
                         index: None,
                         directory: true,
                         size: 0,
@@ -407,6 +409,9 @@ impl Tree {
             entries.insert(
                 name,
                 Entry {
+                    modified: entry["mtime"].str().parse::<i64>().ok()
+                        .zip(Some(entry["mtime_ns"].int()).filter(|n| (0..1_000_000_000).contains(n)))
+                        .unwrap_or_else(timestamp_now),
                     index: entry["index"].str().parse::<u32>().ok(),
                     directory: entry["directory"].bool(),
                     size: entry["size"]
@@ -428,6 +433,7 @@ impl Tree {
     fn entry(&self, path: &str) -> Result<Entry, i32> {
         if path == "/" {
             return Ok(Entry {
+                modified: timestamp_now(),
                 index: None,
                 directory: true,
                 size: 0,
@@ -436,6 +442,7 @@ impl Tree {
         let (_, relative, entries) = self.entries(path)?;
         if relative.is_empty() {
             return Ok(Entry {
+                modified: timestamp_now(),
                 index: None,
                 directory: true,
                 size: 0,
@@ -506,6 +513,10 @@ unsafe fn name(path: *const c_char) -> Result<String, i32> {
         .map(str::to_owned)
         .map_err(|_| 84)
 }
+fn timestamp_now() -> (i64, i64) {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    (now.as_secs() as i64, i64::from(now.subsec_nanos()))
+}
 fn stat(entry: &Entry) -> HostStat {
     let mut stat: HostStat = zero();
     // The mount and open callback enforce read-only access. Report ordinary
@@ -514,6 +525,10 @@ fn stat(entry: &Entry) -> HostStat {
     stat.st_nlink = if entry.directory { 2 } else { 1 };
     stat.st_uid = auth::uid();
     stat.st_gid = unsafe { getgid() };
+    stat.st_atim.tv_sec = entry.modified.0;
+    stat.st_atim.tv_nsec = entry.modified.1;
+    stat.st_mtim = stat.st_atim;
+    stat.st_ctim = stat.st_atim;
     stat.st_size = entry.size as i64;
     stat.st_blksize = 131072;
     stat.st_blocks = entry.size.div_ceil(512) as i64;
@@ -555,6 +570,7 @@ unsafe extern "C" fn readdir(
                     rows.insert(
                         name,
                         Entry {
+                            modified: timestamp_now(),
                             index: None,
                             directory: true,
                             size: 0,
@@ -591,6 +607,7 @@ unsafe extern "C" fn readdir(
                 (
                     ".".to_string(),
                     Entry {
+                        modified: timestamp_now(),
                         index: None,
                         directory: true,
                         size: 0,
@@ -599,6 +616,7 @@ unsafe extern "C" fn readdir(
                 (
                     "..".to_string(),
                     Entry {
+                        modified: timestamp_now(),
                         index: None,
                         directory: true,
                         size: 0,
@@ -807,11 +825,13 @@ mod tests {
     #[test]
     fn copied_files_remain_writable_but_the_virtual_source_rejects_writes() {
         let file = stat(&Entry {
+            modified: timestamp_now(),
             index: None,
             directory: false,
             size: 8,
         });
         let directory = stat(&Entry {
+            modified: timestamp_now(),
             index: None,
             directory: true,
             size: 0,
@@ -823,8 +843,27 @@ mod tests {
         assert_eq!(unsafe { open(ptr::null(), &mut opened) }, -30);
     }
     #[test]
+    fn clipboard_stat_exposes_manifest_timestamps_and_never_defaults_to_epoch() {
+        let (tree, base) = fixture();
+        let manifest = J::Array(vec![J::obj([
+            ("name", "dated.txt".into()), ("directory", false.into()),
+            ("size", "3".into()), ("mtime", "946684800".into()),
+            ("mtime_ns", 123456700i64.into()),
+        ]), J::obj([
+            ("name", "undated.txt".into()), ("directory", false.into()), ("size", "3".into()),
+        ])]);
+        fs::write(base.join(".manifest"), manifest.encode()).unwrap();
+        let dated = stat(&tree.entry("/clipboard-123/dated.txt").unwrap());
+        assert_eq!(dated.st_mtim.tv_sec, 946_684_800);
+        assert_eq!(dated.st_mtim.tv_nsec, 123_456_700);
+        let undated = stat(&tree.entry("/clipboard-123/undated.txt").unwrap());
+        assert!(undated.st_mtim.tv_sec > 1_700_000_000);
+        fs::remove_dir_all(&tree.root).unwrap();
+    }
+    #[test]
     fn largest_supported_file_metadata_does_not_overflow() {
         let metadata = stat(&Entry {
+            modified: timestamp_now(),
             index: None,
             directory: false,
             size: i64::MAX as u64,
