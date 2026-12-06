@@ -398,5 +398,17 @@
   "Enabled": "ئوچۇق",
   "Disabled": "ئېتىك",
   "Version:": "نەشرى:",
-  "Network Addresses:": "تور ئادرېسلىرى:"
+  "Network Addresses:": "تور ئادرېسلىرى:",
+  "Invalid monitor coordinates.": "ئېكران كوئوردېناتى ئىناۋەتسىز.",
+  "The display arrangement contains overlapping monitors.": "ئېكران ئورۇنلاشتۇرۇشىدا قاپلىشىپ قالغان ئېكرانلار بار.",
+  "Invalid display scale.": "ئېكران ئۆلچىكى ئىناۋەتسىز.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ئېكران ئورۇنلاشتۇرۇشى تۇتاش RDP پىكسېل ئورۇنلاشتۇرۇشىنى ھاسىل قىلالمايدۇ.",
+  "Using the primary monitor.": "ئاساسىي ئېكران ئىشلىتىلىۋاتىدۇ.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "مۇلازىمېتىر مەۋجۇت ئۈستەلئۈستىنى ھەمبەھىرلىمەكتە. ئۇ ئاساسىي ئېكراندا كۆرسىتىلىۋاتىدۇ.",
+  "No active display is available.": "ئىشلەۋاتقان ئېكران يوق.",
+  "Too many host outputs.": "ساھىبجامالنىڭ ئېكران چىقىرىشلىرى بەك كۆپ.",
+  "A display exceeds the RDP monitor size limits.": "بىر ئېكران RDP ئېكران چوڭلۇقى چەكلىمىسىدىن ئېشىپ كەتتى.",
+  "Invalid display refresh rate.": "ئېكران يېڭىلاش چاستوتىسى ئىناۋەتسىز.",
+  "The display arrangement exceeds the RDP desktop size limits.": "ئېكران ئورۇنلاشتۇرۇشى RDP ئۈستەلئۈستى چوڭلۇقى چەكلىمىسىدىن ئېشىپ كەتتى.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ئېكرانلارنىڭ ئورتاق چېتى بولۇشىنى تەلەپ قىلىدۇ؛ ئېكران ئورۇنلاشتۇرۇشىدا بوشلۇق بار."
 }

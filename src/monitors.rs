@@ -264,7 +264,7 @@ pub fn display_plan(v: &J) -> Result<J, String> {
             let mut plan = layout(&J::Array(screens.clone()))?.map();
             plan.insert(
                 "warning".into(),
-                format!("{error} Using the primary monitor.").into(),
+                format!("{error}\nUsing the primary monitor.").into(),
             );
             J::Object(plan)
         }

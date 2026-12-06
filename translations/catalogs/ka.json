@@ -398,5 +398,17 @@
   "Enabled": "ჩართული",
   "Disabled": "გამორთული",
   "Version:": "ვერსია:",
-  "Network Addresses:": "ქსელის მისამართები:"
+  "Network Addresses:": "ქსელის მისამართები:",
+  "Invalid monitor coordinates.": "მონიტორის კოორდინატები არასწორია.",
+  "The display arrangement contains overlapping monitors.": "ეკრანების განლაგება გადაფარულ მონიტორებს შეიცავს.",
+  "Invalid display scale.": "ეკრანის მასშტაბი არასწორია.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ეკრანების განლაგება ვერ ქმნის RDP პიქსელების მომიჯნავე განლაგებას.",
+  "Using the primary monitor.": "გამოიყენება მთავარი მონიტორი.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "სერვერი არსებულ სამუშაო მაგიდას აზიარებს. ის მთავარ მონიტორზე გამოჩნდება.",
+  "No active display is available.": "აქტიური ეკრანი ხელმისაწვდომი არ არის.",
+  "Too many host outputs.": "ჰოსტს ეკრანის მეტისმეტად ბევრი გამოსასვლელი აქვს.",
+  "A display exceeds the RDP monitor size limits.": "ეკრანი RDP მონიტორის ზომის ლიმიტებს აჭარბებს.",
+  "Invalid display refresh rate.": "ეკრანის განახლების სიხშირე არასწორია.",
+  "The display arrangement exceeds the RDP desktop size limits.": "ეკრანების განლაგება RDP სამუშაო მაგიდის ზომის ლიმიტებს აჭარბებს.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP მოითხოვს მონიტორების საერთო კიდეს; ეკრანების განლაგებაში შუალედია."
 }

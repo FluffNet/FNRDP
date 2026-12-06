@@ -398,5 +398,17 @@
   "Enabled": "Включено",
   "Disabled": "Выключено",
   "Version:": "Версия:",
-  "Network Addresses:": "Сетевые адреса:"
+  "Network Addresses:": "Сетевые адреса:",
+  "Invalid monitor coordinates.": "Недопустимые координаты монитора.",
+  "The display arrangement contains overlapping monitors.": "Расположение экранов содержит перекрывающиеся мониторы.",
+  "Invalid display scale.": "Недопустимый масштаб экрана.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Расположение экранов не позволяет создать смежную пиксельную раскладку RDP.",
+  "Using the primary monitor.": "Используется основной монитор.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Сервер предоставляет доступ к существующему рабочему столу. Он отображается на основном мониторе.",
+  "No active display is available.": "Нет доступного активного экрана.",
+  "Too many host outputs.": "Слишком много видеовыходов на хосте.",
+  "A display exceeds the RDP monitor size limits.": "Экран превышает ограничения размера монитора RDP.",
+  "Invalid display refresh rate.": "Недопустимая частота обновления экрана.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Расположение экранов превышает ограничения размера рабочего стола RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP требует, чтобы у мониторов была общая граница; в расположении экранов есть промежуток."
 }

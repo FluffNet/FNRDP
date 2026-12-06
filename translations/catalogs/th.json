@@ -398,5 +398,17 @@
   "Enabled": "เปิด",
   "Disabled": "ปิด",
   "Version:": "รุ่น:",
-  "Network Addresses:": "ที่อยู่เครือข่าย:"
+  "Network Addresses:": "ที่อยู่เครือข่าย:",
+  "Invalid monitor coordinates.": "พิกัดจอภาพไม่ถูกต้อง",
+  "The display arrangement contains overlapping monitors.": "การจัดวางจอภาพมีจอภาพที่ซ้อนทับกัน",
+  "Invalid display scale.": "มาตราส่วนจอภาพไม่ถูกต้อง",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "การจัดวางจอภาพไม่สามารถสร้างผังพิกเซล RDP ที่ติดกันได้",
+  "Using the primary monitor.": "กำลังใช้จอภาพหลัก",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "เซิร์ฟเวอร์แชร์เดสก์ท็อปที่มีอยู่ กำลังแสดงบนจอภาพหลัก",
+  "No active display is available.": "ไม่มีจอภาพที่ใช้งานอยู่",
+  "Too many host outputs.": "โฮสต์มีเอาต์พุตจอภาพมากเกินไป",
+  "A display exceeds the RDP monitor size limits.": "จอภาพหนึ่งเกินขีดจำกัดขนาดจอภาพของ RDP",
+  "Invalid display refresh rate.": "อัตรารีเฟรชจอภาพไม่ถูกต้อง",
+  "The display arrangement exceeds the RDP desktop size limits.": "การจัดวางจอภาพเกินขีดจำกัดขนาดเดสก์ท็อปของ RDP",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ต้องการให้จอภาพมีขอบร่วมกัน แต่การจัดวางจอภาพมีช่องว่าง"
 }

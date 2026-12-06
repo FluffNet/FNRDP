@@ -398,5 +398,17 @@
   "Enabled": "Bật",
   "Disabled": "Tắt",
   "Version:": "Phiên bản:",
-  "Network Addresses:": "Địa chỉ mạng:"
+  "Network Addresses:": "Địa chỉ mạng:",
+  "Invalid monitor coordinates.": "Tọa độ màn hình không hợp lệ.",
+  "The display arrangement contains overlapping monitors.": "Bố trí màn hình có các màn hình chồng lấp nhau.",
+  "Invalid display scale.": "Tỷ lệ hiển thị không hợp lệ.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Bố trí màn hình không thể tạo thành bố cục điểm ảnh RDP liền kề.",
+  "Using the primary monitor.": "Đang sử dụng màn hình chính.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Máy chủ chia sẻ một màn hình nền hiện có. Đang hiển thị trên màn hình chính.",
+  "No active display is available.": "Không có màn hình đang hoạt động nào.",
+  "Too many host outputs.": "Máy chủ có quá nhiều đầu ra màn hình.",
+  "A display exceeds the RDP monitor size limits.": "Một màn hình vượt quá giới hạn kích thước màn hình RDP.",
+  "Invalid display refresh rate.": "Tần số quét màn hình không hợp lệ.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Bố trí màn hình vượt quá giới hạn kích thước màn hình nền RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP yêu cầu các màn hình có chung một cạnh; bố trí màn hình có khoảng trống."
 }

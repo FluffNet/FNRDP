@@ -398,5 +398,17 @@
   "Enabled": "Aktivizuar",
   "Disabled": "Çaktivizuar",
   "Version:": "Versioni:",
-  "Network Addresses:": "Adresat e rrjetit:"
+  "Network Addresses:": "Adresat e rrjetit:",
+  "Invalid monitor coordinates.": "Koordinata të pavlefshme të monitorit.",
+  "The display arrangement contains overlapping monitors.": "Rregullimi i ekraneve përmban monitorë të mbivendosur.",
+  "Invalid display scale.": "Shkallëzim i pavlefshëm i ekranit.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Rregullimi i ekraneve nuk mund të formojë një shtrirje pikselësh të bashkangjitur për RDP.",
+  "Using the primary monitor.": "Po përdoret monitori kryesor.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Serveri ndan një desktop ekzistues. Po shfaqet në monitorin kryesor.",
+  "No active display is available.": "Nuk ka ekran aktiv të disponueshëm.",
+  "Too many host outputs.": "Shumë dalje ekrani në pritës.",
+  "A display exceeds the RDP monitor size limits.": "Një ekran tejkalon kufijtë e madhësisë së monitorit të RDP.",
+  "Invalid display refresh rate.": "Frekuencë rifreskimi e pavlefshme e ekranit.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Rregullimi i ekraneve tejkalon kufijtë e madhësisë së desktopit të RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP kërkon që monitorët të kenë një skaj të përbashkët; rregullimi i ekraneve ka një boshllëk."
 }

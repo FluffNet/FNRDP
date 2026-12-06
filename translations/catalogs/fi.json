@@ -398,5 +398,17 @@
   "Enabled": "Päällä",
   "Disabled": "Pois",
   "Version:": "Versio:",
-  "Network Addresses:": "Verkko-osoitteet:"
+  "Network Addresses:": "Verkko-osoitteet:",
+  "Invalid monitor coordinates.": "Virheelliset näytön koordinaatit.",
+  "The display arrangement contains overlapping monitors.": "Näyttöjen asettelussa on päällekkäisiä näyttöjä.",
+  "Invalid display scale.": "Virheellinen näytön skaalaus.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Näyttöjen asettelusta ei voi muodostaa yhtenäistä RDP-pikseliasettelua.",
+  "Using the primary monitor.": "Käytetään ensisijaista näyttöä.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Palvelin jakaa olemassa olevan työpöydän. Se näytetään ensisijaisella näytöllä.",
+  "No active display is available.": "Aktiivista näyttöä ei ole saatavilla.",
+  "Too many host outputs.": "Isännällä on liian monta näyttöulostuloa.",
+  "A display exceeds the RDP monitor size limits.": "Näyttö ylittää RDP-näytön kokorajat.",
+  "Invalid display refresh rate.": "Virheellinen näytön virkistystaajuus.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Näyttöjen asettelu ylittää RDP-työpöydän kokorajat.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP edellyttää näyttöjen jakavan reunan; näyttöjen asettelussa on väli."
 }

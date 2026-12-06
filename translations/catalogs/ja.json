@@ -398,5 +398,17 @@
   "Enabled": "オン",
   "Disabled": "オフ",
   "Version:": "バージョン:",
-  "Network Addresses:": "ネットワークアドレス:"
+  "Network Addresses:": "ネットワークアドレス:",
+  "Invalid monitor coordinates.": "モニターの座標が無効です。",
+  "The display arrangement contains overlapping monitors.": "ディスプレイの配置に重なりがあります。",
+  "Invalid display scale.": "ディスプレイの倍率が無効です。",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "このディスプレイ配置では隣接する RDP ピクセル配置を構成できません。",
+  "Using the primary monitor.": "プライマリモニターを使用します。",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "サーバーは既存のデスクトップを共有しています。プライマリモニターに表示します。",
+  "No active display is available.": "利用可能なアクティブディスプレイがありません。",
+  "Too many host outputs.": "ホストのディスプレイ出力が多すぎます。",
+  "A display exceeds the RDP monitor size limits.": "ディスプレイが RDP モニターのサイズ制限を超えています。",
+  "Invalid display refresh rate.": "ディスプレイのリフレッシュレートが無効です。",
+  "The display arrangement exceeds the RDP desktop size limits.": "ディスプレイの配置が RDP デスクトップのサイズ制限を超えています。",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ではモニターの辺が接している必要があります。ディスプレイの配置に隙間があります。"
 }

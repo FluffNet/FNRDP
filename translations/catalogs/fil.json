@@ -398,5 +398,17 @@
   "Enabled": "Naka-on",
   "Disabled": "Naka-off",
   "Version:": "Bersyon:",
-  "Network Addresses:": "Mga address ng network:"
+  "Network Addresses:": "Mga address ng network:",
+  "Invalid monitor coordinates.": "Hindi wastong mga coordinate ng monitor.",
+  "The display arrangement contains overlapping monitors.": "May magkakapatong na monitor sa ayos ng mga display.",
+  "Invalid display scale.": "Hindi wastong sukat ng display.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Hindi makabuo ang ayos ng mga display ng magkadugtong na RDP pixel layout.",
+  "Using the primary monitor.": "Ginagamit ang pangunahing monitor.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Ibinabahagi ng server ang kasalukuyang desktop. Ipinapakita ito sa pangunahing monitor.",
+  "No active display is available.": "Walang magagamit na aktibong display.",
+  "Too many host outputs.": "Masyadong maraming display output ang host.",
+  "A display exceeds the RDP monitor size limits.": "Lumampas ang isang display sa mga limitasyon ng laki ng RDP monitor.",
+  "Invalid display refresh rate.": "Hindi wastong refresh rate ng display.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Lumampas ang ayos ng mga display sa mga limitasyon ng laki ng RDP desktop.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Kailangan ng RDP na magkadikit ang gilid ng mga monitor; may puwang sa ayos ng mga display."
 }

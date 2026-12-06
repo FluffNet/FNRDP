@@ -398,5 +398,17 @@
   "Enabled": "A kunne",
   "Disabled": "A kashe",
   "Version:": "Siga:",
-  "Network Addresses:": "Adiresoshin hanyar sadarwa:"
+  "Network Addresses:": "Adiresoshin hanyar sadarwa:",
+  "Invalid monitor coordinates.": "Ma'aunin wurin monita ba daidai ba ne.",
+  "The display arrangement contains overlapping monitors.": "Tsarin fuska yana da monitojin da suka rufe juna.",
+  "Invalid display scale.": "Sikelin fuska ba daidai ba ne.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Tsarin fuska ba zai iya samar da tsarin pixel na RDP masu haɗuwa ba.",
+  "Using the primary monitor.": "Ana amfani da babban monita.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Sabar tana raba tebur da yake akwai. Ana nuna shi a babban monita.",
+  "No active display is available.": "Babu fuska mai aiki da ake samu.",
+  "Too many host outputs.": "Fitarwar fuskar mai masauki sun yi yawa.",
+  "A display exceeds the RDP monitor size limits.": "Wata fuska ta wuce iyakar girman monita na RDP.",
+  "Invalid display refresh rate.": "Yawan sabunta fuska ba daidai ba ne.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Tsarin fuska ya wuce iyakar girman tebur na RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP na buƙatar monitoji su haɗu a gefe; akwai rata a tsarin fuska."
 }

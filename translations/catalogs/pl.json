@@ -398,5 +398,17 @@
   "Enabled": "Włączone",
   "Disabled": "Wyłączone",
   "Version:": "Wersja:",
-  "Network Addresses:": "Adresy sieciowe:"
+  "Network Addresses:": "Adresy sieciowe:",
+  "Invalid monitor coordinates.": "Nieprawidłowe współrzędne monitora.",
+  "The display arrangement contains overlapping monitors.": "Układ ekranów zawiera nakładające się monitory.",
+  "Invalid display scale.": "Nieprawidłowa skala ekranu.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Układ ekranów nie może utworzyć przylegającego układu pikseli RDP.",
+  "Using the primary monitor.": "Używany jest monitor główny.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Serwer udostępnia istniejący pulpit. Jest on wyświetlany na monitorze głównym.",
+  "No active display is available.": "Brak dostępnego aktywnego ekranu.",
+  "Too many host outputs.": "Zbyt wiele wyjść ekranowych hosta.",
+  "A display exceeds the RDP monitor size limits.": "Ekran przekracza limity rozmiaru monitora RDP.",
+  "Invalid display refresh rate.": "Nieprawidłowa częstotliwość odświeżania ekranu.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Układ ekranów przekracza limity rozmiaru pulpitu RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP wymaga, aby monitory miały wspólną krawędź; w układzie ekranów występuje przerwa."
 }

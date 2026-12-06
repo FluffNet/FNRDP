@@ -398,5 +398,17 @@
   "Enabled": "Hidup",
   "Disabled": "Mati",
   "Version:": "Versi:",
-  "Network Addresses:": "Alamat rangkaian:"
+  "Network Addresses:": "Alamat rangkaian:",
+  "Invalid monitor coordinates.": "Koordinat monitor tidak sah.",
+  "The display arrangement contains overlapping monitors.": "Susunan paparan mengandungi monitor yang bertindih.",
+  "Invalid display scale.": "Skala paparan tidak sah.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Susunan paparan tidak dapat membentuk susun atur piksel RDP yang bersebelahan.",
+  "Using the primary monitor.": "Menggunakan monitor utama.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Pelayan berkongsi desktop sedia ada. Memaparkannya pada monitor utama.",
+  "No active display is available.": "Tiada paparan aktif tersedia.",
+  "Too many host outputs.": "Terlalu banyak output paparan hos.",
+  "A display exceeds the RDP monitor size limits.": "Satu paparan melebihi had saiz monitor RDP.",
+  "Invalid display refresh rate.": "Kadar segar semula paparan tidak sah.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Susunan paparan melebihi had saiz desktop RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP memerlukan monitor berkongsi tepi; terdapat jurang dalam susunan paparan."
 }

@@ -398,5 +398,17 @@
   "Enabled": "مفعّل",
   "Disabled": "معطّل",
   "Version:": "الإصدار:",
-  "Network Addresses:": "عناوين الشبكة:"
+  "Network Addresses:": "عناوين الشبكة:",
+  "Invalid monitor coordinates.": "إحداثيات الشاشة غير صالحة.",
+  "The display arrangement contains overlapping monitors.": "يتضمن ترتيب الشاشات شاشات متداخلة.",
+  "Invalid display scale.": "مقياس العرض غير صالح.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "لا يمكن لترتيب الشاشات تكوين تخطيط بكسلات متجاور لـRDP.",
+  "Using the primary monitor.": "يجري استخدام الشاشة الرئيسية.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "يشارك الخادم سطح مكتب موجودًا. يجري عرضه على الشاشة الرئيسية.",
+  "No active display is available.": "لا تتوفر شاشة نشطة.",
+  "Too many host outputs.": "عدد مخارج العرض في المضيف كبير جدًا.",
+  "A display exceeds the RDP monitor size limits.": "تتجاوز إحدى الشاشات حدود حجم الشاشة في RDP.",
+  "Invalid display refresh rate.": "معدل تحديث الشاشة غير صالح.",
+  "The display arrangement exceeds the RDP desktop size limits.": "يتجاوز ترتيب الشاشات حدود حجم سطح المكتب في RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "يتطلب RDP أن تشترك الشاشات في حافة؛ توجد فجوة في ترتيب الشاشات."
 }

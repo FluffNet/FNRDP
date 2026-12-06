@@ -398,5 +398,17 @@
   "Enabled": "Ar siúl",
   "Disabled": "As",
   "Version:": "Leagan:",
-  "Network Addresses:": "Seoltaí líonra:"
+  "Network Addresses:": "Seoltaí líonra:",
+  "Invalid monitor coordinates.": "Comhordanáidí monatóra neamhbhailí.",
+  "The display arrangement contains overlapping monitors.": "Tá monatóirí forluiteacha i leagan amach na scáileán.",
+  "Invalid display scale.": "Scála taispeána neamhbhailí.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ní féidir le leagan amach na scáileán leagan amach picteilíní RDP tadhlach a chruthú.",
+  "Using the primary monitor.": "An príomh-mhonatóir á úsáid.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Tá an freastalaí ag comhroinnt deasc atá ann cheana. Á taispeáint ar an bpríomh-mhonatóir.",
+  "No active display is available.": "Níl aon taispeáint ghníomhach ar fáil.",
+  "Too many host outputs.": "An iomarca aschur taispeána ar an óstríomhaire.",
+  "A display exceeds the RDP monitor size limits.": "Sáraíonn taispeáint teorainneacha méide monatóra RDP.",
+  "Invalid display refresh rate.": "Ráta athnuachana taispeána neamhbhailí.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Sáraíonn leagan amach na scáileán teorainneacha méide deisce RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Éilíonn RDP go roinnfidh monatóirí imeall; tá bearna i leagan amach na scáileán."
 }

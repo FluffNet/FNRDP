@@ -398,5 +398,17 @@
   "Enabled": "Ieslēgts",
   "Disabled": "Izslēgts",
   "Version:": "Versija:",
-  "Network Addresses:": "Tīkla adreses:"
+  "Network Addresses:": "Tīkla adreses:",
+  "Invalid monitor coordinates.": "Nederīgas monitora koordinātas.",
+  "The display arrangement contains overlapping monitors.": "Ekrānu izkārtojumā ir monitori, kas pārklājas.",
+  "Invalid display scale.": "Nederīgs ekrāna mērogs.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ekrānu izkārtojums nevar veidot savienotu RDP pikseļu izkārtojumu.",
+  "Using the primary monitor.": "Tiek izmantots galvenais monitors.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Serveris koplieto esošu darbvirsmu. Tā tiek rādīta galvenajā monitorā.",
+  "No active display is available.": "Nav pieejams neviens aktīvs ekrāns.",
+  "Too many host outputs.": "Pārāk daudz resursdatora ekrāna izvadu.",
+  "A display exceeds the RDP monitor size limits.": "Ekrāns pārsniedz RDP monitora izmēra ierobežojumus.",
+  "Invalid display refresh rate.": "Nederīgs ekrāna atsvaidzes intensitātes rādītājs.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ekrānu izkārtojums pārsniedz RDP darbvirsmas izmēra ierobežojumus.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP pieprasa, lai monitoriem būtu kopīga mala; ekrānu izkārtojumā ir atstarpe."
 }

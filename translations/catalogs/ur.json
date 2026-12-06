@@ -398,5 +398,17 @@
   "Enabled": "چالو",
   "Disabled": "بند",
   "Version:": "نسخہ:",
-  "Network Addresses:": "نیٹ ورک کے پتے:"
+  "Network Addresses:": "نیٹ ورک کے پتے:",
+  "Invalid monitor coordinates.": "مانیٹر کے نقاط درست نہیں ہیں۔",
+  "The display arrangement contains overlapping monitors.": "اسکرینوں کی ترتیب میں مانیٹر ایک دوسرے کے اوپر آ رہے ہیں۔",
+  "Invalid display scale.": "اسکرین کا پیمانہ درست نہیں ہے۔",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "اسکرینوں کی ترتیب متصل RDP پکسل ترتیب نہیں بنا سکتی۔",
+  "Using the primary monitor.": "بنیادی مانیٹر استعمال کیا جا رہا ہے۔",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "سرور موجودہ ڈیسک ٹاپ کا اشتراک کر رہا ہے۔ اسے بنیادی مانیٹر پر دکھایا جا رہا ہے۔",
+  "No active display is available.": "کوئی فعال اسکرین دستیاب نہیں ہے۔",
+  "Too many host outputs.": "میزبان پر بہت زیادہ اسکرین آؤٹ پٹ ہیں۔",
+  "A display exceeds the RDP monitor size limits.": "ایک اسکرین RDP مانیٹر کے سائز کی حدود سے تجاوز کرتی ہے۔",
+  "Invalid display refresh rate.": "اسکرین کی ریفریش شرح درست نہیں ہے۔",
+  "The display arrangement exceeds the RDP desktop size limits.": "اسکرینوں کی ترتیب RDP ڈیسک ٹاپ کے سائز کی حدود سے تجاوز کرتی ہے۔",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP کے لیے مانیٹروں کا ایک کنارہ مشترک ہونا ضروری ہے؛ اسکرینوں کی ترتیب میں خلا ہے۔"
 }

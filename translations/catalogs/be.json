@@ -398,5 +398,17 @@
   "Enabled": "Уключана",
   "Disabled": "Выключана",
   "Version:": "Версія:",
-  "Network Addresses:": "Сеткавыя адрасы:"
+  "Network Addresses:": "Сеткавыя адрасы:",
+  "Invalid monitor coordinates.": "Няправільныя каардынаты манітора.",
+  "The display arrangement contains overlapping monitors.": "Размяшчэнне дысплеяў утрымлівае маніторы, якія перакрываюцца.",
+  "Invalid display scale.": "Няправільны маштаб дысплея.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Размяшчэнне дысплеяў не дазваляе стварыць сумежную піксельную схему RDP.",
+  "Using the primary monitor.": "Выкарыстоўваецца асноўны манітор.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Сервер абагульвае існуючы працоўны стол. Ён паказваецца на асноўным маніторы.",
+  "No active display is available.": "Няма даступнага актыўнага дысплея.",
+  "Too many host outputs.": "Занадта шмат выхадаў дысплеяў на хосце.",
+  "A display exceeds the RDP monitor size limits.": "Дысплей перавышае абмежаванні памеру манітора RDP.",
+  "Invalid display refresh rate.": "Няправільная частата абнаўлення дысплея.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Размяшчэнне дысплеяў перавышае абмежаванні памеру працоўнага стала RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP патрабуе, каб маніторы мелі агульны край; у размяшчэнні дысплеяў ёсць прамежак."
 }

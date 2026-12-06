@@ -398,5 +398,17 @@
   "Enabled": "በርቷል",
   "Disabled": "ጠፍቷል",
   "Version:": "ስሪት:",
-  "Network Addresses:": "የአውታረ መረብ አድራሻዎች:"
+  "Network Addresses:": "የአውታረ መረብ አድራሻዎች:",
+  "Invalid monitor coordinates.": "የማያ ገጹ መጋጠሚያዎች ልክ አይደሉም።",
+  "The display arrangement contains overlapping monitors.": "የማያ ገጾቹ አቀማመጥ ተደራራቢ ማያ ገጾችን ይዟል።",
+  "Invalid display scale.": "የማሳያው ልኬት ልክ አይደለም።",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "የማሳያዎቹ አቀማመጥ የተገናኘ የRDP ፒክስል አቀማመጥ መፍጠር አይችልም።",
+  "Using the primary monitor.": "ዋናው ማያ ገጽ በጥቅም ላይ ነው።",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "አገልጋዩ ነባር ዴስክቶፕ እያጋራ ነው። በዋናው ማያ ገጽ ላይ እየታየ ነው።",
+  "No active display is available.": "ንቁ ማሳያ አልተገኘም።",
+  "Too many host outputs.": "የአስተናጋጁ ማሳያ ውጤቶች በጣም ብዙ ናቸው።",
+  "A display exceeds the RDP monitor size limits.": "አንድ ማሳያ የRDP ማያ ገጽ መጠን ገደቦችን አልፏል።",
+  "Invalid display refresh rate.": "የማሳያው ማደሻ ፍጥነት ልክ አይደለም።",
+  "The display arrangement exceeds the RDP desktop size limits.": "የማሳያዎቹ አቀማመጥ የRDP ዴስክቶፕ መጠን ገደቦችን አልፏል።",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP ማያ ገጾች ድንበር እንዲጋሩ ይፈልጋል፤ በማሳያዎቹ መካከል ክፍተት አለ።"
 }

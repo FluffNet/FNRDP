@@ -398,5 +398,17 @@
   "Enabled": "Įjungta",
   "Disabled": "Išjungta",
   "Version:": "Versija:",
-  "Network Addresses:": "Tinklo adresai:"
+  "Network Addresses:": "Tinklo adresai:",
+  "Invalid monitor coordinates.": "Netinkamos monitoriaus koordinatės.",
+  "The display arrangement contains overlapping monitors.": "Ekranų išdėstyme yra persidengiančių monitorių.",
+  "Invalid display scale.": "Netinkamas ekrano mastelis.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ekranų išdėstymas negali sudaryti vientiso RDP pikselių išdėstymo.",
+  "Using the primary monitor.": "Naudojamas pagrindinis monitorius.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Serveris bendrina esamą darbalaukį. Jis rodomas pagrindiniame monitoriuje.",
+  "No active display is available.": "Nėra pasiekiamo aktyvaus ekrano.",
+  "Too many host outputs.": "Per daug pagrindinio kompiuterio ekrano išvesčių.",
+  "A display exceeds the RDP monitor size limits.": "Ekranas viršija RDP monitoriaus dydžio ribas.",
+  "Invalid display refresh rate.": "Netinkamas ekrano atnaujinimo dažnis.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ekranų išdėstymas viršija RDP darbalaukio dydžio ribas.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP reikalauja, kad monitoriai turėtų bendrą kraštą; ekranų išdėstyme yra tarpas."
 }

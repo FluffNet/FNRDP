@@ -398,5 +398,17 @@
   "Enabled": "Zapnuté",
   "Disabled": "Vypnuté",
   "Version:": "Verzia:",
-  "Network Addresses:": "Sieťové adresy:"
+  "Network Addresses:": "Sieťové adresy:",
+  "Invalid monitor coordinates.": "Neplatné súradnice monitora.",
+  "The display arrangement contains overlapping monitors.": "Rozloženie obrazoviek obsahuje prekrývajúce sa monitory.",
+  "Invalid display scale.": "Neplatná mierka obrazovky.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Rozloženie obrazoviek nemôže vytvoriť nadväzujúce rozloženie pixelov RDP.",
+  "Using the primary monitor.": "Používa sa hlavný monitor.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Server zdieľa existujúcu pracovnú plochu. Zobrazuje sa na hlavnom monitore.",
+  "No active display is available.": "Nie je k dispozícii žiadna aktívna obrazovka.",
+  "Too many host outputs.": "Príliš veľa výstupov obrazoviek hostiteľa.",
+  "A display exceeds the RDP monitor size limits.": "Obrazovka prekračuje limity veľkosti monitora RDP.",
+  "Invalid display refresh rate.": "Neplatná obnovovacia frekvencia obrazovky.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Rozloženie obrazoviek prekračuje limity veľkosti pracovnej plochy RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP vyžaduje, aby monitory mali spoločnú hranu; rozloženie obrazoviek obsahuje medzeru."
 }

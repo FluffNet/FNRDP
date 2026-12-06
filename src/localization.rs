@@ -354,6 +354,39 @@ mod tests {
         );
     }
     #[test]
+    fn monitor_fallback_translates_both_lines_in_every_catalog() {
+        let directory =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("translations/catalogs");
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if path.file_name().unwrap().to_string_lossy().starts_with('.')
+                || path.extension().is_none_or(|extension| extension != "json")
+            {
+                continue;
+            }
+            let bytes = std::fs::read(&path).unwrap();
+            let J::Object(messages) =
+                J::parse(&bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+            else {
+                panic!("invalid catalog: {}", path.display());
+            };
+            let error = "Invalid monitor coordinates.";
+            let fallback = "Using the primary monitor.";
+            let source = format!("{error}\n{fallback}");
+            let expected = format!("{}\n{}", messages[error].str(), messages[fallback].str());
+            assert_eq!(
+                translated(&messages, &source),
+                Some(expected),
+                "{}",
+                path.display()
+            );
+            if path.file_stem().unwrap() != "en" {
+                assert_ne!(messages[error].str(), error, "{}", path.display());
+                assert_ne!(messages[fallback].str(), fallback, "{}", path.display());
+            }
+        }
+    }
+    #[test]
     fn placeholder_like_host_data_is_never_interpreted_as_translation_markup() {
         assert_eq!(
             format_translation("%2: %1 (%2)", &["pc-%2".into(), "user-%1".into()]),

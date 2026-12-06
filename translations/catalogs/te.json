@@ -398,5 +398,17 @@
   "Enabled": "ఆన్",
   "Disabled": "ఆఫ్",
   "Version:": "సంచిక:",
-  "Network Addresses:": "నెట్‌వర్క్ చిరునామాలు:"
+  "Network Addresses:": "నెట్‌వర్క్ చిరునామాలు:",
+  "Invalid monitor coordinates.": "మానిటర్ నిర్దేశాంకాలు చెల్లవు.",
+  "The display arrangement contains overlapping monitors.": "డిస్‌ప్లే అమరికలో ఒకదానిపై మరొకటి ఉన్న మానిటర్లు ఉన్నాయి.",
+  "Invalid display scale.": "డిస్‌ప్లే స్కేలు చెల్లదు.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "డిస్‌ప్లే అమరిక పక్కపక్కన ఉన్న RDP పిక్సెల్ అమరికను రూపొందించలేదు.",
+  "Using the primary monitor.": "ప్రధాన మానిటర్ ఉపయోగించబడుతోంది.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "సర్వర్ ఇప్పటికే ఉన్న డెస్క్‌టాప్‌ను పంచుకుంటోంది. ప్రధాన మానిటర్‌లో చూపబడుతోంది.",
+  "No active display is available.": "క్రియాశీల డిస్‌ప్లే అందుబాటులో లేదు.",
+  "Too many host outputs.": "హోస్ట్‌లో చాలా ఎక్కువ డిస్‌ప్లే అవుట్‌పుట్‌లు ఉన్నాయి.",
+  "A display exceeds the RDP monitor size limits.": "ఒక డిస్‌ప్లే RDP మానిటర్ పరిమాణ పరిమితులను మించిపోయింది.",
+  "Invalid display refresh rate.": "డిస్‌ప్లే రిఫ్రెష్ రేటు చెల్లదు.",
+  "The display arrangement exceeds the RDP desktop size limits.": "డిస్‌ప్లే అమరిక RDP డెస్క్‌టాప్ పరిమాణ పరిమితులను మించిపోయింది.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP కోసం మానిటర్లు ఒక అంచును పంచుకోవాలి; డిస్‌ప్లే అమరికలో ఖాళీ ఉంది."
 }

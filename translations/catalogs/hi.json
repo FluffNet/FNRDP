@@ -398,5 +398,17 @@
   "Enabled": "चालू",
   "Disabled": "बंद",
   "Version:": "संस्करण:",
-  "Network Addresses:": "नेटवर्क पते:"
+  "Network Addresses:": "नेटवर्क पते:",
+  "Invalid monitor coordinates.": "मॉनिटर के निर्देशांक अमान्य हैं।",
+  "The display arrangement contains overlapping monitors.": "डिस्प्ले व्यवस्था में मॉनिटर एक-दूसरे पर आ रहे हैं।",
+  "Invalid display scale.": "डिस्प्ले स्केल अमान्य है।",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "डिस्प्ले व्यवस्था से सटी हुई RDP पिक्सेल व्यवस्था नहीं बन सकती।",
+  "Using the primary monitor.": "प्राथमिक मॉनिटर का उपयोग किया जा रहा है।",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "सर्वर मौजूदा डेस्कटॉप साझा कर रहा है। इसे प्राथमिक मॉनिटर पर दिखाया जा रहा है।",
+  "No active display is available.": "कोई सक्रिय डिस्प्ले उपलब्ध नहीं है।",
+  "Too many host outputs.": "होस्ट पर बहुत अधिक डिस्प्ले आउटपुट हैं।",
+  "A display exceeds the RDP monitor size limits.": "एक डिस्प्ले RDP मॉनिटर आकार की सीमाओं से बड़ा है।",
+  "Invalid display refresh rate.": "डिस्प्ले की रीफ़्रेश दर अमान्य है।",
+  "The display arrangement exceeds the RDP desktop size limits.": "डिस्प्ले व्यवस्था RDP डेस्कटॉप आकार की सीमाओं से बड़ी है।",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP में मॉनिटरों का एक किनारा साझा होना चाहिए; डिस्प्ले व्यवस्था में अंतर है।"
 }

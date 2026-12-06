@@ -398,5 +398,17 @@
   "Enabled": "开",
   "Disabled": "关",
   "Version:": "版本:",
-  "Network Addresses:": "网络地址："
+  "Network Addresses:": "网络地址：",
+  "Invalid monitor coordinates.": "显示器坐标无效。",
+  "The display arrangement contains overlapping monitors.": "显示器排列中存在重叠。",
+  "Invalid display scale.": "显示缩放比例无效。",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "此显示器排列无法形成相邻的 RDP 像素布局。",
+  "Using the primary monitor.": "正在使用主显示器。",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "服务器共享的是现有桌面。正在主显示器上显示。",
+  "No active display is available.": "没有可用的活动显示器。",
+  "Too many host outputs.": "主机显示输出过多。",
+  "A display exceeds the RDP monitor size limits.": "某个显示器超出了 RDP 显示器尺寸限制。",
+  "Invalid display refresh rate.": "显示刷新率无效。",
+  "The display arrangement exceeds the RDP desktop size limits.": "显示器排列超出了 RDP 桌面尺寸限制。",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP 要求显示器共用一条边；当前显示器排列中存在间隙。"
 }

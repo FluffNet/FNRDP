@@ -398,5 +398,17 @@
   "Enabled": "Асаалттай",
   "Disabled": "Унтраалттай",
   "Version:": "Хувилбар:",
-  "Network Addresses:": "Сүлжээний хаягууд:"
+  "Network Addresses:": "Сүлжээний хаягууд:",
+  "Invalid monitor coordinates.": "Дэлгэцийн координат буруу байна.",
+  "The display arrangement contains overlapping monitors.": "Дэлгэцийн байрлалд давхардсан дэлгэцүүд байна.",
+  "Invalid display scale.": "Дэлгэцийн масштаб буруу байна.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Дэлгэцийн байрлал залгаа RDP пикселийн байрлал үүсгэх боломжгүй.",
+  "Using the primary monitor.": "Үндсэн дэлгэцийг ашиглаж байна.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Сервер одоо байгаа ажлын ширээг хуваалцаж байна. Үндсэн дэлгэц дээр харуулж байна.",
+  "No active display is available.": "Идэвхтэй дэлгэц байхгүй байна.",
+  "Too many host outputs.": "Хостын дэлгэцийн гаралт хэт олон байна.",
+  "A display exceeds the RDP monitor size limits.": "Нэг дэлгэц RDP дэлгэцийн хэмжээний хязгаараас хэтэрсэн.",
+  "Invalid display refresh rate.": "Дэлгэцийн шинэчлэх давтамж буруу байна.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Дэлгэцийн байрлал RDP ажлын ширээний хэмжээний хязгаараас хэтэрсэн.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP нь дэлгэцүүдийг нийтлэг ирмэгтэй байхыг шаарддаг; дэлгэцийн байрлалд завсар байна."
 }

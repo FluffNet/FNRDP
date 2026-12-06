@@ -398,5 +398,17 @@
   "Enabled": "Activat",
   "Disabled": "Desactivat",
   "Version:": "Versió:",
-  "Network Addresses:": "Adreces de xarxa:"
+  "Network Addresses:": "Adreces de xarxa:",
+  "Invalid monitor coordinates.": "Coordenades del monitor no vàlides.",
+  "The display arrangement contains overlapping monitors.": "La disposició de pantalles conté monitors superposats.",
+  "Invalid display scale.": "Escala de pantalla no vàlida.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "La disposició de pantalles no pot formar una disposició contigua de píxels RDP.",
+  "Using the primary monitor.": "S'utilitza el monitor principal.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "El servidor comparteix un escriptori existent. Es mostra al monitor principal.",
+  "No active display is available.": "No hi ha cap pantalla activa disponible.",
+  "Too many host outputs.": "Hi ha massa sortides de pantalla a l'amfitrió.",
+  "A display exceeds the RDP monitor size limits.": "Una pantalla supera els límits de mida dels monitors RDP.",
+  "Invalid display refresh rate.": "Freqüència de refresc de pantalla no vàlida.",
+  "The display arrangement exceeds the RDP desktop size limits.": "La disposició de pantalles supera els límits de mida de l'escriptori RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP requereix que els monitors comparteixin una vora; hi ha un espai buit a la disposició de pantalles."
 }

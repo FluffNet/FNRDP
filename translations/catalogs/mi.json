@@ -398,5 +398,17 @@
   "Enabled": "Kā",
   "Disabled": "Weto",
   "Version:": "Putanga:",
-  "Network Addresses:": "Ngā wāhitau whatunga:"
+  "Network Addresses:": "Ngā wāhitau whatunga:",
+  "Invalid monitor coordinates.": "He muhu ngā taunga aroturuki.",
+  "The display arrangement contains overlapping monitors.": "Kei te inaki ētahi aroturuki i te whakatakotoranga whakaaturanga.",
+  "Invalid display scale.": "He muhu te tauine whakaaturanga.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Kāore e taea e te whakatakotoranga whakaaturanga te hanga tahora pika RDP pātata.",
+  "Using the primary monitor.": "Kei te whakamahi i te aroturuki matua.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Kei te tuari te tūmau i tētahi papamahi o nāianei. Kei te whakaatu ki te aroturuki matua.",
+  "No active display is available.": "Kāore he whakaaturanga hohe e wātea ana.",
+  "Too many host outputs.": "He nui rawa ngā putanga whakaaturanga o te pūnaha manaaki.",
+  "A display exceeds the RDP monitor size limits.": "Kua hipa tētahi whakaaturanga i ngā tepe rahi aroturuki RDP.",
+  "Invalid display refresh rate.": "He muhu te auau tāmata whakaaturanga.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Kua hipa te whakatakotoranga whakaaturanga i ngā tepe rahi papamahi RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Me tūtaki ngā tapa o ngā aroturuki mō RDP; he āputa kei te whakatakotoranga whakaaturanga."
 }

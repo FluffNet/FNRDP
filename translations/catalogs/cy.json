@@ -398,5 +398,17 @@
   "Enabled": "Ymlaen",
   "Disabled": "I ffwrdd",
   "Version:": "Fersiwn:",
-  "Network Addresses:": "Cyfeiriadau rhwydwaith:"
+  "Network Addresses:": "Cyfeiriadau rhwydwaith:",
+  "Invalid monitor coordinates.": "Cyfesurynnau monitor annilys.",
+  "The display arrangement contains overlapping monitors.": "Mae trefniant y sgriniau yn cynnwys monitorau sy'n gorgyffwrdd.",
+  "Invalid display scale.": "Graddfa sgrin annilys.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ni all trefniant y sgriniau ffurfio cynllun picseli RDP cyfagos.",
+  "Using the primary monitor.": "Defnyddio'r prif fonitor.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Mae'r gweinydd yn rhannu bwrdd gwaith presennol. Yn ei ddangos ar y prif fonitor.",
+  "No active display is available.": "Nid oes sgrin weithredol ar gael.",
+  "Too many host outputs.": "Gormod o allbynnau sgrin ar y gwesteiwr.",
+  "A display exceeds the RDP monitor size limits.": "Mae sgrin yn fwy na therfynau maint monitor RDP.",
+  "Invalid display refresh rate.": "Cyfradd adnewyddu sgrin annilys.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Mae trefniant y sgriniau yn fwy na therfynau maint bwrdd gwaith RDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "Mae RDP yn mynnu bod monitorau'n rhannu ymyl; mae bwlch yn nhrefniant y sgriniau."
 }

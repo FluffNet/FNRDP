@@ -398,5 +398,17 @@
   "Enabled": "ഓൺ",
   "Disabled": "ഓഫ്",
   "Version:": "പതിപ്പ്:",
-  "Network Addresses:": "നെറ്റ്‌വർക്ക് വിലാസങ്ങൾ:"
+  "Network Addresses:": "നെറ്റ്‌വർക്ക് വിലാസങ്ങൾ:",
+  "Invalid monitor coordinates.": "മോണിറ്റർ കോർഡിനേറ്റുകൾ അസാധുവാണ്.",
+  "The display arrangement contains overlapping monitors.": "ഡിസ്‌പ്ലേ ക്രമീകരണത്തിൽ പരസ്പരം മൂടുന്ന മോണിറ്ററുകളുണ്ട്.",
+  "Invalid display scale.": "ഡിസ്‌പ്ലേ സ്കെയിൽ അസാധുവാണ്.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "ഡിസ്‌പ്ലേ ക്രമീകരണത്തിന് ചേർന്നുള്ള RDP പിക്സൽ വിന്യാസം രൂപപ്പെടുത്താനാവില്ല.",
+  "Using the primary monitor.": "പ്രധാന മോണിറ്റർ ഉപയോഗിക്കുന്നു.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "സെർവർ നിലവിലുള്ള ഡെസ്ക്ടോപ്പ് പങ്കിടുന്നു. അത് പ്രധാന മോണിറ്ററിൽ കാണിക്കുന്നു.",
+  "No active display is available.": "സജീവമായ ഡിസ്‌പ്ലേ ലഭ്യമല്ല.",
+  "Too many host outputs.": "ഹോസ്റ്റിൽ വളരെ അധികം ഡിസ്‌പ്ലേ ഔട്ട്പുട്ടുകളുണ്ട്.",
+  "A display exceeds the RDP monitor size limits.": "ഒരു ഡിസ്‌പ്ലേ RDP മോണിറ്റർ വലുപ്പ പരിധികൾ കവിയുന്നു.",
+  "Invalid display refresh rate.": "ഡിസ്‌പ്ലേ പുതുക്കൽ നിരക്ക് അസാധുവാണ്.",
+  "The display arrangement exceeds the RDP desktop size limits.": "ഡിസ്‌പ്ലേ ക്രമീകരണം RDP ഡെസ്ക്ടോപ്പ് വലുപ്പ പരിധികൾ കവിയുന്നു.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDPയ്ക്ക് മോണിറ്ററുകൾ ഒരു അരിക് പങ്കിടണം; ഡിസ്‌പ്ലേ ക്രമീകരണത്തിൽ വിടവുണ്ട്."
 }

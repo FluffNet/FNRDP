@@ -398,5 +398,17 @@
   "Enabled": "இயக்கம்",
   "Disabled": "முடக்கம்",
   "Version:": "பதிப்பு:",
-  "Network Addresses:": "பிணைய முகவரிகள்:"
+  "Network Addresses:": "பிணைய முகவரிகள்:",
+  "Invalid monitor coordinates.": "மானிட்டர் ஆயத்தொலைவுகள் செல்லுபடியாகாது.",
+  "The display arrangement contains overlapping monitors.": "காட்சி அமைப்பில் ஒன்றின் மேல் ஒன்று உள்ள மானிட்டர்கள் உள்ளன.",
+  "Invalid display scale.": "காட்சி அளவுகோல் செல்லுபடியாகாது.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "காட்சி அமைப்பால் அடுத்தடுத்த RDP பிக்சல் அமைப்பை உருவாக்க முடியாது.",
+  "Using the primary monitor.": "முதன்மை மானிட்டர் பயன்படுத்தப்படுகிறது.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "சேவையகம் ஏற்கனவே உள்ள பணிமேடையைப் பகிர்கிறது. முதன்மை மானிட்டரில் காட்டப்படுகிறது.",
+  "No active display is available.": "செயலில் உள்ள காட்சி எதுவும் கிடைக்கவில்லை.",
+  "Too many host outputs.": "புரவலனில் மிக அதிகமான காட்சி வெளியீடுகள் உள்ளன.",
+  "A display exceeds the RDP monitor size limits.": "ஒரு காட்சி RDP மானிட்டர் அளவு வரம்புகளை மீறுகிறது.",
+  "Invalid display refresh rate.": "காட்சியின் புதுப்பிப்பு வீதம் செல்லுபடியாகாது.",
+  "The display arrangement exceeds the RDP desktop size limits.": "காட்சி அமைப்பு RDP பணிமேடை அளவு வரம்புகளை மீறுகிறது.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDPக்கு மானிட்டர்கள் ஓர் ஓரத்தைப் பகிர வேண்டும்; காட்சி அமைப்பில் இடைவெளி உள்ளது."
 }

@@ -398,5 +398,17 @@
   "Enabled": "Ivuliwe",
   "Disabled": "Icinyiwe",
   "Version:": "Uguqulelo:",
-  "Network Addresses:": "Iidilesi zenethiwekhi:"
+  "Network Addresses:": "Iidilesi zenethiwekhi:",
+  "Invalid monitor coordinates.": "Izilungelelanisi zesikrini azichanekanga.",
+  "The display arrangement contains overlapping monitors.": "Ulungelelwaniso lwezikrini lunezikrini ezigqubanayo.",
+  "Invalid display scale.": "Isikali sesikrini asichanekanga.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ulungelelwaniso lwezikrini alunakwenza ulungelelwaniso lweepikseli zeRDP ezidibeneyo.",
+  "Using the primary monitor.": "Kusetyenziswa isikrini esiphambili.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Iseva yabelana ngedesktop esele ikhona. Iboniswa kwisikrini esiphambili.",
+  "No active display is available.": "Akukho sikrini sisebenzayo sikhoyo.",
+  "Too many host outputs.": "Zininzi kakhulu iziphumo zesikrini kumamkeli.",
+  "A display exceeds the RDP monitor size limits.": "Isikrini sidlula imida yobungakanani besikrini seRDP.",
+  "Invalid display refresh rate.": "Izinga lokuhlaziya isikrini alichanekanga.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ulungelelwaniso lwezikrini ludlula imida yobungakanani bedesktop yeRDP.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "I-RDP ifuna ukuba izikrini zabelane ngomphetho; kukho umsantsa kulungelelwaniso lwezikrini."
 }

@@ -398,5 +398,17 @@
   "Enabled": "ဖွင့်",
   "Disabled": "ပိတ်",
   "Version:": "ဗားရှင်း:",
-  "Network Addresses:": "ကွန်ရက်လိပ်စာများ:"
+  "Network Addresses:": "ကွန်ရက်လိပ်စာများ:",
+  "Invalid monitor coordinates.": "မော်နီတာ ကိုဩဒိနိတ်များ မမှန်ကန်ပါ။",
+  "The display arrangement contains overlapping monitors.": "မျက်နှာပြင် အစီအစဉ်တွင် ထပ်နေသော မော်နီတာများ ပါဝင်သည်။",
+  "Invalid display scale.": "မျက်နှာပြင် စကေး မမှန်ကန်ပါ။",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "မျက်နှာပြင် အစီအစဉ်သည် ကပ်လျက်ရှိသော RDP ပစ်ဇယ် အစီအစဉ်ကို မဖွဲ့စည်းနိုင်ပါ။",
+  "Using the primary monitor.": "ပင်မ မော်နီတာကို အသုံးပြုနေသည်။",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "ဆာဗာသည် ရှိပြီးသား ဒက်စ်တော့ကို မျှဝေနေသည်။ ပင်မ မော်နီတာတွင် ပြသနေသည်။",
+  "No active display is available.": "အသုံးပြုနေသော မျက်နှာပြင် မရှိပါ။",
+  "Too many host outputs.": "ဟို့စ်တွင် မျက်နှာပြင် အထွက်များ များလွန်းသည်။",
+  "A display exceeds the RDP monitor size limits.": "မျက်နှာပြင်တစ်ခုသည် RDP မော်နီတာ အရွယ်အစား ကန့်သတ်ချက်များကို ကျော်လွန်နေသည်။",
+  "Invalid display refresh rate.": "မျက်နှာပြင် ပြန်လည်ဆန်းသစ်နှုန်း မမှန်ကန်ပါ။",
+  "The display arrangement exceeds the RDP desktop size limits.": "မျက်နှာပြင် အစီအစဉ်သည် RDP ဒက်စ်တော့ အရွယ်အစား ကန့်သတ်ချက်များကို ကျော်လွန်နေသည်။",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP တွင် မော်နီတာများ၏ အစွန်းတစ်ဖက် ထိစပ်ရန် လိုအပ်သည်။ မျက်နှာပြင် အစီအစဉ်တွင် ကွာဟချက်ရှိသည်။"
 }

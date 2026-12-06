@@ -398,5 +398,17 @@
   "Enabled": "Til",
   "Disabled": "Fra",
   "Version:": "Version:",
-  "Network Addresses:": "Netværksadresser:"
+  "Network Addresses:": "Netværksadresser:",
+  "Invalid monitor coordinates.": "Ugyldige skærmkoordinater.",
+  "The display arrangement contains overlapping monitors.": "Skærmopstillingen indeholder overlappende skærme.",
+  "Invalid display scale.": "Ugyldig skærmskalering.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Skærmopstillingen kan ikke danne et sammenhængende RDP-pixellayout.",
+  "Using the primary monitor.": "Den primære skærm bruges.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Serveren deler et eksisterende skrivebord. Det vises på den primære skærm.",
+  "No active display is available.": "Ingen aktiv skærm er tilgængelig.",
+  "Too many host outputs.": "For mange skærmudgange på værten.",
+  "A display exceeds the RDP monitor size limits.": "En skærm overskrider RDP's grænser for skærmstørrelse.",
+  "Invalid display refresh rate.": "Ugyldig opdateringsfrekvens for skærmen.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Skærmopstillingen overskrider RDP's grænser for skrivebordsstørrelse.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP kræver, at skærme deler en kant; skærmopstillingen har et mellemrum."
 }

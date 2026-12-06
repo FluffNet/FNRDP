@@ -398,5 +398,17 @@
   "Enabled": "Aan",
   "Disabled": "Uit",
   "Version:": "Versie:",
-  "Network Addresses:": "Netwerkadressen:"
+  "Network Addresses:": "Netwerkadressen:",
+  "Invalid monitor coordinates.": "Ongeldige monitorcoördinaten.",
+  "The display arrangement contains overlapping monitors.": "De schermindeling bevat overlappende monitors.",
+  "Invalid display scale.": "Ongeldige schermschaal.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "De schermindeling kan geen aaneengesloten RDP-pixelindeling vormen.",
+  "Using the primary monitor.": "De primaire monitor wordt gebruikt.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "De server deelt een bestaand bureaublad. Dit wordt op de primaire monitor weergegeven.",
+  "No active display is available.": "Er is geen actief scherm beschikbaar.",
+  "Too many host outputs.": "Te veel schermuitgangen op de host.",
+  "A display exceeds the RDP monitor size limits.": "Een scherm overschrijdt de RDP-limieten voor monitorgrootte.",
+  "Invalid display refresh rate.": "Ongeldige vernieuwingsfrequentie van het scherm.",
+  "The display arrangement exceeds the RDP desktop size limits.": "De schermindeling overschrijdt de RDP-limieten voor bureaubladgrootte.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP vereist dat monitors een rand delen; de schermindeling bevat een tussenruimte."
 }

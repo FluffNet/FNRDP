@@ -398,5 +398,17 @@
   "Enabled": "Açıq",
   "Disabled": "Sönülü",
   "Version:": "Versiya:",
-  "Network Addresses:": "Şəbəkə ünvanları:"
+  "Network Addresses:": "Şəbəkə ünvanları:",
+  "Invalid monitor coordinates.": "Monitor koordinatları yanlışdır.",
+  "The display arrangement contains overlapping monitors.": "Ekran düzülüşündə üst-üstə düşən monitorlar var.",
+  "Invalid display scale.": "Ekran miqyası yanlışdır.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "Ekran düzülüşü bitişik RDP piksel düzülüşü yarada bilmir.",
+  "Using the primary monitor.": "Əsas monitor istifadə olunur.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "Server mövcud iş masasını paylaşır. O, əsas monitorda göstərilir.",
+  "No active display is available.": "Aktiv ekran mövcud deyil.",
+  "Too many host outputs.": "Hostda həddindən çox ekran çıxışı var.",
+  "A display exceeds the RDP monitor size limits.": "Ekran RDP monitor ölçüsü hədlərini aşır.",
+  "Invalid display refresh rate.": "Ekranın yenilənmə tezliyi yanlışdır.",
+  "The display arrangement exceeds the RDP desktop size limits.": "Ekran düzülüşü RDP iş masası ölçüsü hədlərini aşır.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP monitorların ortaq kənarının olmasını tələb edir; ekran düzülüşündə boşluq var."
 }

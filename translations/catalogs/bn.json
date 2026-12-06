@@ -398,5 +398,17 @@
   "Enabled": "চালু",
   "Disabled": "বন্ধ",
   "Version:": "সংস্করণ:",
-  "Network Addresses:": "নেটওয়ার্ক ঠিকানাসমূহ:"
+  "Network Addresses:": "নেটওয়ার্ক ঠিকানাসমূহ:",
+  "Invalid monitor coordinates.": "মনিটরের স্থানাঙ্ক অবৈধ।",
+  "The display arrangement contains overlapping monitors.": "প্রদর্শনের বিন্যাসে একে অপরের ওপর থাকা মনিটর রয়েছে।",
+  "Invalid display scale.": "প্রদর্শনের স্কেল অবৈধ।",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "প্রদর্শনের বিন্যাস সংলগ্ন RDP পিক্সেল বিন্যাস তৈরি করতে পারে না।",
+  "Using the primary monitor.": "প্রধান মনিটর ব্যবহার করা হচ্ছে।",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "সার্ভার একটি বিদ্যমান ডেস্কটপ ভাগ করছে। এটি প্রধান মনিটরে দেখানো হচ্ছে।",
+  "No active display is available.": "কোনো সক্রিয় প্রদর্শন উপলব্ধ নেই।",
+  "Too many host outputs.": "হোস্টে অতিরিক্ত প্রদর্শন আউটপুট রয়েছে।",
+  "A display exceeds the RDP monitor size limits.": "একটি প্রদর্শন RDP মনিটরের আকারের সীমা অতিক্রম করেছে।",
+  "Invalid display refresh rate.": "প্রদর্শনের রিফ্রেশ হার অবৈধ।",
+  "The display arrangement exceeds the RDP desktop size limits.": "প্রদর্শনের বিন্যাস RDP ডেস্কটপের আকারের সীমা অতিক্রম করেছে।",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP-এর জন্য মনিটরগুলির একটি সাধারণ প্রান্ত থাকা প্রয়োজন; প্রদর্শনের বিন্যাসে ফাঁক রয়েছে।"
 }

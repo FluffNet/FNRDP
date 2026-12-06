@@ -398,5 +398,17 @@
   "Enabled": "چالان",
   "Disabled": "بند",
   "Version:": "بڼه:",
-  "Network Addresses:": "د شبکې پتې:"
+  "Network Addresses:": "د شبکې پتې:",
+  "Invalid monitor coordinates.": "د مانیټر مختصات ناسم دي.",
+  "The display arrangement contains overlapping monitors.": "د پردو په ترتیب کې مانیټرونه یو پر بل پراته دي.",
+  "Invalid display scale.": "د پردې کچه ناسمه ده.",
+  "The display arrangement cannot form an adjoining RDP pixel layout.": "د پردو ترتیب نشي کولی د RDP نښتی پیکسل ترتیب جوړ کړي.",
+  "Using the primary monitor.": "اصلي مانیټر کارول کېږي.",
+  "The server shares an existing desktop. Showing it on the primary monitor.": "سرور یو موجود ډیسټاپ شریکوي. په اصلي مانیټر ښودل کېږي.",
+  "No active display is available.": "هیڅ فعاله پرده نشته.",
+  "Too many host outputs.": "کوربه ډېرې د پردې وتنې لري.",
+  "A display exceeds the RDP monitor size limits.": "یوه پرده د RDP مانیټر د اندازې له محدودیتونو اوړي.",
+  "Invalid display refresh rate.": "د پردې د تازه کولو کچه ناسمه ده.",
+  "The display arrangement exceeds the RDP desktop size limits.": "د پردو ترتیب د RDP ډیسټاپ د اندازې له محدودیتونو اوړي.",
+  "RDP requires monitors to share an edge; the display arrangement has a gap.": "RDP غواړي چې مانیټرونه ګډه څنډه ولري؛ د پردو په ترتیب کې تشه ده."
 }
