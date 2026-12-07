@@ -11,7 +11,9 @@ impl Decisions {
         // ERRINFO is a deliberate server refusal/termination, not a security
         // negotiation failure. Do not retry sign-in with weaker security.
         // A transport failure gets a separate, same-policy retry. TLS is the
-        // automatic compatibility floor; never turn it off after it was selected.
+        // post-failure compatibility floor; never turn it off after it was selected.
+        // Initial FreeRDP negotiation still enables legacy RDP and handles an
+        // explicit legacy-only server response before this retry policy runs.
         matches!(protocol, 8 | 2)
             && error != 0 && !matches!(error, 0x0002_000d | 0x0002_001c) && error >> 16 != 1 && !self.rejected
     }
