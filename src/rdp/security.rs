@@ -13,10 +13,10 @@ impl Decisions {
         // A transport failure gets a separate, same-policy retry. TLS is the
         // automatic compatibility floor; never turn it off after it was selected.
         matches!(protocol, 8 | 2)
-            && error != 0 && error != 0x0002_000d && error >> 16 != 1 && !self.rejected
+            && error != 0 && !matches!(error, 0x0002_000d | 0x0002_001c) && error >> 16 != 1 && !self.rejected
     }
     pub fn transport_retry(&self, error: u32) -> bool {
-        error == 0x0002_000d && !self.rejected
+        matches!(error, 0x0002_000d | 0x0002_001c) && !self.rejected
     }
     pub fn accepted(&self, host: &str, port: u16, fingerprint: &str) -> Option<u32> {
         self.accepted
@@ -63,8 +63,10 @@ mod tests {
         assert!(decisions.compatibility_retry(2, 1));
         assert!(!decisions.compatibility_retry(1, 1));
         assert!(decisions.transport_retry(0x0002_000d));
+        assert!(decisions.transport_retry(0x0002_001c));
         for protocol in [0, 1, 2, 8] {
             assert!(!decisions.compatibility_retry(protocol, 0x0002_000d));
+            assert!(!decisions.compatibility_retry(protocol, 0x0002_001c));
         }
         for error in [0, 0x0002_0009, 0x0002_000c, 0x0001_0007] {
             assert!(!decisions.transport_retry(error));
@@ -88,5 +90,6 @@ mod tests {
         assert_eq!(decisions.accepted("host", 3389, "fingerprint-b"), None);
         assert!(!decisions.compatibility_retry(8, 1));
         assert!(!decisions.transport_retry(0x0002_000d));
+        assert!(!decisions.transport_retry(0x0002_001c));
     }
 }
