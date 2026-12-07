@@ -48,7 +48,7 @@ must be checked separately from synthetic input and camera-model unit tests.
 The original failure was a missing application-lock notification: the remote
 app held a real Wayland lock, but the client had not requested one. FNRDP now
 loads a user-session KWin QML extension when an authenticated desktop session
-opens its control channel. A minimal typed Qt/KWin binding supplies the display,
+opens its control channel. A minimal Qt binding to runtime-resolved KWin accessors supplies the display,
 socket and initial lock to Rust. The Rust observer uses the public libwayland
 protocol logger to observe confirmed lock/unlock events and resource teardown.
 It never inspects protocol arguments, cursor visibility, input or clipboard data.
@@ -61,8 +61,10 @@ disconnect stops that exact script instance, including after a host crash.
 A one-shot bootstrap timeout removes an extension whose host never connects.
 No observer or recurring timer is retained between sessions.
 
-The adapter is built against KWin 6.8 or later and guards its typed binding with
-an exact runtime/build version comparison. Rebuild it with KWin SDK updates.
+Since 2026.12-2 the adapter discovers the exported accessors and Qt object
+interfaces it needs at runtime, without KWin headers, private member offsets or
+an exact build/runtime version gate. Compatible KWin updates do not require an
+adapter rebuild. See [compatibility details](../../docs/POINTER-COMPATIBILITY.md).
 Unsupported compositors retain ordinary desktop input; automatic application
 lock observation is currently implemented for KWin only. The client uses
 standard Wayland pointer constraints and relative motion.

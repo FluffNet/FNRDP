@@ -2,6 +2,11 @@
 
 Recorded: 2026-10-22
 
+Update, 2026-12-07: the pointer adapter version gate and private member-offset
+dependencies are replaced in 2026.12-2. See [pointer compatibility](POINTER-COMPATIBILITY.md).
+The implementation/evidence below records the earlier state; the broader
+release compatibility follow-up remains separate.
+
 Status: deferred. Fluff Linux's new ISO is due today, and Harry is installing
 it today. This document records future work; it does not introduce a new
 updater, change the ISO, or establish release readiness. More testing and
