@@ -23,3 +23,22 @@ The Rust resolver validates the complete accessor set before any call is made.
 Tests cover missing accessors, protocol lock/unlock, resource destruction,
 observer cleanup and bounded position replies. The live test also needs to check
 lock acquisition, game movement, release and reacquisition through an RDP client.
+
+## Live update loading
+
+Qt keeps registered QML types after a script is retired. Loading another copy
+of the same adapter from a different path must not register its type again in
+a protected module. A process-wide Qt registration marker makes that operation
+idempotent across separate plugin copies.
+
+A failed QML import can remain registered as a loaded KWin script despite never
+creating its observer socket. The host now tries the existing socket first and
+retires/reloads an inactive script only when that connection fails. A healthy
+observer is reused.
+
+On shy-pc's existing KWin 6.8.4 process, the first import was available; a
+concurrent observer was explicitly refused because the display already had an
+owner. After retiring that observer, importing a copy from another path was
+available without a protected-module registration error. The three host reader
+regressions passed. This loading fix still requires installation and a complete
+RDP game capture/release test.

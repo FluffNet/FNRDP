@@ -44,7 +44,13 @@ fn scripting(method: &str, args: &[&str]) -> Option<crate::json::J> {
         .and_then(|j| j["data"].arr().first().cloned())
 }
 fn load_script() -> bool {
-    if scripting("isScriptLoaded", &["s", SCRIPT]).is_some_and(|v| v.bool()) {
+    // This is called only after connecting to the observer socket failed.
+    // A failed QML import still counts as loaded in KWin. Retire that stale
+    // registration instead of preventing recovery for the rest of the login.
+    if scripting("isScriptLoaded", &["s", SCRIPT]).is_some_and(|v| v.bool())
+        && !scripting("unloadScript", &["s", SCRIPT]).is_some_and(|v| v.bool())
+    {
+        eprintln!("FNRDP pointer observer recovery: could not unload inactive script");
         return false;
     }
     let Ok(entrypoint) = std::fs::read_to_string("/usr/share/fnrdp/pointer/entrypoint") else {
@@ -109,10 +115,14 @@ impl Reader {
             .join(socket)
             .into_os_string();
         path.push(".fnrdp-pointer");
-        load_script();
+        let path = PathBuf::from(path);
+        let stream = connect(&path);
+        if stream.is_none() {
+            load_script();
+        }
         Self {
-            path: path.into(),
-            stream: None,
+            path,
+            stream,
             buffer: Vec::new(),
             retry: Instant::now(),
             mode: Mode::default(),
@@ -124,10 +134,11 @@ impl Reader {
     pub fn poll(&mut self) -> Mode {
         if self.stream.is_none() && Instant::now() >= self.retry {
             self.retry = Instant::now() + Duration::from_secs(1);
-            if !self.path.exists() {
-                load_script();
-            }
             self.stream = self.connect();
+            if self.stream.is_none() {
+                load_script();
+                self.stream = self.connect();
+            }
         }
         self.read_available_status()
     }

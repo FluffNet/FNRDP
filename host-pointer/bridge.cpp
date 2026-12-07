@@ -1,5 +1,6 @@
 // Qt/QML object discovery and typed calls to runtime-resolved accessors only.
 // No KWin private headers, class layouts, inline accessors or version gate.
+#include <QCoreApplication>
 #include <QQmlExtensionPlugin>
 #include <QPointer>
 #include <QPointF>
@@ -105,6 +106,17 @@ class PointerPlugin : public QQmlExtensionPlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QQmlExtensionInterface_iid)
 public:
-    void registerTypes(const char *uri) override { qmlRegisterType<PointerObserver>(uri, 1, 0, "PointerObserver"); }
+    void registerTypes(const char *uri) override {
+        // Qt can load the same build from a second path during a live upgrade
+        // or diagnostic import. The first type remains registered/protected in
+        // the engine. A process-wide Qt marker survives separate DSO copies.
+        const auto marker = QByteArray("fnrdp.pointer.registered.") + uri;
+        auto *application = QCoreApplication::instance();
+        if (application->property(marker.constData()).toBool()
+                && qmlTypeId(uri, 1, 0, "PointerObserver") >= 0) return;
+        const int type = qmlRegisterType<PointerObserver>(uri, 1, 0, "PointerObserver");
+        if (type >= 0) application->setProperty(marker.constData(), true);
+        else qCritical("FNRDP mouse locking unavailable: pointer type registration failed");
+    }
 };
 #include "bridge.moc"
