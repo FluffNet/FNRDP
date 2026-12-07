@@ -245,6 +245,17 @@ fn main() {
             } else {
                 field
             };
+            // Some libc stat fields have different widths on x86_64 and AArch64.
+            let ty = match (ty.as_str(), bytes) {
+                ("u32_or_u64", 4) => "u32",
+                ("u32_or_u64", 8) => "u64",
+                ("i32_or_i64", 4) => "i32",
+                ("i32_or_i64", 8) => "i64",
+                ("u32_or_u64" | "i32_or_i64", _) => {
+                    panic!("unsupported width {bytes} for {name}.{field}")
+                }
+                (ty, _) => ty,
+            };
             rust += &format!("pub {field}: {ty},\n");
             checks += &format!(
                 "assert!(std::mem::offset_of!({name}, {field}) == {offset}); assert!(std::mem::size_of::<{ty}>() == {bytes});\n"

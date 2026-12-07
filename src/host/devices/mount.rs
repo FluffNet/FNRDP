@@ -116,7 +116,7 @@ fn stat(value: &J) -> HostStat {
     s.st_uid = super::super::auth::uid();
     s.st_gid = unsafe { getgid() };
     s.st_size = value["size"].int();
-    s.st_blksize = BLOCK as i64;
+    s.st_blksize = BLOCK as _;
     s.st_blocks = (s.st_size + 511) / 512;
     s.st_mtim.tv_sec = value["mtime"].int();
     s.st_atim.tv_sec = value["atime"].int();
@@ -131,7 +131,7 @@ fn stat(value: &J) -> HostStat {
         s.st_mode = value["mode"].int() as u32;
         s.st_size = number("size") as i64;
         s.st_ino = number("inode");
-        s.st_nlink = number("nlink");
+        s.st_nlink = number("nlink").try_into().unwrap_or(s.st_nlink);
         if !value["owner"].bool() {
             s.st_uid = value["uid"].int() as u32;
         }
