@@ -15,6 +15,7 @@ use std::{
 };
 pub struct Reader {
     path: PathBuf,
+    adapter: PathBuf,
     stream: Option<UnixStream>,
     buffer: Vec<u8>,
     retry: Instant,
@@ -43,7 +44,7 @@ fn scripting(method: &str, args: &[&str]) -> Option<crate::json::J> {
         .then(|| crate::json::J::parse(&output.stdout).ok())?
         .and_then(|j| j["data"].arr().first().cloned())
 }
-fn load_script() -> bool {
+fn load_script(adapter: &std::path::Path) -> bool {
     // This is called only after connecting to the observer socket failed.
     // A failed QML import still counts as loaded in KWin. Retire that stale
     // registration instead of preventing recovery for the rest of the login.
@@ -53,7 +54,7 @@ fn load_script() -> bool {
         eprintln!("FNRDP pointer observer recovery: could not unload inactive script");
         return false;
     }
-    let Ok(entrypoint) = std::fs::read_to_string("/usr/share/fnrdp/pointer/entrypoint") else {
+    let Ok(entrypoint) = std::fs::read_to_string(adapter) else {
         return false;
     };
     let entrypoint = entrypoint.trim();
@@ -66,11 +67,16 @@ fn load_script() -> bool {
     {
         return false;
     }
-    let path = format!("/usr/share/fnrdp/pointer/{entrypoint}");
-    let Some(_) = scripting("loadDeclarativeScript", &["ss", &path, SCRIPT])
-        .map(|v| v.int())
-        .filter(|v| *v >= 0)
-    else {
+    let Some(directory) = adapter.parent() else {
+        return false;
+    };
+    let path = directory.join(entrypoint);
+    let Some(_) = scripting(
+        "loadDeclarativeScript",
+        &["ss", &path.to_string_lossy(), SCRIPT],
+    )
+    .map(|v| v.int())
+    .filter(|v| *v >= 0) else {
         return false;
     };
     // KWin currently allocates IDs from its script count. Removing a script
@@ -111,20 +117,32 @@ unsafe extern "C" {
 }
 impl Reader {
     pub fn new(socket: &str) -> Self {
+        Self::with_adapter(
+            socket,
+            std::path::Path::new("/usr/share/fnrdp/pointer/entrypoint"),
+        )
+    }
+    // Alternate package roots are useful for isolated compositor regressions;
+    // normal host callers always use the installed package entrypoint above.
+    pub(crate) fn with_adapter(socket: &str, adapter: &std::path::Path) -> Self {
         let mut path = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default())
             .join(socket)
             .into_os_string();
         path.push(".fnrdp-pointer");
         let path = PathBuf::from(path);
-        let stream = connect(&path);
+        let mut stream = connect(&path);
         if stream.is_none() {
-            load_script();
+            load_script(adapter);
+            stream = connect(&path);
         }
         Self {
             path,
+            adapter: adapter.into(),
             stream,
             buffer: Vec::new(),
-            retry: Instant::now(),
+            // KWin starts declarative scripts asynchronously. Do not unload a
+            // newly requested script on the first immediate host-loop poll.
+            retry: Instant::now() + Duration::from_secs(1),
             mode: Mode::default(),
         }
     }
@@ -133,12 +151,12 @@ impl Reader {
     }
     pub fn poll(&mut self) -> Mode {
         if self.stream.is_none() && Instant::now() >= self.retry {
-            self.retry = Instant::now() + Duration::from_secs(1);
             self.stream = self.connect();
             if self.stream.is_none() {
-                load_script();
+                load_script(&self.adapter);
                 self.stream = self.connect();
             }
+            self.retry = Instant::now() + Duration::from_secs(1);
         }
         self.read_available_status()
     }
@@ -323,6 +341,7 @@ mod tests {
         stream.set_nonblocking(true).unwrap();
         let mut reader = Reader {
             path: PathBuf::new(),
+            adapter: PathBuf::new(),
             stream: Some(stream),
             buffer: Vec::new(),
             retry: Instant::now() + Duration::from_secs(60),

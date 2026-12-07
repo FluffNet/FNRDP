@@ -42,3 +42,15 @@ owner. After retiring that observer, importing a copy from another path was
 available without a protected-module registration error. The three host reader
 regressions passed. This loading fix still requires installation and a complete
 RDP game capture/release test.
+
+The reader also gives asynchronous script startup one second before attempting
+to reload it. Previously, an immediate first poll could retire a script before
+its QML initialization completed. The isolated delayed-start regression observes
+two startup markers without this grace period and one with it.
+
+Run `cmake --build build --target check_pointer_adapter` for the opt-in isolated
+lifecycle suite. It uses a private virtual KWin and D-Bus session and does not
+open RDP or modify production services. It covers two package paths, bounded
+position queries, last-reader teardown, failed-import recovery, healthy observer
+reuse, observer-loss recovery and delayed QML initialization. See
+[the test instructions](../tests/pointer-adapter/README.md).
