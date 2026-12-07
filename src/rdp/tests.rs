@@ -130,15 +130,15 @@ fn automatic_security_and_compatibility_retry_use_real_system_settings() {
                 );
                 assert_eq!(
                     freerdp_settings_get_bool(settings.0, FreeRDP_NlaSecurity) != 0,
-                    !matches!(failed, Some(2 | 1))
+                    failed != Some(2)
                 );
                 assert_eq!(
                     freerdp_settings_get_bool(settings.0, FreeRDP_ExtSecurity) != 0,
-                    failed.is_none()
+                    !matches!(failed, Some(8 | 2))
                 );
                 assert_eq!(
                     freerdp_settings_get_bool(settings.0, FreeRDP_TlsSecurity) != 0,
-                    failed != Some(1)
+                    true
                 );
                 assert!(freerdp_settings_get_bool(settings.0, FreeRDP_RdpSecurity) != 0);
             }

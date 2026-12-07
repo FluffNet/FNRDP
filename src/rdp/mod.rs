@@ -757,6 +757,7 @@ pub fn run(session: &Session, owner: *mut c_void, ui: &Ui) {
                 protocol,
                 authentication,
                 compatibility_retry,
+                transport_retry: !(*r).session.stopped() && (*r).security.transport_retry(code),
                 message: freerdp_get_last_error_string(code),
                 name: freerdp_get_last_error_name(code),
             }
