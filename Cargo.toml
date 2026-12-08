@@ -1,6 +1,6 @@
 [package]
 name = "fnrdp-core"
-version = "2026.12.1"
+version = "2026.12.2"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"

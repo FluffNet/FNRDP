@@ -1,6 +1,6 @@
 pkgname=fnrdp
 pkgver=2026.12
-pkgrel=1
+pkgrel=2
 pkgdesc='Native remote desktop client and experimental host for Fluff Linux'
 arch=('x86_64' 'aarch64')
 url='https://github.com/FluffNet/FNRDP'

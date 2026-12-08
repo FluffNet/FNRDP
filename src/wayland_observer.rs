@@ -471,15 +471,54 @@ pub unsafe extern "C" fn fnrdp_pointer_position_callback(
         }
     }
 }
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn fnrdp_pointer_compatible(
-    runtime: *const c_char,
-    built: *const c_char,
-) -> bool {
-    if runtime.is_null() || built.is_null() {
-        return false;
+// Resolve only out-of-line Qt/KWin accessors. The adapter never embeds KWin
+// class layouts, member offsets or an exact compositor-version requirement.
+const INTERFACES: [&CStr; 7] = [
+    c"_ZN4KWin13WaylandServer6s_selfE",
+    c"_ZNK4KWin7DisplaycvP10wl_displayEv",
+    c"_ZNK4KWin7Display11socketNamesEv",
+    c"_ZNK4KWin13SeatInterface21focusedPointerSurfaceEv",
+    c"_ZNK4KWin16SurfaceInterface13lockedPointerEv",
+    c"_ZNK4KWin24LockedPointerV1Interface8isLockedEv",
+    c"_ZN4KWin6Effect9cursorPosEv",
+];
+fn resolve_interfaces(
+    mut resolve: impl FnMut(&CStr) -> *mut c_void,
+) -> Result<[usize; 7], &'static CStr> {
+    let mut interfaces = [0; 7];
+    for (index, name) in INTERFACES.iter().enumerate() {
+        let address = resolve(name);
+        if address.is_null() {
+            return Err(name);
+        }
+        interfaces[index] = address as usize;
     }
-    unsafe { CStr::from_ptr(runtime) == CStr::from_ptr(built) }
+    Ok(interfaces)
+}
+#[link(name = "dl")]
+unsafe extern "C" {
+    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn fnrdp_pointer_interface(index: u32) -> *mut c_void {
+    static API: OnceLock<Option<[usize; 7]>> = OnceLock::new();
+    let interfaces = API.get_or_init(|| {
+        match resolve_interfaces(|name| unsafe { dlsym(ptr::null_mut(), name.as_ptr()) }) {
+            Ok(interfaces) => Some(interfaces),
+            Err(name) => {
+                eprintln!(
+                    "FNRDP mouse locking unavailable: compositor interface {} is missing",
+                    name.to_string_lossy()
+                );
+                None
+            }
+        }
+    });
+    interfaces
+        .as_ref()
+        .and_then(|api| api.get(index as usize))
+        .copied()
+        .unwrap_or_default() as *mut c_void
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fnrdp_pointer_idle_callback(
@@ -680,6 +719,23 @@ mod tests {
             wl_display_destroy(display);
             assert!(!endpoint.exists());
             assert_eq!(reader.read(&mut [0u8; 1]).unwrap(), 0);
+        }
+    }
+    #[test]
+    fn compositor_compatibility_depends_on_accessors_not_version_numbers() {
+        let api = resolve_interfaces(|_| std::ptr::dangling_mut::<c_void>()).unwrap();
+        assert!(api.iter().all(|address| *address != 0));
+        for missing in INTERFACES {
+            assert_eq!(
+                resolve_interfaces(|name| {
+                    if name == missing {
+                        ptr::null_mut()
+                    } else {
+                        std::ptr::dangling_mut::<c_void>()
+                    }
+                }),
+                Err(missing)
+            );
         }
     }
     #[test]

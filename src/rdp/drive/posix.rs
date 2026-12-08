@@ -1,7 +1,7 @@
 //! Native filesystem semantics, only within the explicitly redirected directory.
 use crate::json::J;
 use std::{
-    ffi::CString,
+    ffi::{CString, c_char},
     fs,
     os::unix::{
         ffi::OsStrExt,
@@ -114,7 +114,7 @@ pub fn execute(root: &Path, r: &J) -> Result<J, i32> {
             unsafe extern "C" {
                 fn utimensat(
                     dir: i32,
-                    path: *const i8,
+                    path: *const c_char,
                     times: *const super::HostTimespec,
                     flags: i32,
                 ) -> i32;
@@ -191,16 +191,16 @@ pub fn execute(root: &Path, r: &J) -> Result<J, i32> {
         }
         "getxattr" | "listxattr" | "setxattr" | "removexattr" => {
             unsafe extern "C" {
-                fn lgetxattr(p: *const i8, n: *const i8, v: *mut u8, size: usize) -> isize;
-                fn llistxattr(p: *const i8, v: *mut u8, size: usize) -> isize;
+                fn lgetxattr(p: *const c_char, n: *const c_char, v: *mut u8, size: usize) -> isize;
+                fn llistxattr(p: *const c_char, v: *mut u8, size: usize) -> isize;
                 fn lsetxattr(
-                    p: *const i8,
-                    n: *const i8,
+                    p: *const c_char,
+                    n: *const c_char,
                     v: *const u8,
                     size: usize,
                     flags: i32,
                 ) -> i32;
-                fn lremovexattr(p: *const i8, n: *const i8) -> i32;
+                fn lremovexattr(p: *const c_char, n: *const c_char) -> i32;
             }
             let p = string(&p)?;
             let name = CString::new(r["name"].str()).map_err(|_| 22)?;

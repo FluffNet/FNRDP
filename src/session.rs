@@ -157,6 +157,7 @@ pub struct NativeError {
     pub protocol: u32,
     pub authentication: bool,
     pub compatibility_retry: bool,
+    pub transport_retry: bool,
     pub message: *const c_char,
     pub name: *const c_char,
 }
@@ -661,9 +662,19 @@ impl Session {
                 if self.stopped()
                     || !initial_negotiation
                     || retries >= 3
-                    || !error.compatibility_retry
+                    || !(error.compatibility_retry || error.transport_retry)
                 {
                     break false;
+                }
+                if error.transport_retry {
+                    retries += 1;
+                    (cb.cleanup)(owner);
+                    eprintln!("FNRDP startup transport recovery: attempt {retries}/3; security settings preserved; error={:#x}", error.code);
+                    status("connecting", "Connection interrupted. Reconnecting…".into());
+                    if !self.wait_for_reconnect_retry(Duration::from_millis(500)) {
+                        break false;
+                    }
+                    continue;
                 }
                 let next = crate::rdp::security::compatibility_arguments(
                     args.to_str().unwrap(),
@@ -867,6 +878,7 @@ mod tests {
             NativeError {
                 code, protocol: 1, authentication: false,
                 compatibility_retry: crate::rdp::security::Decisions::default().compatibility_retry(1, code),
+                transport_retry: false,
                 message: c"Library message".as_ptr(),
                 name: if code == 0x10005 { c"ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION".as_ptr() }
                     else { c"ERRINFO_SERVER_DENIED_CONNECTION".as_ptr() },
@@ -921,6 +933,7 @@ mod tests {
                 protocol: 2,
                 authentication,
                 compatibility_retry: false,
+                transport_retry: false,
                 message: std::ptr::null(),
                 name: std::ptr::null(),
             };
@@ -1246,6 +1259,7 @@ mod tests {
                 code: unsafe { native(p) }.code,
                 authentication: false,
                 compatibility_retry: false,
+                transport_retry: false,
                 message: c"failure".as_ptr(),
                 name: c"test".as_ptr(),
             }
@@ -1303,6 +1317,8 @@ mod tests {
             succeeds: bool,
             cancel: bool,
             cascade: bool,
+            transport: bool,
+            initial_args: Option<String>,
             attempts: usize,
             cleanups: usize,
             rejected: usize,
@@ -1323,11 +1339,19 @@ mod tests {
             let n = unsafe { native(p) };
             let args = unsafe { std::ffi::CStr::from_ptr(args) }.to_str().unwrap();
             assert!(args.lines().any(|a| a.starts_with("/sec:")
-                && a.contains(if n.attempts == 0 { "ext:on" } else { "ext:off" })));
+                && a.contains(if n.attempts == 0 || n.transport { "ext:on" } else { "ext:off" })));
             assert_eq!(
                 unsafe { std::ffi::CStr::from_ptr(password) }.to_bytes(),
                 b"test"
             );
+            assert!(args.contains("tls:on"));
+            if n.transport {
+                if let Some(initial) = &n.initial_args {
+                    assert_eq!(args, initial, "transport retry changed connection/security policy");
+                } else {
+                    n.initial_args = Some(args.into());
+                }
+            }
             n.code = 0;
             0
         }
@@ -1337,7 +1361,7 @@ mod tests {
             if n.cancel {
                 unsafe { &*n.session }.stop();
             }
-            n.code = if n.attempts == 2 && n.succeeds { 0 } else { 1 };
+            n.code = if n.attempts == 2 && n.succeeds { 0 } else if n.transport { 0x0002_000d } else { 1 };
             if n.code == 0 {
                 unsafe { &*n.session }.received_image();
             }
@@ -1352,8 +1376,9 @@ mod tests {
                     8
                 },
                 code: n.code,
-                authentication: n.code != 0,
+                authentication: n.code != 0 && !n.transport,
                 compatibility_retry: n.eligible,
+                transport_retry: n.transport,
                 message: c"failure".as_ptr(),
                 name: c"test".as_ptr(),
             }
@@ -1383,13 +1408,16 @@ mod tests {
             reconnect: |_| false,
             retry_secret: |_| panic!("No connected desktop in this test"),
         };
-        for (eligible, succeeds, cancel, cascade, attempts, rejected_count, final_state) in [
-            (true, true, false, false, 2, 0, "disconnected"),
-            (true, false, false, false, 2, 1, "error"),
-            (false, false, false, false, 1, 1, "error"),
-            (true, false, true, false, 1, 0, "disconnected"),
-            (true, false, false, true, 4, 1, "error"),
-            (true, true, false, true, 2, 0, "disconnected"),
+        for (eligible, succeeds, cancel, cascade, transport, attempts, rejected_count, final_state) in [
+            (true, true, false, false, false, 2, 0, "disconnected"),
+            (true, false, false, false, false, 2, 1, "error"),
+            (false, false, false, false, false, 1, 1, "error"),
+            (true, false, true, false, false, 1, 0, "disconnected"),
+            (true, false, false, true, false, 3, 1, "error"),
+            (true, true, false, true, false, 2, 0, "disconnected"),
+            (false, true, false, false, true, 2, 0, "disconnected"),
+            (false, false, false, false, true, 4, 0, "error"),
+            (false, false, true, false, true, 1, 0, "disconnected"),
         ] {
             let session = Session::new(
                 J::obj([
@@ -1404,6 +1432,8 @@ mod tests {
                 succeeds,
                 cancel,
                 cascade,
+                transport,
+                initial_args: None,
                 attempts: 0,
                 cleanups: 0,
                 rejected: 0,
@@ -1417,7 +1447,7 @@ mod tests {
             assert_eq!(n.states.last().unwrap(), final_state);
             assert_eq!(
                 n.states.iter().filter(|s| *s == "connected").count(),
-                usize::from(eligible && succeeds && !cancel)
+                usize::from((eligible || transport) && succeeds && !cancel)
             );
         }
     }
@@ -1622,6 +1652,7 @@ mod tests {
                 protocol: 1,
                 authentication: rejected,
                 compatibility_retry: true,
+                transport_retry: false,
                 message: c"failure".as_ptr(),
                 name: c"test".as_ptr(),
             }
