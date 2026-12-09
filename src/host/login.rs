@@ -53,6 +53,7 @@ struct Keyboard {
     caps: u32,
     num: u32,
     control: u32,
+    shift: u32,
 }
 impl Keyboard {
     fn new(layout: &str) -> Result<Self, String> {
@@ -79,13 +80,16 @@ impl Keyboard {
                 1u32.checked_shl(xkb_keymap_mod_get_index(keymap, name.as_ptr()))
                     .unwrap_or(0)
             };
-            let (caps, num, control) = (modifier(c"Lock"), modifier(c"Mod2"), modifier(c"Control"));
+            let (caps, num, control, shift) = (modifier(c"Lock"), modifier(c"Mod2"), modifier(c"Control"), modifier(c"Shift"));
             xkb_keymap_unref(keymap);
             if state.is_null() {
                 return Err("Cannot initialize sign-in keyboard state".into());
             }
-            Ok(Self { state, caps, num, control })
+            Ok(Self { state, caps, num, control, shift })
         }
+    }
+    fn shift_down(&self) -> bool {
+        unsafe { xkb_state_serialize_mods(self.state, 8) & self.shift != 0 }
     }
     fn control_down(&self) -> bool {
         unsafe { xkb_state_serialize_mods(self.state, 8) & self.control != 0 }
@@ -130,6 +134,20 @@ impl Drop for Keyboard {
         }
     }
 }
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+enum Focus { #[default] Password, Reveal, Submit }
+impl Focus {
+    fn next(self, reverse: bool) -> Self {
+        match (self, reverse) {
+            (Self::Password, false) | (Self::Submit, true) => Self::Reveal,
+            (Self::Reveal, false) | (Self::Password, true) => Self::Submit,
+            _ => Self::Password,
+        }
+    }
+    fn name(self) -> &'static str {
+        match self { Self::Password => "password", Self::Reveal => "reveal", Self::Submit => "submit" }
+    }
+}
 pub struct Screen {
     child: Child,
     root: PathBuf,
@@ -146,6 +164,8 @@ pub struct Screen {
     attempts: u32,
     submit: Option<[i64; 4]>,
     reveal_button: Option<[i64; 4]>,
+    password_field: Option<[i64; 4]>,
+    focus: Focus,
     revealed: bool,
     selected: bool,
     pub width: u32,
@@ -273,6 +293,8 @@ impl Screen {
             attempts: 0,
             submit: None,
             reveal_button: None,
+            password_field: None,
+            focus: Focus::Password,
             revealed: false,
             selected: false,
             width,
@@ -294,6 +316,7 @@ impl Screen {
             ("length", (length as i64).into()),
             ("revealed", self.revealed.into()),
             ("selected", self.selected.into()),
+            ("focus", self.focus.name().into()),
             (
                 "password",
                 if self.revealed {
@@ -335,6 +358,19 @@ impl Screen {
         self.selected = !self.secret.0.is_empty();
         let _ = self.publish();
     }
+    fn tab(&mut self) {
+        self.focus = self.focus.next(self.keyboard.shift_down());
+        self.selected = false;
+        let _ = self.publish();
+    }
+    fn activate(&mut self) {
+        if self.focus == Focus::Reveal {
+            self.revealed = !self.revealed;
+            let _ = self.publish();
+        } else {
+            self.submitted = !self.secret.0.is_empty();
+        }
+    }
     pub fn key(&mut self, flags: u16, scan: u8) {
         let Some(code) = super::input::scan_code(scan, flags) else {
             return;
@@ -344,12 +380,20 @@ impl Screen {
         if !down {
             return;
         }
+        if code == 15 && !self.keyboard.control_down() {
+            self.tab();
+            return;
+        }
+        if self.focus != Focus::Password && code != 1 {
+            if matches!(code, 28 | 96 | 57) { self.activate(); }
+            return;
+        }
         if self.keyboard.control_down() && text == "\u{1}" {
             self.select_all();
             return;
         }
         match code {
-            28 | 96 => self.submitted = !self.secret.0.is_empty(),
+            28 | 96 => self.activate(),
             14 | 111 if self.selected => {
                 self.clear();
                 let _ = self.publish();
@@ -364,6 +408,7 @@ impl Screen {
                 let _ = self.publish();
             }
             1 => {
+                self.focus = Focus::Password;
                 self.revealed = false;
                 self.clear();
                 let _ = self.publish();
@@ -375,6 +420,14 @@ impl Screen {
         if let Some(code) = self.unicode.decode(unit, flags & 0x8000 == 0) {
             if flags & 0x8000 == 0 {
                 if let Some(c) = char::from_u32(code) {
+                    if c == '\t' && !self.keyboard.control_down() {
+                        self.tab();
+                        return;
+                    }
+                    if self.focus != Focus::Password {
+                        if matches!(c, '\r' | '\n' | ' ') { self.activate(); }
+                        return;
+                    }
                     if self.keyboard.control_down() && matches!(c, '\u{1}' | 'a' | 'A') {
                         self.select_all();
                     } else {
@@ -393,8 +446,13 @@ impl Screen {
             let _ = self.publish();
             return;
         }
-        if flags & 0x9000 == 0x9000 && contains(self.submit, x, y) {
-            self.submitted = !self.secret.0.is_empty();
+        if flags & 0x9000 == 0x9000 && contains(self.password_field, x, y) {
+            self.focus = Focus::Password;
+            let _ = self.publish();
+        } else if flags & 0x9000 == 0x9000 && contains(self.submit, x, y) {
+            self.focus = Focus::Submit;
+            self.activate();
+            let _ = self.publish();
         }
     }
     pub fn submission(&mut self) -> Option<Secret> {
@@ -402,6 +460,7 @@ impl Screen {
             return None;
         }
         self.submitted = false;
+        self.focus = Focus::Password;
         self.revealed = false;
         self.selected = false;
         self.attempts += 1;
@@ -411,6 +470,7 @@ impl Screen {
     }
     pub fn rejected(&mut self) {
         self.error = true;
+        self.focus = Focus::Password;
         self.revealed = false;
         let _ = self.publish();
     }
@@ -455,6 +515,7 @@ impl Screen {
         };
         self.submit = bounds(&value["submit"]);
         self.reveal_button = bounds(&value["reveal"]);
+        self.password_field = bounds(&value["passwordField"]);
         // Acknowledge only after decoding/composition. The renderer retains
         // one pending image and coalesces newer edits until it is consumed.
         storage::atomic_write(&self.root.join("consumed.json"),
@@ -500,6 +561,18 @@ impl Drop for Screen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sign_in_focus_wraps_in_both_directions() {
+        let mut focus = Focus::Password;
+        for expected in [Focus::Reveal, Focus::Submit, Focus::Password] {
+            focus = focus.next(false);
+            assert_eq!(focus, expected);
+        }
+        for expected in [Focus::Submit, Focus::Reveal, Focus::Password] {
+            focus = focus.next(true);
+            assert_eq!(focus, expected);
+        }
+    }
     #[test]
     fn sign_in_frame_patches_preserve_pixels_and_reject_invalid_regions() {
         let mut pixels = Vec::new();
@@ -657,6 +730,45 @@ mod tests {
         )
         .unwrap();
         wait(&mut screen);
+        fn press(screen: &mut Screen, scan: u8) {
+            screen.key(0, scan);
+            screen.key(0x8000, scan);
+        }
+        press(&mut screen, 0x0f);
+        assert_eq!(read(&screen)["focus"].str(), "reveal");
+        press(&mut screen, 0x1e);
+        screen.unicode(0, 'x' as u16);
+        assert!(screen.secret.0.is_empty(), "button focus must not edit the password");
+        press(&mut screen, 0x1c);
+        assert!(screen.revealed);
+        assert!(screen.submission().is_none());
+        press(&mut screen, 0x39);
+        assert!(!screen.revealed);
+        wait(&mut screen);
+        if let Some(photo) = std::env::var_os("FNRDP_LOGIN_FOCUS_PHOTO") {
+            fs::write(photo, Image { width: screen.width as i32, height: screen.height as i32,
+                pixels: screen.pixels.clone() }.encode(1)).unwrap();
+        }
+        screen.key(0, 0x2a);
+        press(&mut screen, 0x0f);
+        assert_eq!(screen.focus, Focus::Password);
+        press(&mut screen, 0x0f);
+        assert_eq!(screen.focus, Focus::Submit);
+        screen.key(0x8000, 0x2a);
+        press(&mut screen, 0x0f);
+        assert_eq!(screen.focus, Focus::Password);
+        screen.text("focus-test");
+        press(&mut screen, 0x0f);
+        press(&mut screen, 0x0f);
+        assert_eq!(screen.focus, Focus::Submit);
+        press(&mut screen, 0x1c);
+        assert_eq!(screen.submission().unwrap().0, b"focus-test");
+        assert_eq!(screen.focus, Focus::Password);
+        press(&mut screen, 0x0f);
+        wait(&mut screen);
+        let [x, y, _, h] = screen.password_field.unwrap();
+        screen.click(0x9000, (x + 8) as u16, (y + h / 2) as u16);
+        assert_eq!(screen.focus, Focus::Password);
         screen.text("preview-test");
         assert_eq!(read(&screen)["password"].str(), "");
         toggle(&mut screen);

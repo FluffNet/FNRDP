@@ -23,6 +23,7 @@ ApplicationWindow {
     property bool passwordSelected: false
     property bool passwordShown: false
     property string passwordPreview: ""
+    property string focusedControl: "password"
     property bool failed: false
     property var region: ({ x: 0, y: 0, width: window.width, height: window.height, scale: 1 })
     function saveLayout() {}
@@ -59,15 +60,11 @@ ApplicationWindow {
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Heading {
                         Layout.fillWidth: true
-                        text: qsTr("Remote Desktop")
+                        text: "FNRDP " + qsTr("Remote Desktop")
                         level: 1
                         font.pointSize: 18
                         font.weight: Font.DemiBold
                         wrapMode: Text.Wrap
-                    }
-                    Label {
-                        text: "FNRDP"
-                        color: Kirigami.Theme.disabledTextColor
                     }
                 }
             }
@@ -87,18 +84,29 @@ ApplicationWindow {
                 // Rust supplies plaintext only after an explicit reveal click.
                 readOnly: true
                 persistentSelection: true
-                activeFocusOnTab: false
+                activeFocusOnTab: true
                 placeholderText: qsTr("Password")
                 text: window.passwordShown ? window.passwordPreview : "\u2022".repeat(Math.min(window.passwordLength, 36))
                 leftPadding: 12
-                rightPadding: revealPassword.width + Kirigami.Units.smallSpacing
+                rightPadding: revealPassword.width + 12
                 ToolButton {
                     id: revealPassword
                     anchors.right: parent.right
+                    anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.height
-                    height: parent.height
-                    focusPolicy: Qt.NoFocus
+                    width: parent.height - 4
+                    height: parent.height - 4
+                    padding: 6
+                    focusPolicy: Qt.TabFocus
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        radius: Kirigami.Units.cornerRadius
+                        color: "transparent"
+                        border.color: Kirigami.Theme.focusColor
+                        border.width: 2
+                        visible: window.focusedControl === "reveal"
+                    }
                     // The offscreen software renderer does not tint the
                     // system SVG reliably. Draw the small monochrome glyph.
                     contentItem: Canvas {
@@ -135,7 +143,8 @@ ApplicationWindow {
                     implicitHeight: Kirigami.Units.gridUnit * 2
                     radius: Kirigami.Units.cornerRadius
                     color: Kirigami.Theme.backgroundColor
-                    border.color: window.failed ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.focusColor
+                    border.color: window.failed ? Kirigami.Theme.negativeTextColor
+                        : window.focusedControl === "password" ? Kirigami.Theme.focusColor : Kirigami.Theme.disabledTextColor
                 }
             }
             Label {
@@ -152,6 +161,15 @@ ApplicationWindow {
                 text: qsTr("Sign In")
                 icon.name: window.rightToLeft ? "go-previous" : "go-next"
                 highlighted: true
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -2
+                    radius: Kirigami.Units.cornerRadius
+                    color: "transparent"
+                    border.color: Kirigami.Theme.focusColor
+                    border.width: 2
+                    visible: window.focusedControl === "submit"
+                }
             }
         }
     }
@@ -199,9 +217,13 @@ ApplicationWindow {
         window.passwordLength = state.length
         window.passwordShown = state.revealed === true
         window.passwordPreview = window.passwordShown ? state.password : ""
+        window.focusedControl = state.focus || "password"
         window.failed = state.error
         window.region = state.region
         Qt.callLater(function () {
+            const control = window.focusedControl === "reveal" ? revealPassword
+                : window.focusedControl === "submit" ? signIn : passwordDisplay
+            control.forceActiveFocus(Qt.TabFocusReason)
             if (window.passwordSelected) passwordDisplay.selectAll()
             else {
                 passwordDisplay.deselect()
@@ -221,7 +243,8 @@ ApplicationWindow {
             if (qtBridge.capture(window, window.directory + "/frame.png", 1, area)) {
                 qtBridge.io({ op: "write", path: window.directory + "/frame.json", text: JSON.stringify({ seq: window.sequence,
                     frame: { x: area.x, y: area.y, width: area.width, height: area.height },
-                    submit: window.bounds(signIn), reveal: window.bounds(revealPassword) }) })
+                    submit: window.bounds(signIn), reveal: window.bounds(revealPassword),
+                    passwordField: window.bounds(passwordDisplay) }) })
                 window.previousCard = currentCard
             }
             else { window.sequence = -1; renderRetry.restart() }
