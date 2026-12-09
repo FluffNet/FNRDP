@@ -52,6 +52,7 @@ struct Keyboard {
     state: *mut c_void,
     caps: u32,
     num: u32,
+    control: u32,
 }
 impl Keyboard {
     fn new(layout: &str) -> Result<Self, String> {
@@ -78,13 +79,16 @@ impl Keyboard {
                 1u32.checked_shl(xkb_keymap_mod_get_index(keymap, name.as_ptr()))
                     .unwrap_or(0)
             };
-            let (caps, num) = (modifier(c"Lock"), modifier(c"Mod2"));
+            let (caps, num, control) = (modifier(c"Lock"), modifier(c"Mod2"), modifier(c"Control"));
             xkb_keymap_unref(keymap);
             if state.is_null() {
                 return Err("Cannot initialize sign-in keyboard state".into());
             }
-            Ok(Self { state, caps, num })
+            Ok(Self { state, caps, num, control })
         }
+    }
+    fn control_down(&self) -> bool {
+        unsafe { xkb_state_serialize_mods(self.state, 8) & self.control != 0 }
     }
     fn synchronize(&mut self, flags: u32) {
         unsafe {
@@ -142,6 +146,7 @@ pub struct Screen {
     submit: Option<[i64; 4]>,
     reveal_button: Option<[i64; 4]>,
     revealed: bool,
+    selected: bool,
     pub width: u32,
     pub height: u32,
     region: J,
@@ -267,6 +272,7 @@ impl Screen {
             submit: None,
             reveal_button: None,
             revealed: false,
+            selected: false,
             width,
             height,
             region,
@@ -284,6 +290,7 @@ impl Screen {
             ("user", self.user.clone().into()),
             ("length", (length as i64).into()),
             ("revealed", self.revealed.into()),
+            ("selected", self.selected.into()),
             (
                 "password",
                 if self.revealed {
@@ -309,10 +316,21 @@ impl Screen {
         storage::atomic_write(&self.root.join("state.json"), &encoded.0, true)
     }
     fn text(&mut self, text: &str) {
-        if !text.chars().any(char::is_control) && self.secret.0.len() + text.len() <= 4096 {
+        let retained = if self.selected { 0 } else { self.secret.0.len() };
+        if !text.is_empty() && !text.chars().any(char::is_control) && retained + text.len() <= 4096 {
+            if self.selected { self.clear(); }
             self.secret.0.extend_from_slice(text.as_bytes());
             let _ = self.publish();
         }
+    }
+    fn clear(&mut self) {
+        crate::crypto::erase(&mut self.secret.0);
+        self.secret.0.clear();
+        self.selected = false;
+    }
+    fn select_all(&mut self) {
+        self.selected = !self.secret.0.is_empty();
+        let _ = self.publish();
     }
     pub fn key(&mut self, flags: u16, scan: u8) {
         let Some(code) = super::input::scan_code(scan, flags) else {
@@ -323,8 +341,16 @@ impl Screen {
         if !down {
             return;
         }
+        if self.keyboard.control_down() && text == "\u{1}" {
+            self.select_all();
+            return;
+        }
         match code {
             28 | 96 => self.submitted = !self.secret.0.is_empty(),
+            14 | 111 if self.selected => {
+                self.clear();
+                let _ = self.publish();
+            }
             14 => {
                 if let Ok(value) = std::str::from_utf8(&self.secret.0) {
                     if let Some((at, _)) = value.char_indices().next_back() {
@@ -336,8 +362,7 @@ impl Screen {
             }
             1 => {
                 self.revealed = false;
-                crate::crypto::erase(&mut self.secret.0);
-                self.secret.0.clear();
+                self.clear();
                 let _ = self.publish();
             }
             _ => self.text(&text),
@@ -347,7 +372,11 @@ impl Screen {
         if let Some(code) = self.unicode.decode(unit, flags & 0x8000 == 0) {
             if flags & 0x8000 == 0 {
                 if let Some(c) = char::from_u32(code) {
-                    self.text(&c.to_string());
+                    if self.keyboard.control_down() && matches!(c, '\u{1}' | 'a' | 'A') {
+                        self.select_all();
+                    } else {
+                        self.text(&c.to_string());
+                    }
                 }
             }
         }
@@ -371,6 +400,7 @@ impl Screen {
         }
         self.submitted = false;
         self.revealed = false;
+        self.selected = false;
         self.attempts += 1;
         let secret = std::mem::replace(&mut self.secret, Secret(Vec::with_capacity(4096)));
         let _ = self.publish();
@@ -468,6 +498,20 @@ mod tests {
         assert_eq!(fr.key(16, true), "a");
     }
     #[test]
+    fn select_all_keyboard_uses_control_state_and_layout() {
+        for (layout, a) in [("us", 30), ("fr", 16)] {
+            let mut keyboard = Keyboard::new(layout).unwrap();
+            assert!(!keyboard.control_down());
+            keyboard.key(29, true);
+            assert!(keyboard.control_down());
+            assert_eq!(keyboard.key(a, true), "\u{1}");
+            keyboard.key(a, false);
+            keyboard.key(29, false);
+            assert!(!keyboard.control_down());
+            assert_eq!(keyboard.key(a, true), "a");
+        }
+    }
+    #[test]
     fn sign_in_honors_client_numlock_and_capslock() {
         for layout in ["us", "il"] {
             let mut keyboard = Keyboard::new(layout).unwrap();
@@ -549,5 +593,51 @@ mod tests {
         assert_eq!(read(&screen)["length"].int(), 0);
         assert!(!read(&screen)["revealed"].bool());
         assert_eq!(read(&screen)["password"].str(), "");
+
+        // Left/right Control, Unicode input, replacement and both deletion keys
+        // exercise the real Rust input path and offscreen QML renderer.
+        for control_flags in [0, 0x100] {
+            for deletion in [(0, 0x0e), (0x100, 0x53)] {
+                screen.text("old-סיסמה");
+                screen.key(control_flags, 0x1d);
+                screen.key(0, 0x1e);
+                screen.key(0x8000, 0x1e);
+                screen.key(control_flags | 0x8000, 0x1d);
+                assert!(read(&screen)["selected"].bool());
+                assert_eq!(read(&screen)["password"].str(), "");
+                wait(&mut screen);
+                if let Some(photo) = std::env::var_os("FNRDP_LOGIN_SELECTION_PHOTO") {
+                    fs::copy(screen.root.join("frame.png"), photo).unwrap();
+                }
+                screen.key(deletion.0, deletion.1);
+                assert_eq!(read(&screen)["length"].int(), 0);
+                assert!(!read(&screen)["selected"].bool());
+            }
+        }
+        screen.text("old");
+        screen.key(0, 0x1d);
+        screen.unicode(0, 1);
+        screen.key(0x8000, 0x1d);
+        screen.unicode(0, 'א' as u16);
+        assert_eq!(screen.secret.0, "א".as_bytes());
+        screen.key(0, 0x1d);
+        screen.key(0, 0x1e);
+        screen.key(0x8000, 0x1e);
+        screen.key(0x8000, 0x1d);
+        screen.key(0, 0x30);
+        screen.key(0x8000, 0x30);
+        assert_eq!(screen.secret.0, b"b");
+        assert!(!screen.selected);
+        screen.key(0, 0x0e);
+        assert!(screen.secret.0.is_empty());
+        screen.text("submit-selected");
+        screen.key(0, 0x1d);
+        screen.key(0, 0x1e);
+        screen.key(0x8000, 0x1e);
+        screen.key(0x8000, 0x1d);
+        screen.key(0, 0x1c);
+        assert_eq!(screen.submission().unwrap().0, b"submit-selected");
+        assert!(!screen.selected);
+        wait(&mut screen);
     }
 }

@@ -20,6 +20,7 @@ ApplicationWindow {
     property int sequence: -1
     property string account: ""
     property int passwordLength: 0
+    property bool passwordSelected: false
     property bool passwordShown: false
     property string passwordPreview: ""
     property bool failed: false
@@ -85,6 +86,7 @@ ApplicationWindow {
                 horizontalAlignment: TextInput.AlignLeft
                 // Rust supplies plaintext only after an explicit reveal click.
                 readOnly: true
+                persistentSelection: true
                 activeFocusOnTab: false
                 placeholderText: qsTr("Password")
                 text: window.passwordShown ? window.passwordPreview : "\u2022".repeat(Math.min(window.passwordLength, 36))
@@ -164,12 +166,18 @@ ApplicationWindow {
             if (state.seq === window.sequence) return
             window.sequence = state.seq
             window.account = state.user
+            window.passwordSelected = state.selected === true
             window.passwordLength = state.length
             window.passwordShown = state.revealed === true
             window.passwordPreview = window.passwordShown ? state.password : ""
             window.failed = state.error
             window.region = state.region
             Qt.callLater(function () {
+                if (window.passwordSelected) passwordDisplay.selectAll()
+                else {
+                    passwordDisplay.deselect()
+                    passwordDisplay.cursorPosition = passwordDisplay.length
+                }
                 if (qtBridge.capture(window, window.directory + "/frame.png"))
                     qtBridge.io({ op: "write", path: window.directory + "/frame.json", text: JSON.stringify({ seq: window.sequence,
                         submit: window.bounds(signIn), reveal: window.bounds(revealPassword) }) })
