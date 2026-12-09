@@ -140,6 +140,7 @@ pub struct Screen {
     unicode: super::input::Unicode,
     seq: u64,
     frame_seq: i64,
+    pixels: Vec<u8>,
     submitted: bool,
     error: bool,
     attempts: u32,
@@ -266,6 +267,7 @@ impl Screen {
             unicode: Default::default(),
             seq: 0,
             frame_seq: -1,
+            pixels: Vec::new(),
             submitted: false,
             error: false,
             attempts: 0,
@@ -287,6 +289,7 @@ impl Screen {
             .unwrap_or(0);
         let mut value = J::obj([
             ("seq", (self.seq as i64).into()),
+            ("partialFrames", true.into()),
             ("user", self.user.clone().into()),
             ("length", (length as i64).into()),
             ("revealed", self.revealed.into()),
@@ -425,9 +428,14 @@ impl Screen {
         }
         let bytes = storage::read(&self.root.join("frame.png"), 64 * 1024 * 1024).ok()?;
         let image = Image::decode(&bytes, 1);
-        if (image.width, image.height) != (self.width as i32, self.height as i32) {
-            return None;
-        }
+        let area = &value["frame"];
+        // First frame is complete. Later frames may replace a bounded region,
+        // including the previous card position after a layout/error change.
+        let (x, y, width, height) = if area["width"].int() > 0 {
+            (area["x"].int(), area["y"].int(), area["width"].int(), area["height"].int())
+        } else { (0, 0, i64::from(self.width), i64::from(self.height)) };
+        if !apply_frame(&mut self.pixels, self.width, self.height,
+            [x, y, width, height], &image) { return None; }
         let bounds = |button: &J| {
             let bounds = [
                 button["x"].int(),
@@ -447,9 +455,35 @@ impl Screen {
         };
         self.submit = bounds(&value["submit"]);
         self.reveal_button = bounds(&value["reveal"]);
+        // Acknowledge only after decoding/composition. The renderer retains
+        // one pending image and coalesces newer edits until it is consumed.
+        storage::atomic_write(&self.root.join("consumed.json"),
+            J::obj([("seq", seq.into())]).encode().as_bytes(), true).ok()?;
         self.frame_seq = seq;
-        Some((self.width, self.height, image.pixels))
+        Some((self.width, self.height, self.pixels.clone()))
     }
+}
+fn apply_frame(pixels: &mut Vec<u8>, width: u32, height: u32, area: [i64; 4], image: &Image) -> bool {
+    let [x, y, w, h] = area;
+    let full = x == 0 && y == 0 && w == i64::from(width) && h == i64::from(height);
+    let Some(size) = (width as usize).checked_mul(height as usize).and_then(|n| n.checked_mul(4)) else { return false; };
+    if x < 0 || y < 0 || w <= 0 || h <= 0 || w > i64::from(width) || h > i64::from(height)
+        || x > i64::from(width) - w || y > i64::from(height) - h
+        || (i64::from(image.width), i64::from(image.height)) != (w, h)
+        || image.pixels.len() != (w as usize) * (h as usize) * 4
+        || (!full && pixels.len() != size) { return false; }
+    if full {
+        pixels.clear();
+        pixels.extend_from_slice(&image.pixels);
+    } else {
+        let stride = width as usize * 4;
+        let row = w as usize * 4;
+        for line in 0..h as usize {
+            let offset = (y as usize + line) * stride + x as usize * 4;
+            pixels[offset..offset + row].copy_from_slice(&image.pixels[line * row..(line + 1) * row]);
+        }
+    }
+    true
 }
 fn contains(bounds: Option<[i64; 4]>, x: u16, y: u16) -> bool {
     bounds.is_some_and(|[left, top, width, height]| {
@@ -466,6 +500,24 @@ impl Drop for Screen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sign_in_frame_patches_preserve_pixels_and_reject_invalid_regions() {
+        let mut pixels = Vec::new();
+        let patch = Image { width: 1, height: 1, pixels: vec![9; 4] };
+        assert!(!apply_frame(&mut pixels, 3, 2, [1, 0, 1, 1], &patch));
+        let full = Image { width: 3, height: 2, pixels: vec![1; 24] };
+        assert!(apply_frame(&mut pixels, 3, 2, [0, 0, 3, 2], &full));
+        assert!(apply_frame(&mut pixels, 3, 2, [1, 1, 1, 1], &patch));
+        assert_eq!(&pixels[16..20], &[9; 4]);
+        assert_eq!(&pixels[..16], &[1; 16]);
+        assert_eq!(&pixels[20..], &[1; 4]);
+        let expected = pixels.clone();
+        for area in [[-1, 0, 1, 1], [3, 0, 1, 1], [0, 2, 1, 1],
+            [0, 0, i64::MAX, 1], [0, 0, 2, 1], [0, 0, 0, 1]] {
+            assert!(!apply_frame(&mut pixels, 3, 2, area, &patch));
+            assert_eq!(pixels, expected);
+        }
+    }
     #[test]
     fn sign_in_uses_primary_monitor_with_negative_origin_and_portrait_layout() {
         let mut monitors: [crate::rdp::abi::Monitor; 2] = crate::rdp::abi::zero();
@@ -534,6 +586,43 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Requires the isolated real sign-in renderer; measures input-to-frame latency"]
+    fn real_sign_in_input_latency() {
+        let (width, height) = if std::env::var_os("FNRDP_LOGIN_BENCH_4K").is_some() {
+            (3840, 2160)
+        } else { (1280, 720) };
+        let mut screen = Screen::new("latency test", width, height, 0x0409,
+            primary_region(&[], width, height)).unwrap();
+        fn wait(screen: &mut Screen) {
+            let start = Instant::now();
+            loop {
+                if screen.frame().is_some() && screen.frame_seq == screen.seq as i64 { return; }
+                assert!(start.elapsed() < Duration::from_secs(12), "render timed out");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        wait(&mut screen);
+        let mut timings = Vec::new();
+        for _ in 0..24 {
+            // Vary the phase relative to the old 50ms polling timer.
+            std::thread::sleep(Duration::from_millis(7));
+            let start = Instant::now();
+            screen.text("x");
+            wait(&mut screen);
+            timings.push(start.elapsed().as_secs_f64() * 1000.0);
+        }
+        timings.sort_by(f64::total_cmp);
+        println!("SIGNIN_LATENCY {width}x{height} samples={} median_ms={:.2} p95_ms={:.2} max_ms={:.2}",
+            timings.len(), timings[12], timings[22], timings[23]);
+        for _ in 0..100 { screen.text("x"); }
+        wait(&mut screen);
+        assert_eq!(screen.frame_seq, screen.seq as i64, "burst must reach latest state");
+        let seq = screen.frame_seq;
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(screen.frame().is_none(), "idle sign-in must not produce extra frames");
+        assert_eq!(screen.frame_seq, seq);
+    }
+    #[test]
     #[ignore = "Requires FNRDP_LOGIN_APP and a private FNRDP_HOST_RUNTIME for the real offscreen Qt screen"]
     fn real_sign_in_eye_hides_on_submit_rejection_and_escape() {
         fn wait(screen: &mut Screen) {
@@ -577,7 +666,8 @@ mod tests {
         assert_eq!(read(&screen)["password"].str(), "");
         wait(&mut screen);
         if let Some(photo) = std::env::var_os("FNRDP_LOGIN_TEST_PHOTO") {
-            fs::copy(screen.root.join("frame.png"), photo).unwrap();
+            fs::write(photo, Image { width: screen.width as i32, height: screen.height as i32,
+                pixels: screen.pixels.clone() }.encode(1)).unwrap();
         }
         toggle(&mut screen);
         screen.key(0, 0x1c);
@@ -607,7 +697,8 @@ mod tests {
                 assert_eq!(read(&screen)["password"].str(), "");
                 wait(&mut screen);
                 if let Some(photo) = std::env::var_os("FNRDP_LOGIN_SELECTION_PHOTO") {
-                    fs::copy(screen.root.join("frame.png"), photo).unwrap();
+                    fs::write(photo, Image { width: screen.width as i32, height: screen.height as i32,
+                pixels: screen.pixels.clone() }.encode(1)).unwrap();
                 }
                 screen.key(deletion.0, deletion.1);
                 assert_eq!(read(&screen)["length"].int(), 0);
@@ -639,5 +730,26 @@ mod tests {
         assert_eq!(screen.submission().unwrap().0, b"submit-selected");
         assert!(!screen.selected);
         wait(&mut screen);
+        // An older host never advertises partial frames or acknowledges them.
+        // The upgraded renderer must keep producing complete images for it.
+        let mut legacy = read(&screen);
+        if let J::Object(fields) = &mut legacy { fields.remove("partialFrames"); }
+        for next in [screen.seq + 1, screen.seq + 2] {
+            if let J::Object(fields) = &mut legacy {
+                fields.insert("seq".into(), (next as i64).into());
+                fields.insert("length".into(), 4.into());
+            }
+            storage::atomic_write(&screen.root.join("state.json"), legacy.encode().as_bytes(), true).unwrap();
+            let start = Instant::now();
+            loop {
+                let meta = J::parse(&storage::read(&screen.root.join("frame.json"), 1024).unwrap()).unwrap();
+                if meta["seq"].int() == next as i64 { break; }
+                assert!(start.elapsed() < Duration::from_secs(12), "legacy renderer stalled");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let bytes = storage::read(&screen.root.join("frame.png"), 64 * 1024 * 1024).unwrap();
+            let image = Image::decode(&bytes, 1);
+            assert_eq!((image.width, image.height), (1280, 720));
+        }
     }
 }

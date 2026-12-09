@@ -3,6 +3,7 @@
 #include "rust_core.h"
 #include "clipboard_image.h"
 #include <QApplication>
+#include <QImageWriter>
 #include <QClipboard>
 #include <QMimeData>
 #include <QQuickItem>
@@ -26,11 +27,19 @@ QObject *UiTools::find(QObject *root,QString name){
     if(auto *item=qobject_cast<QQuickItem *>(root))for(auto *child:item->childItems())if(auto *found=find(child,name))return found;
     return nullptr;
 }
-bool UiTools::capture(QObject *object,QString path){
+bool UiTools::watchDirectory(QString path){
+    connect(&files,&QFileSystemWatcher::directoryChanged,this,&UiTools::directoryChanged,Qt::UniqueConnection);
+    return files.directories().contains(path)||files.addPath(path);
+}
+bool UiTools::capture(QObject *object,QString path,int compression,QRectF region){
     auto *window=qobject_cast<QQuickWindow *>(object);
     if(auto *item=qobject_cast<QQuickItem *>(object))window=item->window();
     if(!window&&object){auto *content=object->property("contentItem").value<QObject *>();if(auto *item=qobject_cast<QQuickItem *>(content))window=item->window();}
-    return window&&window->grabWindow().save(path,"PNG");
+    if(!window)return false;
+    auto image=window->grabWindow();
+    if(!region.isEmpty())image=image.copy(region.toAlignedRect().intersected(image.rect()));
+    if(compression<0)return image.save(path,"PNG");
+    QImageWriter writer(path,"PNG");writer.setCompression(compression);return writer.write(image);
 }
 void UiTools::click(QQuickItem *item){if(!item||!item->window())return;auto *w=item->window();const auto p=item->mapToScene(QPointF(item->width()/2,item->height()/2));mouse(w,0,p,0);mouse(w,1,p,1);mouse(w,2,p,0);}
 void UiTools::mouse(QQuickWindow *w,int kind,QPointF p,int buttons){if(!w)return;const auto type=kind==1?QEvent::MouseButtonPress:kind==2?QEvent::MouseButtonRelease:QEvent::MouseMove;QMouseEvent event(type,p,w->mapToGlobal(p.toPoint()),kind==0?Qt::NoButton:Qt::LeftButton,Qt::MouseButtons(buttons),Qt::NoModifier);QCoreApplication::sendEvent(w,&event);}

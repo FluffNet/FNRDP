@@ -155,34 +155,76 @@ ApplicationWindow {
             }
         }
     }
-    Timer {
-        interval: 50
-        running: true
-        repeat: true
-        onTriggered: {
-            const reply = qtBridge.io({ op: "read", path: window.directory + "/state.json" })
-            if (reply.error) return
-            const state = JSON.parse(reply.value)
-            if (state.seq === window.sequence) return
-            window.sequence = state.seq
-            window.account = state.user
-            window.passwordSelected = state.selected === true
-            window.passwordLength = state.length
-            window.passwordShown = state.revealed === true
-            window.passwordPreview = window.passwordShown ? state.password : ""
-            window.failed = state.error
-            window.region = state.region
-            Qt.callLater(function () {
-                if (window.passwordSelected) passwordDisplay.selectAll()
-                else {
-                    passwordDisplay.deselect()
-                    passwordDisplay.cursorPosition = passwordDisplay.length
-                }
-                if (qtBridge.capture(window, window.directory + "/frame.png"))
-                    qtBridge.io({ op: "write", path: window.directory + "/frame.json", text: JSON.stringify({ seq: window.sequence,
-                        submit: window.bounds(signIn), reveal: window.bounds(revealPassword) }) })
-                else window.sequence = -1
-            })
+    property bool partialFrames: false
+    property var previousCard: null
+    property bool watchingState: false
+    Component.onCompleted: {
+        watchingState = qtBridge.watchDirectory(window.directory)
+        refreshState()
+    }
+    Connections {
+        target: qtBridge
+        function onDirectoryChanged(path) {
+            if (path === window.directory) window.refreshState()
         }
+    }
+    // Retry only when startup/capture is not ready or notifications unavailable.
+    Timer {
+        id: renderRetry
+        interval: 16
+        onTriggered: window.refreshState()
+    }
+    Timer {
+        interval: 16
+        running: !window.watchingState
+        repeat: true
+        onTriggered: window.refreshState()
+    }
+    function refreshState() {
+        const reply = qtBridge.io({ op: "read", path: window.directory + "/state.json" })
+        if (reply.error) { renderRetry.restart(); return }
+        const state = JSON.parse(reply.value)
+        if (state.seq === window.sequence) return
+        if (state.partialFrames === true && window.sequence >= 0) {
+            const consumed = qtBridge.io({ op: "read", path: window.directory + "/consumed.json" })
+            if (consumed.error || JSON.parse(consumed.value).seq !== window.sequence) {
+                renderRetry.restart()
+                return
+            }
+        }
+        window.partialFrames = state.partialFrames === true
+        window.sequence = state.seq
+        window.account = state.user
+        window.passwordSelected = state.selected === true
+        window.passwordLength = state.length
+        window.passwordShown = state.revealed === true
+        window.passwordPreview = window.passwordShown ? state.password : ""
+        window.failed = state.error
+        window.region = state.region
+        Qt.callLater(function () {
+            if (window.passwordSelected) passwordDisplay.selectAll()
+            else {
+                passwordDisplay.deselect()
+                passwordDisplay.cursorPosition = passwordDisplay.length
+            }
+            const currentCard = window.bounds(card)
+            let area = Qt.rect(0, 0, window.width, window.height)
+            if (window.partialFrames && window.previousCard) {
+                const left = Math.max(0, Math.min(currentCard.x, window.previousCard.x) - 2)
+                const top = Math.max(0, Math.min(currentCard.y, window.previousCard.y) - 2)
+                const right = Math.min(window.width, Math.max(currentCard.x + currentCard.width,
+                    window.previousCard.x + window.previousCard.width) + 2)
+                const bottom = Math.min(window.height, Math.max(currentCard.y + currentCard.height,
+                    window.previousCard.y + window.previousCard.height) + 2)
+                area = Qt.rect(left, top, right - left, bottom - top)
+            }
+            if (qtBridge.capture(window, window.directory + "/frame.png", 1, area)) {
+                qtBridge.io({ op: "write", path: window.directory + "/frame.json", text: JSON.stringify({ seq: window.sequence,
+                    frame: { x: area.x, y: area.y, width: area.width, height: area.height },
+                    submit: window.bounds(signIn), reveal: window.bounds(revealPassword) }) })
+                window.previousCard = currentCard
+            }
+            else { window.sequence = -1; renderRetry.restart() }
+        })
     }
 }

@@ -1,7 +1,9 @@
 #pragma once
 // Generic Qt/QML integration operations; all test scenarios are Rust or QML.
 #include <QObject>
+#include <QFileSystemWatcher>
 #include <QPointF>
+#include <QRectF>
 #include <QVariantMap>
 class Backend;
 class QQuickItem;
@@ -14,7 +16,8 @@ public:
     using QObject::QObject;
     Q_INVOKABLE QVariantMap takeBoot();
     Q_INVOKABLE QObject *find(QObject *root,QString name);
-    Q_INVOKABLE bool capture(QObject *view,QString path);
+    Q_INVOKABLE bool capture(QObject *view,QString path,int compression=-1,QRectF region={});
+    Q_INVOKABLE bool watchDirectory(QString path);
     Q_INVOKABLE QVariantMap io(QVariantMap request);
     Q_INVOKABLE void finish(int code);
     Q_INVOKABLE QString snapshot(QQuickWindow *window);
@@ -29,5 +32,9 @@ public:
     QVariantMap clipboard() const;
     QString desktop() const;
     void watchClipboard();
-signals:void clipboardChanged();
+signals:
+    void clipboardChanged();
+    void directoryChanged(QString path);
+private:
+    QFileSystemWatcher files{this};
 };
