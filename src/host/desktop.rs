@@ -792,6 +792,7 @@ unsafe extern "C" {
 }
 struct CaptureWake {
     event: usize,
+    retain_for_preparation: bool,
     feed:std::sync::Arc<feed::Feed>,
     sample: std::sync::Mutex<std::collections::VecDeque<(usize,u64)>>,
     cadence: std::sync::Mutex<crate::cadence::Cadence>,
@@ -802,9 +803,9 @@ impl CaptureWake {
             unsafe{SetEvent(self.event as *mut c_void);}
         }
     }
-    fn new(width:u32,height:u32)->Self {
+    fn new(width:u32,height:u32,retain_for_preparation:bool)->Self {
         let event=unsafe{CreateEventA(ptr::null_mut(),1,0,ptr::null()) as usize};
-        Self{event,feed:std::sync::Arc::new(feed::Feed::new(event,width,height)),sample:std::sync::Mutex::default(),cadence:std::sync::Mutex::default()}
+        Self{event,retain_for_preparation,feed:std::sync::Arc::new(feed::Feed::new(event,width,height)),sample:std::sync::Mutex::default(),cadence:std::sync::Mutex::default()}
     }
     fn take(&self) -> *mut c_void {
         let mut sample = self.sample.lock().unwrap();
@@ -826,7 +827,10 @@ impl CaptureWake {
                 return;
             }
             let mut pending = self.sample.lock().unwrap();
-            let sequence=self.feed.offer(sample);
+            // CPU composition consumes the sample synchronously. Keeping a
+            // second history for an unused GPU preparation worker pins scarce
+            // PipeWire pool buffers even after composition has finished.
+            let sequence=self.feed.offer(sample,self.retain_for_preparation);
             self.cadence.lock().unwrap().record(std::time::Instant::now());
             pending.push_back((sample as usize,sequence));
             while pending.len()>2 {gst_mini_object_unref(pending.pop_front().unwrap().0 as *mut c_void);}
@@ -969,7 +973,7 @@ impl Capture {
                 sink,
                 cursor: None,
                 refresh_rate: std::cell::Cell::new(60.0),
-                wake: Box::new(CaptureWake::new(width,height)),
+                wake: Box::new(CaptureWake::new(width,height,std::env::var("FNRDP_HOST_DMABUF").as_deref()==Ok("1"))),
             };
             if capture.wake.event == 0 {
                 return Err("Cannot create capture notification".into());
@@ -1111,6 +1115,31 @@ mod capture_tests {
         fn write(fd:i32,bytes:*const c_void,size:usize)->isize;
         fn close(fd:i32)->i32;
         fn WaitForSingleObject(event:*mut c_void,timeout:u32)->u32;
+        fn gst_mini_object_weak_ref(object:*mut c_void,notify:unsafe extern "C" fn(*mut c_void,*mut c_void),data:*mut c_void);
+    }
+    #[test]
+    fn cpu_capture_returns_pool_buffers_without_waiting_for_another_update() {
+        use std::sync::atomic::{AtomicBool,Ordering};
+        unsafe extern "C" fn released(data:*mut c_void,_:*mut c_void) {
+            unsafe { &*data.cast::<AtomicBool>() }.store(true,Ordering::Release);
+        }
+        unsafe {
+            gst_init(ptr::null_mut(),ptr::null_mut());
+            let wake=CaptureWake::new(0,0,false);
+            for _ in 0..8 {
+                let returned=AtomicBool::new(false);
+                let buffer=gst_buffer_new_allocate(ptr::null_mut(),16,ptr::null_mut());
+                gst_mini_object_weak_ref(buffer,released,(&returned as *const AtomicBool).cast_mut().cast());
+                let sample=gst_sample_new(buffer,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
+                gst_mini_object_unref(buffer);
+                wake.offer(sample);
+                assert!(!returned.load(Ordering::Acquire));
+                let frame=wake.take();assert_eq!(frame,sample);
+                gst_mini_object_unref(frame);
+                assert!(returned.load(Ordering::Acquire),"CPU capture must return the final pool buffer while idle");
+                assert!(wake.take().is_null());
+            }
+        }
     }
     #[test]
     fn completed_image_can_precede_a_pending_gpu_image_without_losing_the_final_frame() {
@@ -1126,7 +1155,7 @@ mod capture_tests {
             let buffer=gst_buffer_new_allocate(ptr::null_mut(),0,ptr::null_mut());
             gst_buffer_append_memory(buffer,memory);
             let latest=gst_sample_new(buffer,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
-            let wake=CaptureWake::new(0,0);
+            let wake=CaptureWake::new(0,0,true);
             wake.offer(old);wake.offer(latest);
             assert_eq!(wake.take(),old);
             wake.notify_ready();
@@ -1149,7 +1178,7 @@ mod capture_tests {
             gst_init(ptr::null_mut(),ptr::null_mut());
             let buffer=gst_buffer_new_allocate(ptr::null_mut(),16,ptr::null_mut());
             let sample=gst_sample_new(buffer,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
-            let wake=CaptureWake::new(0,0);wake.offer(sample);
+            let wake=CaptureWake::new(0,0,true);wake.offer(sample);
             let first=wake.take();assert_eq!(first,sample);
             assert!(wake.take().is_null());
             wake.feed.mark_prepared(true);
@@ -1165,14 +1194,14 @@ mod capture_tests {
             gst_init(ptr::null_mut(),ptr::null_mut());
             let buffer=gst_buffer_new_allocate(ptr::null_mut(),16,ptr::null_mut());
             let sample=gst_sample_new(buffer,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
-            let wake=CaptureWake::new(0,0);wake.offer(sample);wake.feed.encoded(1);
+            let wake=CaptureWake::new(0,0,true);wake.offer(sample);wake.feed.encoded(1);
             assert!(wake.take().is_null());gst_mini_object_unref(buffer);
         }
     }
     #[test]
     fn capture_preparation_wait_can_be_stopped_while_the_desktop_is_idle() {
         use std::sync::{Arc,atomic::{AtomicBool,Ordering},mpsc};
-        let wake=CaptureWake::new(0,0);let feed=wake.feed.clone();
+        let wake=CaptureWake::new(0,0,true);let feed=wake.feed.clone();
         let stop=Arc::new(AtomicBool::new(false));let stopping=stop.clone();
         let (done,finished)=mpsc::channel();
         let thread=std::thread::spawn(move||{assert!(feed.next(0,&stopping).is_none());done.send(()).unwrap();});
@@ -1187,7 +1216,7 @@ mod capture_tests {
             gst_init(ptr::null_mut(),ptr::null_mut());
             let buffer=gst_buffer_new_allocate(ptr::null_mut(),16,ptr::null_mut());
             let sample=gst_sample_new(buffer,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
-            let wake=CaptureWake::new(0,0);wake.offer(sample);
+            let wake=CaptureWake::new(0,0,true);wake.offer(sample);
             let stopping=AtomicBool::new(false);
             let initial=wake.feed.next(0,&stopping).unwrap();assert_eq!(initial.sequence,1);
             wake.feed.encoded(1);wake.feed.request_latest(1);
@@ -1205,7 +1234,7 @@ mod capture_tests {
             gst_buffer_set_flags(gap,crate::rdp::abi::GST_BUFFER_FLAG_GAP);
             let sample= gst_sample_new(buffer,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
             let cursor= gst_sample_new(gap,ptr::null_mut(),ptr::null_mut(),ptr::null_mut());
-            let wake=CaptureWake::new(0,0);
+            let wake=CaptureWake::new(0,0,true);
             wake.offer(sample);wake.offer(cursor);
             assert_eq!(wake.take(),sample);
             assert!(wake.take().is_null());

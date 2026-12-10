@@ -25,12 +25,14 @@ impl Feed {
     ///
     /// # Safety
     /// The caller must hold a live GStreamer sample reference for this call.
-    pub unsafe fn offer(&self,sample:*mut c_void)->u64 {
+    pub unsafe fn offer(&self,sample:*mut c_void,retain:bool)->u64 {
         let mut state=self.state.lock().unwrap();state.sequence+=1;let sequence=state.sequence;
-        unsafe{super::gst_mini_object_ref(sample);}
-        state.frames.push_back(Sample{reference:sample as usize,sequence});
-        while state.frames.len()>2 {state.frames.pop_front();}
-        self.changed.notify_all();
+        if retain {
+            unsafe{super::gst_mini_object_ref(sample);}
+            state.frames.push_back(Sample{reference:sample as usize,sequence});
+            while state.frames.len()>2 {state.frames.pop_front();}
+            self.changed.notify_all();
+        }
         sequence
     }
     pub fn next(&self,after:u64,stop:&AtomicBool)->Option<Sample> {
