@@ -35,3 +35,10 @@ codec change, or compression change is introduced.
 
 These are reproduction-specific results, not proof against every possible
 stale-image failure or validation of every optional DMA-BUF configuration.
+
+The clean installed host was then tested without the temporary tracing or
+comparison environment. Three additional closing-window trials through the
+ARM client's decoded framebuffer cleared correctly. The complete package file
+inventory was checked against the previous test package, authentication was
+accepted, and the normal host service remained active. A temporary packaging
+omission of the PAM configuration was corrected before these final trials.
