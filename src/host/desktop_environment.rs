@@ -1,4 +1,4 @@
-//! Restore app activation from the retained compositor, not a second launcher.
+//! Publish seat context at startup and restore activation from the retained compositor.
 use std::{
     collections::BTreeMap,
     fs,
@@ -6,6 +6,74 @@ use std::{
     path::{Component, Path},
     process::Command,
 };
+
+fn display_manager_seat_path(seat: &str, reply: &crate::json::J) -> Option<String> {
+    // FLLM/SDDM publish seatN as DisplayManager/SeatN. Resolve that seat's
+    // advertised object, never the first seat or a hard-coded Seat0 fallback.
+    let suffix = seat.strip_prefix("seat")?;
+    if suffix.is_empty() || !suffix.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') {
+        return None;
+    }
+    let path = format!("/org/freedesktop/DisplayManager/Seat{suffix}");
+    (reply["type"].str() == "ao" && reply["data"].arr().iter().any(|p| p.str() == path))
+        .then_some(path)
+}
+
+pub(super) fn seat_environment(session: &str) -> Result<BTreeMap<String, String>, String> {
+    let seat = Command::new("/usr/bin/loginctl")
+        .args(["show-session", session, "--value", "-p", "Seat"])
+        .output().map_err(|e| e.to_string())?;
+    if !seat.status.success() {
+        return Err("Cannot identify the desktop session's seat".into());
+    }
+    let seat = String::from_utf8_lossy(&seat.stdout).trim().to_owned();
+    let mut values = BTreeMap::new();
+    if seat.is_empty() {
+        return Ok(values);
+    }
+    let reply = Command::new("/usr/bin/busctl")
+        .args(["--system", "--auto-start=no", "--timeout=2", "--json=short", "get-property",
+            "org.freedesktop.DisplayManager", "/org/freedesktop/DisplayManager",
+            "org.freedesktop.DisplayManager", "Seats"])
+        .output();
+    if let Ok(reply) = reply
+        && reply.status.success()
+        && let Ok(reply) = crate::json::J::parse(&reply.stdout)
+        && let Some(path) = display_manager_seat_path(&seat, &reply)
+    {
+        values.insert("XDG_SEAT_PATH".into(), path);
+    }
+    values.insert("XDG_SEAT".into(), seat);
+    Ok(values)
+}
+
+pub(super) fn publish(values: &BTreeMap<String, String>, runtime: &str, bus: &str) -> Result<(), String> {
+    // D-Bus activation cannot remove a variable. Clear an obsolete path there,
+    // then remove it from systemd's environment so future user units cannot
+    // inherit a path belonging to a different or now-missing seat.
+    let mut activation = values.clone();
+    activation.entry("XDG_SEAT_PATH".into()).or_default();
+    let status = Command::new("/usr/bin/dbus-update-activation-environment")
+        .arg("--systemd")
+        .args(activation.iter().map(|(key, value)| format!("{key}={value}")))
+        .env("XDG_RUNTIME_DIR", runtime)
+        .env("DBUS_SESSION_BUS_ADDRESS", bus)
+        .status().map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err("Cannot update the application activation environment".into());
+    }
+    if !values.contains_key("XDG_SEAT_PATH") {
+        let status = Command::new("/usr/bin/systemctl")
+            .args(["--user", "unset-environment", "XDG_SEAT_PATH"])
+            .env("XDG_RUNTIME_DIR", runtime)
+            .env("DBUS_SESSION_BUS_ADDRESS", bus)
+            .status().map_err(|e| e.to_string())?;
+        if !status.success() {
+            return Err("Cannot clear the obsolete display manager seat path".into());
+        }
+    }
+    Ok(())
+}
 
 fn environment(command: &[u8], runtime: &Path) -> Result<BTreeMap<String, String>, String> {
     let text = std::str::from_utf8(command).map_err(|_| "Invalid compositor arguments")?;
@@ -120,17 +188,8 @@ pub(super) fn restore(uid: u32, session: &str) -> Result<(), String> {
     values.insert("XDG_SESSION_ID".into(), session.into());
     values.insert("XDG_VTNR".into(), vt.to_string());
     values.insert("XDG_SESSION_TYPE".into(), "wayland".into());
-    values.insert("XDG_SEAT".into(), "seat0".into());
-    let status = Command::new("/usr/bin/dbus-update-activation-environment")
-        .arg("--systemd")
-        .args(values.iter().map(|(key, value)| format!("{key}={value}")))
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("DBUS_SESSION_BUS_ADDRESS", &bus)
-        .status()
-        .map_err(|e| e.to_string())?;
-    if !status.success() {
-        return Err("Cannot restore the application activation environment".into());
-    }
+    values.extend(seat_environment(session)?);
+    publish(&values, &runtime, &bus)?;
     eprintln!(
         "Application activation environment restored from the retained compositor for session {session}"
     );
@@ -140,6 +199,28 @@ pub(super) fn restore(uid: u32, session: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn display_manager_path_matches_the_actual_advertised_seat() {
+        let reply = crate::json::J::parse(br#"{"type":"ao","data":["/org/freedesktop/DisplayManager/Seat7","/org/freedesktop/DisplayManager/Seat0"]}"#).unwrap();
+        assert_eq!(display_manager_seat_path("seat0", &reply).as_deref(), Some("/org/freedesktop/DisplayManager/Seat0"));
+        assert_eq!(display_manager_seat_path("seat7", &reply).as_deref(), Some("/org/freedesktop/DisplayManager/Seat7"));
+        for seat in ["", "seat", "seat1", "seat0/other", "seat0\n", "remote", "other0"] {
+            assert!(display_manager_seat_path(seat, &reply).is_none(), "Unexpected match for {seat:?}");
+        }
+    }
+    #[test]
+    fn missing_malformed_and_wrong_type_seat_inventories_do_not_supply_a_path() {
+        for data in [
+            r#"{"type":"ao","data":[]}"#,
+            r#"{"type":"s","data":["/org/freedesktop/DisplayManager/Seat0"]}"#,
+            r#"{"type":"ao","data":["/other/Seat0"]}"#,
+            r#"{"type":"ao","data":[null,7]}"#,
+            r#"{}"#,
+        ] {
+            let reply = crate::json::J::parse(data.as_bytes()).unwrap();
+            assert!(display_manager_seat_path("seat0", &reply).is_none());
+        }
+    }
     #[test]
     fn display_context_comes_from_the_compositor_not_a_fixed_socket_number() {
         let args = b"/usr/bin/kwin_wayland\0--socket\0wayland-7\0--xwayland-display\0:3.0\0--xwayland-xauthority\0/run/user/1000/xauth_test\0";

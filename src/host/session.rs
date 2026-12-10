@@ -762,6 +762,17 @@ pub fn run_desktop() -> Result<(), String> {
     // fallback on adapters without a DRM render node. Forcing Qt's raster
     // backend changes desktop rendering and drops shader-based effects.
     let mut plasma = Command::new("/usr/bin/startplasma-wayland");
+    let seat = std::env::var("XDG_SESSION_ID").ok()
+        .and_then(|session| match super::desktop_environment::seat_environment(&session) {
+            Ok(values) => Some(values),
+            Err(error) => { eprintln!("Desktop seat environment: {error}"); None }
+        }).unwrap_or_default();
+    // Plasma components are launched by the existing user manager, not just
+    // this child. Publish before startplasma starts those systemd units.
+    if let Err(error) = super::desktop_environment::publish(&seat, &runtime, &bus) {
+        eprintln!("Desktop seat activation environment: {error}");
+    }
+    plasma.env_remove("XDG_SEAT_PATH").envs(&seat);
     if let Some(dirs) = flatpak_data_dirs() {
         plasma.env("XDG_DATA_DIRS", dirs);
     }
