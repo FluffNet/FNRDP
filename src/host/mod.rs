@@ -41,6 +41,7 @@ mod remote_login;
 mod router;
 mod seat;
 mod session;
+mod session_exit;
 #[cfg(test)]
 mod tests;
 mod video;
@@ -62,9 +63,13 @@ use std::{
 static NEXT_CONNECTION_ID: AtomicU64 = AtomicU64::new(1);
 static STOPPING: AtomicBool = AtomicBool::new(false);
 static PHYSICAL_TAKEOVER: AtomicU64 = AtomicU64::new(0);
+static USER_SWITCH: AtomicU64 = AtomicU64::new(0);
 static DESKTOP_OWNER: LazyLock<ownership::Desktop> = LazyLock::new(ownership::Desktop::default);
 extern "C" fn takeover_signal(_: i32) {
     PHYSICAL_TAKEOVER.fetch_add(1, Ordering::Relaxed);
+}
+extern "C" fn switch_user_signal(_: i32) {
+    USER_SWITCH.fetch_add(1, Ordering::Relaxed);
 }
 extern "C" fn stop_signal(_: i32) {
     STOPPING.store(true, Ordering::Relaxed);
@@ -183,6 +188,9 @@ struct PeerState {
     redirect_target: Option<String>,
     redirected: Option<Instant>,
     pending_motion: Option<(u16, u16, u16)>,
+    switch_generation: u64,
+    desktop_watch: Option<session_exit::DesktopWatch>,
+    session_end_reason: Option<&'static str>,
 }
 struct GraphicsStages {
     since: Instant,
@@ -723,6 +731,10 @@ unsafe extern "C" fn post_connect(peer: *mut HostPeer) -> i32 {
         if let Some(flags) = s.initial_lock_keys.take() {
             desktop.synchronize_lock_keys(flags);
         }
+        s.desktop_watch = match session_exit::DesktopWatch::new() {
+            Ok(watch) => Some(watch),
+            Err(error) => { eprintln!("Desktop lifecycle observer: {error}"); None }
+        };
         s.desktop = Some(desktop);
         s.interaction = crate::interaction::Host::new(s.vcm);
         if !clipboard::legacy_client((*peer).context) {
@@ -1331,6 +1343,9 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             redirect_target: None,
             redirected: None,
             pending_motion: None,
+            switch_generation: USER_SWITCH.load(Ordering::Acquire),
+            desktop_watch: None,
+            session_end_reason: None,
         });
         (*peer).ContextExtra = (&mut *state as *mut PeerState).cast();
         let mut transport = None;
@@ -1447,6 +1462,20 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
                     eprintln!("Ending the RDP connection for host shutdown");
                     end_connection(peer, &mut state, 1); // ERRINFO_RPC_INITIATED_DISCONNECT
                     break;
+                }
+                if state.desktop_announced {
+                    if USER_SWITCH.load(Ordering::Acquire) != state.switch_generation {
+                        state.session_end_reason = Some("switch-user");
+                        eprintln!("Ending RDP connection for the desktop's Switch User request");
+                        end_connection(peer, &mut state, 1);
+                        break;
+                    }
+                    if state.desktop_watch.as_mut().is_some_and(|watch| watch.ended()) {
+                        state.session_end_reason = Some("desktop-ended");
+                        eprintln!("Captured Plasma desktop ended; logging off the RDP connection");
+                        end_connection(peer, &mut state, 12); // ERRINFO_LOGOFF_BY_USER
+                        break;
+                    }
                 }
                 if state.replaced.load(Ordering::Acquire)
                     || PHYSICAL_TAKEOVER.load(Ordering::Acquire) != state.physical_generation
@@ -1713,13 +1742,24 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             }
             Ok(())
         })();
+        // The compositor can exit while graphics/layout processing is still
+        // in flight. Preserve a terminal logout even if that path failed
+        // before the next loop checked the lifecycle observer.
+        if state.session_end_reason.is_none() && state.desktop_announced
+            && state.desktop_watch.as_mut().is_some_and(|watch| watch.ended())
+        {
+            state.session_end_reason = Some("desktop-ended");
+            if !state.close_sent { end_connection(peer, &mut state, 12); }
+        }
         // Record the received state before Close/Disconnect replaces it with
         // our own orderly shutdown reason. Client fatal codes are a different
         // namespace and must not be inferred from these protocol values.
         eprintln!("Peer ended: last_error={:#010x} disconnect={}",
             freerdp_get_last_error((*peer).context),
             freerdp_get_disconnect_ultimatum((*peer).context));
-        let reason = if state.connection_refused {
+        let reason = if let Some(reason) = state.session_end_reason {
+            reason
+        } else if state.connection_refused {
             "refused"
         } else if STOPPING.load(Ordering::Acquire) {
             "service-stop"
@@ -1759,6 +1799,7 @@ fn handle(fd: i32, config: Config, physical_generation: u64) -> Result<(), Strin
             login.disconnected(recover);
         }
         state.active.take();
+        state.desktop_watch.take();
         if let (Some(mut relay), Some(desktop)) = (state.native_drop.take(), &state.desktop) {
             relay.cancel(desktop);
         }
@@ -2106,6 +2147,7 @@ pub fn run() -> Result<(), String> {
     }
     unsafe {
         signal(10, takeover_signal);
+        signal(12, switch_user_signal);
         signal(15, stop_signal);
         signal(2, stop_signal);
     }

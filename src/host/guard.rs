@@ -293,6 +293,7 @@ fn authenticate(
     let mut login_screen = None;
     let mut ready = false;
     let mut remote_login = None;
+    let mut switch_watch = None;
     let mut sleep_inhibitor = None;
     let mut locked = false;
     let mut operation = [0];
@@ -369,6 +370,10 @@ fn authenticate(
                     screen.complete();
                 }
                 ready = true;
+                switch_watch = match super::session_exit::SwitchWatch::start(user, user_uid) {
+                    Ok(watch) => Some(watch),
+                    Err(error) => { eprintln!("Switch User lifecycle observer: {error}"); None }
+                };
                 seat.release();
                 Ok(())
             }),
@@ -417,6 +422,7 @@ fn authenticate(
     drop(physical_cameras);
     drop(physical_audio);
     drop(sleep_inhibitor);
+    drop(switch_watch);
     drop(remote_login);
     drop(login_screen);
     seat.release();

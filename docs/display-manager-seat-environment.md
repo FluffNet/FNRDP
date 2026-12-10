@@ -37,6 +37,8 @@ handoff change is introduced.
   the matching display manager path. Session leader 9086 and KWin 9163 remained
   alive, and the session ID remained 26. No desktop logout or reboot occurred.
 
-A completely new Plasma desktop launch and the complete KDE-menu greeter
-switch/RDP behavior are not yet verified by these checks. Restarting the shell
-on the retained desktop is not a fresh-desktop startup test.
+Subsequent lifecycle tests created a genuinely fresh FNRDP desktop (session 68)
+and verified the path in its systemd-launched Plasma shell. KDE Switch User
+preserved that desktop while ending RDP, and confirmed KDE logout closed it
+and returned to FLLM. See rdp-session-exit-2026-12-10.md for the exact checks
+and the distinction between API-driven testing and a literal menu click.
