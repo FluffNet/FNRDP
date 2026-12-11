@@ -1,0 +1,7 @@
+Test project /home/mai/FNRDP-host-dev/build
+    Start 1: rust_core_tests
+1/1 Test #1: rust_core_tests ..................   Passed    6.51 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   6.51 sec

@@ -1,0 +1,176 @@
+{
+  "active-client.jsonl": {
+    "samples": 840,
+    "sha256": "096bf5ebd6dab243524c432f65517cc2a4cc401d9d1558d2651d6df8bccdedd2",
+    "first": {
+      "threads": 29,
+      "workingSet": 59453440,
+      "pid": 2296,
+      "second": 0,
+      "handles": 1170,
+      "privateBytes": 185311232,
+      "time": "2026-10-27T08:24:23.6197301Z"
+    },
+    "last": {
+      "threads": 28,
+      "workingSet": 59629568,
+      "pid": 2296,
+      "second": 4195,
+      "handles": 1170,
+      "privateBytes": 185827328,
+      "time": "2026-10-27T09:34:19.8755729Z"
+    },
+    "privateBytes": {
+      "min": 185311232,
+      "max": 185880576,
+      "first_five_minute_median": 185311232,
+      "last_five_minute_median": 185880576
+    },
+    "workingSet": {
+      "min": 56463360,
+      "max": 59957248,
+      "first_five_minute_median": 58032128,
+      "last_five_minute_median": 58691584
+    },
+    "handles": {
+      "min": 1170,
+      "max": 1172,
+      "first_five_minute_median": 1172,
+      "last_five_minute_median": 1172
+    },
+    "threads": {
+      "min": 28,
+      "max": 29,
+      "first_five_minute_median": 29,
+      "last_five_minute_median": 29
+    }
+  },
+  "active-gui.jsonl": {
+    "samples": 2100,
+    "sha256": "956a6dc81b630ffb4b40039f93c84de6d1934c8f23708c6415ad50e5b65178e9",
+    "first": {
+      "time_ms": 1793089460385,
+      "elapsed_s": 0,
+      "pid": 2296,
+      "gdi": 81,
+      "user": 66,
+      "gdi_peak": 82,
+      "user_peak": 70
+    },
+    "last": {
+      "time_ms": 1793093659719,
+      "elapsed_s": 4199,
+      "pid": 2296,
+      "gdi": 81,
+      "user": 66,
+      "gdi_peak": 82,
+      "user_peak": 70
+    },
+    "gdi": {
+      "min": 81,
+      "max": 82,
+      "first_five_minute_median": 81,
+      "last_five_minute_median": 81
+    },
+    "user": {
+      "min": 66,
+      "max": 66,
+      "first_five_minute_median": 66,
+      "last_five_minute_median": 66
+    },
+    "gdi_peak": {
+      "min": 82,
+      "max": 82,
+      "first_five_minute_median": 82,
+      "last_five_minute_median": 82
+    },
+    "user_peak": {
+      "min": 70,
+      "max": 70,
+      "first_five_minute_median": 70,
+      "last_five_minute_median": 70
+    }
+  },
+  "active-gpu.jsonl": {
+    "samples": 140,
+    "sha256": "c381cbbede8da9b36f7e433c9d19300d5685c6b63dee79dfd98edfce61393ad4",
+    "first": {
+      "gpu": {
+        "Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0",
+        "TotalCommitted": 118525952,
+        "DedicatedUsage": 0,
+        "SharedUsage": 0
+      },
+      "time": "2026-10-27T08:24:28.1208130Z",
+      "second": 0
+    },
+    "last": {
+      "gpu": {
+        "Name": "pid_2296_luid_0x00000000_0x000064C0_phys_0",
+        "TotalCommitted": 118525952,
+        "DedicatedUsage": 0,
+        "SharedUsage": 0
+      },
+      "time": "2026-10-27T09:34:10.1077870Z",
+      "second": 4170
+    },
+    "graphicsCommittedBytes": {
+      "min": 118525952,
+      "max": 118525952
+    }
+  },
+  "fnrdp-memory-active-host.jsonl": {
+    "samples": 840,
+    "sha256": "acc5bc8efda2a861459f52cec78f47116a37de74d57257eb902c1a9c00ed9e91",
+    "first": {
+      "VmSize": 1374172,
+      "VmHWM": 173088,
+      "VmRSS": 169384,
+      "Threads": 24,
+      "second": 0,
+      "time": "2026-10-27T08:24:43.697710+00:00",
+      "pid": 704734,
+      "fds": 108
+    },
+    "last": {
+      "VmSize": 1374172,
+      "VmHWM": 179192,
+      "VmRSS": 173328,
+      "Threads": 24,
+      "second": 4195,
+      "time": "2026-10-27T09:34:39.182280+00:00",
+      "pid": 704734,
+      "fds": 108
+    },
+    "VmRSS": {
+      "min": 164144,
+      "max": 175684,
+      "first_five_minute_median": 165336,
+      "last_five_minute_median": 171732
+    },
+    "VmSize": {
+      "min": 1374172,
+      "max": 1378272,
+      "first_five_minute_median": 1374172,
+      "last_five_minute_median": 1374172
+    },
+    "VmHWM": {
+      "min": 173088,
+      "max": 179192,
+      "first_five_minute_median": 173300,
+      "last_five_minute_median": 179192
+    },
+    "fds": {
+      "min": 108,
+      "max": 110,
+      "first_five_minute_median": 108,
+      "last_five_minute_median": 108
+    },
+    "Threads": {
+      "min": 24,
+      "max": 24,
+      "first_five_minute_median": 24,
+      "last_five_minute_median": 24
+    }
+  }
+}

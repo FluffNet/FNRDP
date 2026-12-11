@@ -1,0 +1,14 @@
+Oct 26 00:22:30 shy-pc systemd[2681]: Started [systemd-run] /usr/bin/fnrdp-host --recover-local-audio.
+Oct 26 00:22:36 shy-pc fnrdp-host[115810]: Native audio routing recovery: The saved native playback device is not available yet
+Oct 26 00:22:38 shy-pc fnrdp-host[115810]: Physical audio probe failed; restarting this user's PipeWire PulseAudio service
+Oct 26 00:22:40 shy-pc fnrdp-host[115810]: Physical audio probe failed; restarting this user's PipeWire audio services
+Oct 26 00:22:41 shy-pc fnrdp-host[115810]: Native playback selection and affected application routes restored
+Oct 26 00:22:41 shy-pc fnrdp-host[115810]: Physical audio recovered after restarting PipeWire audio services
+Oct 26 00:22:41 shy-pc systemd[2681]: fnrdp-local-audio-recovery.service: Consumed 5.376s CPU time over 11.017s wall clock time, 13.7M memory peak.
+Oct 26 01:09:56 shy-pc systemd[2681]: Started [systemd-run] /usr/bin/fnrdp-host --recover-local-audio.
+Oct 26 01:10:02 shy-pc fnrdp-host[177807]: Native audio routing recovery: The saved native playback device is not available yet
+Oct 26 01:10:04 shy-pc fnrdp-host[177807]: Physical audio probe failed; restarting this user's PipeWire PulseAudio service
+Oct 26 01:10:06 shy-pc fnrdp-host[177807]: Physical audio probe failed; restarting this user's PipeWire audio services
+Oct 26 01:10:07 shy-pc fnrdp-host[177807]: Native playback selection and affected application routes restored
+Oct 26 01:10:07 shy-pc fnrdp-host[177807]: Physical audio recovered after restarting PipeWire audio services
+Oct 26 01:10:07 shy-pc systemd[2681]: fnrdp-local-audio-recovery.service: Consumed 5.387s CPU time over 11.015s wall clock time, 13M memory peak.

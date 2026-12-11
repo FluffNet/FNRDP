@@ -1,0 +1,291 @@
+{
+  "environment": {
+    "WAYLAND_DISPLAY": "wayland-1",
+    "DISPLAY": ":0",
+    "XAUTHORITY": "/run/user/1000/xauth_QFdBJZ",
+    "XDG_SESSION_ID": "1",
+    "XDG_VTNR": "1"
+  },
+  "results": [
+    {
+      "iteration": 1,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.255,
+      "stderr": ""
+    },
+    {
+      "iteration": 2,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.089,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 3,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.052,
+      "stderr": ""
+    },
+    {
+      "iteration": 4,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.091,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 5,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 6,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.094,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 7,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 8,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.091,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 9,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 10,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.09,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 11,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.054,
+      "stderr": ""
+    },
+    {
+      "iteration": 12,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.094,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 13,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.051,
+      "stderr": ""
+    },
+    {
+      "iteration": 14,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.093,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 15,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 16,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.093,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 17,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.054,
+      "stderr": ""
+    },
+    {
+      "iteration": 18,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.092,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 19,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.054,
+      "stderr": ""
+    },
+    {
+      "iteration": 20,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.103,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 21,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.055,
+      "stderr": ""
+    },
+    {
+      "iteration": 22,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.093,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 23,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 24,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.091,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 25,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 26,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.089,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 27,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.052,
+      "stderr": ""
+    },
+    {
+      "iteration": 28,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.094,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 29,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 30,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.089,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 31,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.052,
+      "stderr": ""
+    },
+    {
+      "iteration": 32,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.091,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 33,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.05,
+      "stderr": ""
+    },
+    {
+      "iteration": 34,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.095,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 35,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.052,
+      "stderr": ""
+    },
+    {
+      "iteration": 36,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.091,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 37,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.053,
+      "stderr": ""
+    },
+    {
+      "iteration": 38,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.089,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    },
+    {
+      "iteration": 39,
+      "backend": "wayland",
+      "returncode": 0,
+      "seconds": 0.054,
+      "stderr": ""
+    },
+    {
+      "iteration": 40,
+      "backend": "x11",
+      "returncode": 0,
+      "seconds": 0.092,
+      "stderr": "MESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n"
+    }
+  ]
+}

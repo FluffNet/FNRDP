@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-14",
+  "client": {
+    "package": "FNRDP 2026.10-21",
+    "host": "192.168.0.93",
+    "freerdp": "3.32.2",
+    "sha256": "66c4410034396c7b9d7c9c27e93a26f150480d6166a7f41b5ce241b3188d2272"
+  },
+  "server": {
+    "host": "192.168.0.24",
+    "krdp": "6.7.91-1",
+    "stack": "Plasma 6.8 Beta 2",
+    "backend": "Portal"
+  },
+  "tests": {
+    "rust": {
+      "passed": 77,
+      "failed": 0,
+      "ignored": 1,
+      "ignoredReason": "Live unlocked-wallet test requires separate authorized wallet setup"
+    },
+    "systemAccount": {
+      "firstSelection": 8,
+      "firstAuthentication": false,
+      "successfulSelection": 1,
+      "label": "TLS",
+      "width": 205,
+      "height": 268,
+      "dimensionsFixed": true
+    },
+    "configuredRdpAccount": {
+      "successfulSelection": 8,
+      "label": "Extended NLA (CredSSP)",
+      "width": 252,
+      "height": 268,
+      "dimensionsFixed": true
+    },
+    "idleLabel": "Unknown",
+    "idleProtocol": null,
+    "escapeClosesDialog": true,
+    "remoteFocusRestored": true,
+    "sessionReplacementAndStop": "Rust lifecycle test passed",
+    "unverifiedLiveLabels": [
+      "NLA (CredSSP)",
+      "Legacy RDP security",
+      "RDSTLS",
+      "RDS-AAD authentication"
+    ]
+  },
+  "final": {
+    "state": "connected",
+    "authentication": "TLS",
+    "selectedProtocol": 1,
+    "remoteWidth": 1920,
+    "remoteHeight": 1080,
+    "windowActive": true,
+    "remoteFocused": true,
+    "shortcutForwardingActive": true,
+    "temporaryAccountOverrideRemoved": true,
+    "explicitCertificateApproval": true
+  },
+  "notes": [
+    "The full-stack server comparison remains the FNRDP 2026.10-20 baseline.",
+    "TLS/NLA naming reflects selected security protocol, not internal server PAM or NTLM/Kerberos mechanism.",
+    "No new dependencies, Python or C++ implementation; existing Qt bridge objects reused."
+  ]
+}

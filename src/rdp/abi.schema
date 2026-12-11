@@ -1,0 +1,246 @@
+RDP_CLIENT_ENTRY_POINTS|Entry
+ Size|u32
+ Version|u32
+ ContextSize|u32
+ ClientNew|Option<unsafe extern "C" fn(*mut Instance, *mut Context) -> i32>
+rdpClientContext|ClientContext
+ context|Context
+freerdp|Instance
+ context|*mut Context
+ SendChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize)->i32>
+ ReceiveChannelData|Option<unsafe extern "C" fn(*mut c_void,u16,*const u8,usize,u32,usize)->i32>
+ PreConnect|Option<unsafe extern "C" fn(*mut Instance) -> i32>
+ LoadChannels|Option<unsafe extern "C" fn(*mut Instance) -> i32>
+ PostConnect|Option<unsafe extern "C" fn(*mut Instance) -> i32>
+ PostDisconnect|Option<unsafe extern "C" fn(*mut Instance) -> ()>
+ RetryDialog|Option<unsafe extern "C" fn(*mut Instance, *const c_char, usize, *mut c_void) -> isize>
+ VerifyCertificateEx|Option<unsafe extern "C" fn(*mut Instance, *const c_char, u16, *const c_char, *const c_char, *const c_char, *const c_char, u32) -> u32>
+ VerifyChangedCertificateEx|Option<VerifyChangedCertificate>
+ AuthenticateEx|Option<unsafe extern "C" fn(*mut Instance, *mut *mut c_char, *mut *mut c_char, *mut *mut c_char, i32) -> i32>
+rdpContext|Context
+ instance|*mut Instance
+ gdi|*mut Gdi
+ update|*mut Update
+ settings|*mut c_void
+ input|*mut c_void
+ graphics|*mut c_void
+ pubSub|*mut c_void
+ channels|*mut c_void
+CHANNEL_DEF|MicrophoneChannelDef
+ name|[c_char; 8]
+ options|u32
+CHANNEL_ENTRY_POINTS_FREERDP_EX|MicrophoneEntry
+ cbSize|u32
+ pVirtualChannelInitEx|Option<MicrophoneInitialize>
+ pVirtualChannelOpenEx|Option<unsafe extern "C" fn(*mut c_void,*mut u32,*mut c_char,unsafe extern "C" fn(*mut c_void,u32,u32,*mut c_void,u32,u32,u32))->u32>
+ pVirtualChannelCloseEx|Option<unsafe extern "C" fn(*mut c_void,u32)->u32>
+ pVirtualChannelWriteEx|Option<unsafe extern "C" fn(*mut c_void,u32,*mut c_void,u32,*mut c_void)->u32>
+ pExtendedData|*mut c_void
+ context|*mut Context
+rdpUpdate|Update
+ BeginPaint|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ EndPaint|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ DesktopResize|Option<unsafe extern "C" fn(*mut Context) -> i32>
+rdpGdi|Gdi
+ width|i32
+ height|i32
+ stride|u32
+ primary|*mut GdiBitmap
+ primary_buffer|*mut u8
+ palette|Palette
+gdiPalette|Palette
+gdiBitmap|GdiBitmap
+ hdc|*mut GdiDc
+GDI_DC|GdiDc
+ hwnd|*mut GdiWindow
+GDI_WND|GdiWindow
+ invalid|*mut GdiRegion
+GDI_RGN|GdiRegion
+ null|i32
+rdpPointer|Pointer
+ size|usize
+ New|Option<unsafe extern "C" fn(*mut Context, *mut Pointer) -> i32>
+ Free|Option<unsafe extern "C" fn(*mut Context, *mut Pointer) -> ()>
+ Set|Option<unsafe extern "C" fn(*mut Context, *mut Pointer) -> i32>
+ SetNull|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ SetDefault|Option<unsafe extern "C" fn(*mut Context) -> i32>
+ xPos|u32
+ yPos|u32
+ width|u32
+ height|u32
+ xorBpp|u32
+ lengthAndMask|u32
+ lengthXorMask|u32
+ xorMaskData|*mut u8
+ andMaskData|*mut u8
+rdpAutoDetect|AutoDetect
+ context|*mut Context
+ custom|*mut c_void
+ RTTMeasureRequest|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ RTTMeasureResponse|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ BandwidthMeasureStart|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16) -> i32>
+ BandwidthMeasurePayload|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16) -> i32>
+ BandwidthMeasureStop|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16) -> i32>
+ BandwidthMeasureResults|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u16, u32, u32) -> i32>
+ NetworkCharacteristicsSync|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, u32, u32) -> i32>
+ OnConnectTimeAutoDetectBegin|Option<unsafe extern "C" fn(*mut AutoDetect) -> i32>
+ OnConnectTimeAutoDetectProgress|Option<unsafe extern "C" fn(*mut AutoDetect) -> i32>
+ NetworkCharacteristicsResult|Option<unsafe extern "C" fn(*mut AutoDetect, i32, u16, *const NetworkResult) -> i32>
+rdpNetworkCharacteristicsResult|NetworkResult
+ type|u32
+ baseRTT|u32
+ averageRTT|u32
+ bandwidth|u32
+ChannelConnectedEventArgs|ChannelEvent
+ name|*const c_char
+ pInterface|*mut c_void
+MONITOR_ATTRIBUTES|MonitorAttributes
+ physicalWidth|u32
+ physicalHeight|u32
+ orientation|u32
+ desktopScaleFactor|u32
+ deviceScaleFactor|u32
+rdpMonitor|Monitor
+ x|i32
+ y|i32
+ width|i32
+ height|i32
+ is_primary|u32
+ orig_screen|u32
+ attributes|MonitorAttributes
+DISPLAY_CONTROL_MONITOR_LAYOUT|DisplayMonitor
+ Flags|u32
+ Left|i32
+ Top|i32
+ Width|u32
+ Height|u32
+ PhysicalWidth|u32
+ PhysicalHeight|u32
+ Orientation|u32
+ DesktopScaleFactor|u32
+ DeviceScaleFactor|u32
+DispClientContext|Display
+ custom|*mut c_void
+ DisplayControlCaps|Option<unsafe extern "C" fn(*mut Display, u32, u32, u32) -> u32>
+ SendMonitorLayout|Option<unsafe extern "C" fn(*mut Display, u32, *mut DisplayMonitor) -> u32>
+CLIPRDR_HEADER|ClipHeader
+ msgType|u16
+ msgFlags|u16
+ dataLen|u32
+CLIPRDR_GENERAL_CAPABILITY_SET|ClipGeneral
+ capabilitySetType|u16
+ capabilitySetLength|u16
+ version|u32
+ generalFlags|u32
+CLIPRDR_CAPABILITIES|ClipCaps
+ common|ClipHeader
+ cCapabilitiesSets|u32
+ capabilitySets|*mut ClipGeneral
+CLIPRDR_FORMAT|ClipFormat
+ formatId|u32
+ formatName|*mut c_char
+CLIPRDR_FORMAT_LIST|ClipFormats
+ common|ClipHeader
+ numFormats|u32
+ formats|*mut ClipFormat
+CLIPRDR_FORMAT_LIST_RESPONSE|ClipAck
+ common|ClipHeader
+CLIPRDR_FORMAT_DATA_REQUEST|ClipRequest
+ common|ClipHeader
+ requestedFormatId|u32
+CLIPRDR_FORMAT_DATA_RESPONSE|ClipResponse
+ common|ClipHeader
+ requestedFormatData|*const u8
+CLIPRDR_FILE_CONTENTS_REQUEST|FileRequest
+ common|ClipHeader
+ streamId|u32
+ dwFlags|u32
+ listIndex|u32
+ nPositionLow|u32
+ nPositionHigh|u32
+ cbRequested|u32
+ haveClipDataId|i32
+ clipDataId|u32
+CLIPRDR_FILE_CONTENTS_RESPONSE|FileResponse
+ common|ClipHeader
+ streamId|u32
+ cbRequested|u32
+ requestedData|*const u8
+CLIPRDR_LOCK_CLIPBOARD_DATA|ClipLock
+ common|ClipHeader
+ clipDataId|u32
+CLIPRDR_UNLOCK_CLIPBOARD_DATA|ClipUnlock
+ common|ClipHeader
+ clipDataId|u32
+CliprdrClientContext|Clip
+ custom|*mut c_void
+ MonitorReady|Option<unsafe extern "C" fn(*mut Clip, *const c_void) -> u32>
+ ClientCapabilities|Option<unsafe extern "C" fn(*mut Clip, *const ClipCaps) -> u32>
+ ServerCapabilities|Option<unsafe extern "C" fn(*mut Clip, *const ClipCaps) -> u32>
+ ClientFormatList|Option<unsafe extern "C" fn(*mut Clip, *const ClipFormats) -> u32>
+ ServerFormatList|Option<unsafe extern "C" fn(*mut Clip, *const ClipFormats) -> u32>
+ ClientFormatListResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipAck) -> u32>
+ ServerFormatListResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipAck) -> u32>
+ ClientFormatDataRequest|Option<unsafe extern "C" fn(*mut Clip, *const ClipRequest) -> u32>
+ ServerFormatDataRequest|Option<unsafe extern "C" fn(*mut Clip, *const ClipRequest) -> u32>
+ ClientFormatDataResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipResponse) -> u32>
+ ServerFormatDataResponse|Option<unsafe extern "C" fn(*mut Clip, *const ClipResponse) -> u32>
+ ClientFileContentsRequest|Option<unsafe extern "C" fn(*mut Clip, *const FileRequest) -> u32>
+ ServerFileContentsRequest|Option<unsafe extern "C" fn(*mut Clip, *const FileRequest) -> u32>
+ ClientFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
+ ServerFileContentsResponse|Option<unsafe extern "C" fn(*mut Clip, *const FileResponse) -> u32>
+ ClientLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>
+ ServerLockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipLock) -> u32>
+ ClientUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>
+ ServerUnlockClipboardData|Option<unsafe extern "C" fn(*mut Clip, *const ClipUnlock) -> u32>
+ rdpcontext|*mut Context
+wClipboardDelegate|ClipboardDelegate
+ basePath|*mut c_char
+FILEDESCRIPTORW|FileDescriptor
+ cFileName|[u16; 260]
+png_image|PngImage
+ opaque|*mut c_void
+ version|u32
+ width|u32
+ height|u32
+ format|u32
+ flags|u32
+struct tcp_info|TcpInfo
+ tcpi_state|u8
+ tcpi_last_ack_recv|u32
+ tcpi_rtt|u32
+ tcpi_bytes_sent|u64
+ tcpi_bytes_received|u64
+DBusMessageIter|DbusIter
+DEVICE|DriveDevice
+ id|u32
+ name|*mut c_char
+ data|*mut HostStream
+ IRPRequest|Option<unsafe extern "C" fn(*mut DriveDevice, *mut DriveIrp) -> u32>
+ Free|Option<unsafe extern "C" fn(*mut DriveDevice) -> u32>
+IRP|DriveIrp
+ device|*mut DriveDevice
+ FileId|u32
+ MajorFunction|u32
+ input|*mut HostStream
+ IoStatus|u32
+ output|*mut HostStream
+ Complete|Option<unsafe extern "C" fn(*mut DriveIrp) -> u32>
+ Discard|Option<unsafe extern "C" fn(*mut DriveIrp) -> u32>
+RDPDR_DRIVE|DriveConfig
+ Path|*mut c_char
+DEVICE_SERVICE_ENTRY_POINTS|DriveEntry
+ devman|*mut c_void
+ device|*mut DriveConfig
+ RegisterDevice|Option<unsafe extern "C" fn(*mut c_void, *mut DriveDevice) -> u32>
+rdpsndDevicePlugin|SoundDevice
+ rdpsnd|*mut c_void
+ Open|Option<unsafe extern "C" fn(*mut SoundDevice,*const HostAudioFormat,u32)->i32>
+ Play|Option<unsafe extern "C" fn(*mut SoundDevice,*const u8,usize)->u32>
+ Close|Option<unsafe extern "C" fn(*mut SoundDevice)>
+ Free|Option<unsafe extern "C" fn(*mut SoundDevice)>
+ PlayEx|Option<unsafe extern "C" fn(*mut SoundDevice,*const HostAudioFormat,*const u8,usize)->u32>
+FREERDP_RDPSND_DEVICE_ENTRY_POINTS|SoundEntry
+ rdpsnd|*mut c_void
+ pRegisterRdpsndDevice|Option<unsafe extern "C" fn(*mut c_void,*mut SoundDevice)>
+ args|*const c_void

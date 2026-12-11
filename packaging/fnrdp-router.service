@@ -1,0 +1,22 @@
+[Unit]
+Description=FNRDP shared Remote Desktop listener
+After=network.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=notify
+TimeoutStartSec=5
+ExecStart=/usr/bin/fnrdp-host --router
+DynamicUser=yes
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+LimitCORE=0

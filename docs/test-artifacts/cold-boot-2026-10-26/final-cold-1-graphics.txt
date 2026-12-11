@@ -1,0 +1,4 @@
+Oct 26 02:38:05 mai-pc fnrdp-host[1069]: Graphics pipeline negotiated: H.264 AVC420, capability 0xa0701, transport TCP
+Oct 26 02:38:05 mai-pc fnrdp-host[1069]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 26 02:38:05 mai-pc fnrdp-host[1069]: Graphics surface ready: 800x800, H.264 AVC420
+Oct 26 02:38:05 mai-pc fnrdp-host[1069]: Graphics host stages/frame: capture 0.03 ms, composition 1.16 ms, encode/delivery 87.38 ms

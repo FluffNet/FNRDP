@@ -1,0 +1,316 @@
+{
+  "date": "2026-10-14",
+  "client": {
+    "package": "FNRDP 2026.10-22",
+    "host": "192.168.0.93",
+    "sha256": "fc5796467cec8c3fda4aa27c4160df683f7ae058357150170719e20af53b703a",
+    "change": "Single fullscreen view uses actual framebuffer; monitor requests and multiple-view crops retained",
+    "implementation": "QML; existing Qt bridge reused; no Python or C++ implementation/compilation"
+  },
+  "krdp": {
+    "host": "192.168.0.24",
+    "version": "6.7.91-1",
+    "backend": "Portal",
+    "automaticRecoveryDuringInitialMutations": false,
+    "connectedStatusesDuringInitialMutations": 1,
+    "tests": [
+      {
+        "physical": [
+          1280,
+          800
+        ],
+        "scale": 1,
+        "client": [
+          1920,
+          1200
+        ],
+        "fittedRect": [
+          0,
+          0,
+          1920,
+          1200
+        ],
+        "targets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "result": "PASS: exactly one hit each"
+      },
+      {
+        "physical": [
+          1280,
+          800
+        ],
+        "scale": 2,
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "result": "PASS: retained connection and correct visible targets"
+      },
+      {
+        "physical": [
+          1920,
+          1080
+        ],
+        "scale": 1.25,
+        "fittedRect": [
+          0,
+          60,
+          1920,
+          1080
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "result": "PASS"
+      },
+      {
+        "physical": [
+          1024,
+          768
+        ],
+        "scale": 1,
+        "fittedRect": [
+          160,
+          0,
+          1600,
+          1200
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "result": "PASS"
+      },
+      {
+        "physical": [
+          2560,
+          1080
+        ],
+        "scale": 1,
+        "installedPackage": true,
+        "fittedRect": [
+          0,
+          195,
+          1920,
+          810
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "result": "PASS: larger framebuffer fits without cropping"
+      }
+    ],
+    "clipboard": {
+      "passed": 40,
+      "failed": 0,
+      "controls": "Sharing off/on, rapid changes, newer local copy and identical text pass",
+      "guardedFallbackActivations": 26,
+      "emptyClear": "Not tested; native clear-state probe unavailable"
+    },
+    "remoteUnlock": "PASS through RDP scancodes after idle lock during Windows tests"
+  },
+  "windows10": {
+    "host": "192.168.0.87",
+    "username": "mrprinter",
+    "authentication": "Extended NLA (8)",
+    "automaticRecoveryDuringResolutionChecks": false,
+    "tests": [
+      {
+        "framebuffer": [
+          1920,
+          1200
+        ],
+        "targets": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "nativePixels": true,
+        "result": "PASS"
+      },
+      {
+        "requested": [
+          1024,
+          768
+        ],
+        "framebuffer": [
+          1024,
+          768
+        ],
+        "fittedRect": [
+          160,
+          0,
+          1600,
+          1200
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "result": "PASS"
+      },
+      {
+        "requested": [
+          1280,
+          800
+        ],
+        "framebuffer": [
+          1280,
+          800
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "result": "PASS"
+      },
+      {
+        "windowed": [
+          960,
+          640
+        ],
+        "framebuffer": [
+          960,
+          640
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "nativePixels": true,
+        "result": "PASS"
+      },
+      {
+        "clientScale": 1.25,
+        "logicalClient": [
+          1536,
+          960
+        ],
+        "settledFramebuffer": [
+          1920,
+          1200
+        ],
+        "targets": [
+          0,
+          4,
+          8
+        ],
+        "nativePixels": true,
+        "result": "PASS"
+      }
+    ],
+    "threeMonitor": {
+      "framebuffer": [
+        3360,
+        1280
+      ],
+      "views": 3,
+      "crops": [
+        [
+          0,
+          0,
+          1280,
+          800
+        ],
+        [
+          1280,
+          0,
+          800,
+          1280
+        ],
+        [
+          2080,
+          0,
+          1280,
+          800
+        ]
+      ],
+      "nativePixelsAllViews": true,
+      "result": "PASS"
+    },
+    "clipboard": {
+      "forwardValidatedByWindowsFixture": true,
+      "reverseMatchesNativeKdeClipboard": true,
+      "legacyExerciseFollowup": "The subsequent resize/info workflow did not finish on either 2026.10-21 or 2026.10-22. Not counted as a full workflow pass."
+    },
+    "fixtures": "Independent Rust Win32 target grid; coordinates can be DPI-virtualized",
+    "pointerReceipts": "windows-fullscreen-pointer-2026-10-14.jsonl",
+    "scheduledTaskRemoved": true,
+    "fixtureProcessStopped": true
+  },
+  "checks": {
+    "rust": {
+      "passed": 77,
+      "failed": 0,
+      "ignored": 1
+    },
+    "qmlProjectionExit": 0,
+    "qmlMultiMonitorExit": 0,
+    "diffCheck": "PASS",
+    "discardedProbes": [
+      "Attempt to click manual resolution control intentionally hidden in fullscreen",
+      "Initial larger-desktop pointer probe encountered idle lock; repeated after RDP unlock"
+    ],
+    "physicalDeviceFeel": "Not tested"
+  },
+  "final": {
+    "clientOutput": [
+      1920,
+      1200
+    ],
+    "clientScale": 1,
+    "serverOutput": [
+      1920,
+      1080
+    ],
+    "serverScale": 1,
+    "state": "connected",
+    "authentication": "TLS",
+    "viewport": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "active": true,
+    "remoteFocused": true,
+    "clipboard": true,
+    "shortcutForwardingActive": true,
+    "recovery": true,
+    "explicitCertificateApproval": true,
+    "serverFixturesStopped": true
+  },
+  "screenshots": {
+    "krdpFills": "docs/images/fullscreen-fit/krdp-1280x800.png",
+    "krdpAspect": "docs/images/fullscreen-fit/krdp-1024x768.png",
+    "larger": "docs/images/fullscreen-fit/krdp-larger-desktop.png",
+    "windowsFixed": "docs/images/fullscreen-fit/windows-1024x768.png",
+    "windowsScale": "docs/images/fullscreen-fit/windows-scale125.png",
+    "windowsThreePrimary": "docs/images/fullscreen-fit/windows-three-monitors-primary.png",
+    "final": "docs/images/fullscreen-fit/working-final.png"
+  }
+}

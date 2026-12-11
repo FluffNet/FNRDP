@@ -1,0 +1,1081 @@
+{
+  "seconds": 69.06277704238892,
+  "cases": [
+    {
+      "time": 1792571872.387204,
+      "gap": 151.89,
+      "sendGap": 16.74,
+      "missing": [
+        3117040313
+      ],
+      "senderMaxQueued": 0,
+      "cwnd": [
+        128.0,
+        128.0,
+        64.1
+      ],
+      "flight": [
+        64.0,
+        62.0,
+        63.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571872.713682,
+      "gap": 94.34,
+      "sendGap": 107.71,
+      "missing": [],
+      "senderMaxQueued": 0,
+      "cwnd": [
+        64.9,
+        65.6,
+        66.4
+      ],
+      "flight": [
+        63.0,
+        53.0,
+        42.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571872.833463,
+      "gap": 120.57,
+      "sendGap": 16.51,
+      "missing": [],
+      "senderMaxQueued": 51239,
+      "cwnd": [
+        66.4,
+        66.8
+      ],
+      "flight": [
+        42.0,
+        66.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571872.978653,
+      "gap": 91.63,
+      "sendGap": 16.68,
+      "missing": [],
+      "senderMaxQueued": 51239,
+      "cwnd": [
+        66.8,
+        67.4
+      ],
+      "flight": [
+        66.0,
+        67.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571873.10057,
+      "gap": 94.75,
+      "sendGap": 18.52,
+      "missing": [],
+      "senderMaxQueued": 44148,
+      "cwnd": [
+        67.4,
+        68.4
+      ],
+      "flight": [
+        67.0,
+        68.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571873.455931,
+      "gap": 137.09,
+      "sendGap": 16.66,
+      "missing": [
+        3117040839
+      ],
+      "senderMaxQueued": 28594,
+      "cwnd": [
+        70.4,
+        71.4
+      ],
+      "flight": [
+        70.0,
+        71.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571875.600207,
+      "gap": 135.92,
+      "sendGap": 16.52,
+      "missing": [],
+      "senderMaxQueued": 180817,
+      "cwnd": [
+        51.7,
+        52.6,
+        53.5
+      ],
+      "flight": [
+        51.0,
+        52.0,
+        53.0
+      ],
+      "payloadsDuringGap": 28
+    },
+    {
+      "time": 1792571879.629192,
+      "gap": 89.04,
+      "sendGap": 16.53,
+      "missing": [],
+      "senderMaxQueued": 40406,
+      "cwnd": [
+        84.0,
+        84.7
+      ],
+      "flight": [
+        84.0,
+        84.0
+      ],
+      "payloadsDuringGap": 17
+    },
+    {
+      "time": 1792571882.380668,
+      "gap": 151.4,
+      "sendGap": 19.58,
+      "missing": [
+        3117045386
+      ],
+      "senderMaxQueued": 7933,
+      "cwnd": [
+        100.9,
+        101.5,
+        51.0
+      ],
+      "flight": [
+        72.0,
+        71.0,
+        65.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571882.584497,
+      "gap": 134.87,
+      "sendGap": 16.67,
+      "missing": [
+        3117045469
+      ],
+      "senderMaxQueued": 35929,
+      "cwnd": [
+        51.0,
+        52.1,
+        26.8
+      ],
+      "flight": [
+        65.0,
+        52.0,
+        35.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571884.542181,
+      "gap": 177.89,
+      "sendGap": 7.12,
+      "missing": [],
+      "senderMaxQueued": 247508,
+      "cwnd": [
+        41.4,
+        42.2,
+        43.1
+      ],
+      "flight": [
+        41.0,
+        42.0,
+        43.0
+      ],
+      "payloadsDuringGap": 28
+    },
+    {
+      "time": 1792571887.229142,
+      "gap": 110.04,
+      "sendGap": 16.88,
+      "missing": [],
+      "senderMaxQueued": 232595,
+      "cwnd": [
+        62.2,
+        63.1,
+        63.7
+      ],
+      "flight": [
+        62.0,
+        63.0,
+        63.0
+      ],
+      "payloadsDuringGap": 9
+    },
+    {
+      "time": 1792571889.193082,
+      "gap": 83.67,
+      "sendGap": 16.61,
+      "missing": [],
+      "senderMaxQueued": 179160,
+      "cwnd": [
+        78.2,
+        79.1
+      ],
+      "flight": [
+        78.0,
+        79.0
+      ],
+      "payloadsDuringGap": 22
+    },
+    {
+      "time": 1792571893.115767,
+      "gap": 457.38,
+      "sendGap": 16.63,
+      "missing": [
+        3117050747
+      ],
+      "senderMaxQueued": 132911,
+      "cwnd": [
+        104.5,
+        105.4,
+        106.0,
+        53.2,
+        53.5,
+        8.3
+      ],
+      "flight": [
+        104.0,
+        80.0,
+        72.0,
+        59.0,
+        53.0,
+        41.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571893.586225,
+      "gap": 94.21,
+      "sendGap": 16.63,
+      "missing": [],
+      "senderMaxQueued": 140867,
+      "cwnd": [
+        8.3,
+        6.4
+      ],
+      "flight": [
+        41.0,
+        23.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571893.680432,
+      "gap": 122.28,
+      "sendGap": 16.69,
+      "missing": [],
+      "senderMaxQueued": 145184,
+      "cwnd": [
+        6.4,
+        9.4
+      ],
+      "flight": [
+        23.0,
+        9.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571893.80271,
+      "gap": 117.6,
+      "sendGap": 16.64,
+      "missing": [],
+      "senderMaxQueued": 145184,
+      "cwnd": [
+        9.4,
+        10.3,
+        11.2
+      ],
+      "flight": [
+        9.0,
+        10.0,
+        11.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571893.938567,
+      "gap": 110.08,
+      "sendGap": 16.66,
+      "missing": [],
+      "senderMaxQueued": 124688,
+      "cwnd": [
+        11.2,
+        12.0
+      ],
+      "flight": [
+        11.0,
+        12.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571894.048645,
+      "gap": 120.59,
+      "sendGap": 16.65,
+      "missing": [],
+      "senderMaxQueued": 114928,
+      "cwnd": [
+        12.0,
+        12.3
+      ],
+      "flight": [
+        12.0,
+        12.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571894.183542,
+      "gap": 108.27,
+      "sendGap": 16.71,
+      "missing": [],
+      "senderMaxQueued": 112000,
+      "cwnd": [
+        12.3,
+        13.1
+      ],
+      "flight": [
+        12.0,
+        13.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571894.291814,
+      "gap": 113.52,
+      "sendGap": 16.65,
+      "missing": [],
+      "senderMaxQueued": 117323,
+      "cwnd": [
+        13.1,
+        14.1
+      ],
+      "flight": [
+        13.0,
+        14.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571894.41606,
+      "gap": 116.02,
+      "sendGap": 16.64,
+      "missing": [],
+      "senderMaxQueued": 138397,
+      "cwnd": [
+        14.1,
+        15.0,
+        15.7
+      ],
+      "flight": [
+        14.0,
+        15.0,
+        15.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571894.55188,
+      "gap": 115.73,
+      "sendGap": 16.6,
+      "missing": [],
+      "senderMaxQueued": 167396,
+      "cwnd": [
+        15.7,
+        16.1
+      ],
+      "flight": [
+        15.0,
+        16.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571894.671628,
+      "gap": 117.25,
+      "sendGap": 16.68,
+      "missing": [],
+      "senderMaxQueued": 203570,
+      "cwnd": [
+        16.1,
+        17.0
+      ],
+      "flight": [
+        16.0,
+        16.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571894.794095,
+      "gap": 103.65,
+      "sendGap": 16.63,
+      "missing": [],
+      "senderMaxQueued": 219815,
+      "cwnd": [
+        17.0,
+        17.9
+      ],
+      "flight": [
+        16.0,
+        17.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571894.916287,
+      "gap": 88.23,
+      "sendGap": 158.06,
+      "missing": [],
+      "senderMaxQueued": 219815,
+      "cwnd": [
+        17.9,
+        18.8
+      ],
+      "flight": [
+        17.0,
+        18.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571895.046448,
+      "gap": 134.95,
+      "sendGap": 11.61,
+      "missing": [],
+      "senderMaxQueued": 218691,
+      "cwnd": [
+        19.8,
+        20.0
+      ],
+      "flight": [
+        19.0,
+        20.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571895.181397,
+      "gap": 121.37,
+      "sendGap": 98.28,
+      "missing": [],
+      "senderMaxQueued": 223506,
+      "cwnd": [
+        20.0,
+        20.8
+      ],
+      "flight": [
+        20.0,
+        20.0
+      ],
+      "payloadsDuringGap": 4
+    },
+    {
+      "time": 1792571895.307246,
+      "gap": 125.82,
+      "sendGap": 6.03,
+      "missing": [],
+      "senderMaxQueued": 223506,
+      "cwnd": [
+        20.8,
+        21.6,
+        22.6
+      ],
+      "flight": [
+        20.0,
+        21.0,
+        22.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571895.558375,
+      "gap": 120.51,
+      "sendGap": 16.66,
+      "missing": [],
+      "senderMaxQueued": 217775,
+      "cwnd": [
+        22.9,
+        23.8
+      ],
+      "flight": [
+        22.0,
+        23.0
+      ],
+      "payloadsDuringGap": 4
+    },
+    {
+      "time": 1792571895.807034,
+      "gap": 92.31,
+      "sendGap": 11.1,
+      "missing": [],
+      "senderMaxQueued": 218716,
+      "cwnd": [
+        24.6,
+        25.5
+      ],
+      "flight": [
+        24.0,
+        25.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571895.935626,
+      "gap": 94.3,
+      "sendGap": 79.21,
+      "missing": [],
+      "senderMaxQueued": 222971,
+      "cwnd": [
+        26.4,
+        26.7
+      ],
+      "flight": [
+        26.0,
+        26.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571896.104325,
+      "gap": 85.52,
+      "sendGap": 94.64,
+      "missing": [],
+      "senderMaxQueued": 222971,
+      "cwnd": [
+        26.7,
+        27.5
+      ],
+      "flight": [
+        26.0,
+        27.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571896.191796,
+      "gap": 95.63,
+      "sendGap": 19.63,
+      "missing": [],
+      "senderMaxQueued": 226333,
+      "cwnd": [
+        27.5,
+        28.4
+      ],
+      "flight": [
+        27.0,
+        28.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571896.319301,
+      "gap": 115.35,
+      "sendGap": 14.89,
+      "missing": [],
+      "senderMaxQueued": 226333,
+      "cwnd": [
+        28.4,
+        29.3,
+        30.3
+      ],
+      "flight": [
+        28.0,
+        29.0,
+        30.0
+      ],
+      "payloadsDuringGap": 4
+    },
+    {
+      "time": 1792571896.448401,
+      "gap": 127.84,
+      "sendGap": 11.0,
+      "missing": [],
+      "senderMaxQueued": 211443,
+      "cwnd": [
+        30.3,
+        30.5
+      ],
+      "flight": [
+        30.0,
+        30.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571896.584223,
+      "gap": 118.02,
+      "sendGap": 67.66,
+      "missing": [],
+      "senderMaxQueued": 211443,
+      "cwnd": [
+        30.5,
+        31.4
+      ],
+      "flight": [
+        30.0,
+        31.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571896.707634,
+      "gap": 111.86,
+      "sendGap": 117.75,
+      "missing": [],
+      "senderMaxQueued": 211338,
+      "cwnd": [
+        31.4,
+        32.3,
+        33.2
+      ],
+      "flight": [
+        31.0,
+        32.0,
+        33.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571896.831643,
+      "gap": 108.07,
+      "sendGap": 58.1,
+      "missing": [],
+      "senderMaxQueued": 208722,
+      "cwnd": [
+        32.3,
+        33.2,
+        33.5
+      ],
+      "flight": [
+        32.0,
+        33.0,
+        33.0
+      ],
+      "payloadsDuringGap": 3
+    },
+    {
+      "time": 1792571897.253225,
+      "gap": 93.56,
+      "sendGap": 85.22,
+      "missing": [],
+      "senderMaxQueued": 174887,
+      "cwnd": [
+        36.2,
+        37.1
+      ],
+      "flight": [
+        36.0,
+        37.0
+      ],
+      "payloadsDuringGap": 4
+    },
+    {
+      "time": 1792571898.070145,
+      "gap": 171.18,
+      "sendGap": 135.22,
+      "missing": [],
+      "senderMaxQueued": 183634,
+      "cwnd": [
+        42.2,
+        43.1,
+        44.1
+      ],
+      "flight": [
+        42.0,
+        43.0,
+        44.0
+      ],
+      "payloadsDuringGap": 25
+    },
+    {
+      "time": 1792571899.26825,
+      "gap": 153.46,
+      "sendGap": 16.63,
+      "missing": [
+        3117052189
+      ],
+      "senderMaxQueued": 225150,
+      "cwnd": [
+        51.9,
+        52.2,
+        26.7
+      ],
+      "flight": [
+        51.0,
+        52.0,
+        47.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571899.51838,
+      "gap": 102.85,
+      "sendGap": 16.67,
+      "missing": [],
+      "senderMaxQueued": 225150,
+      "cwnd": [
+        26.7,
+        28.4,
+        29.3
+      ],
+      "flight": [
+        47.0,
+        28.0,
+        29.0
+      ],
+      "payloadsDuringGap": 2
+    },
+    {
+      "time": 1792571899.66635,
+      "gap": 84.11,
+      "sendGap": 14.06,
+      "missing": [],
+      "senderMaxQueued": 223378,
+      "cwnd": [
+        29.3,
+        30.1
+      ],
+      "flight": [
+        29.0,
+        30.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571899.787765,
+      "gap": 87.26,
+      "sendGap": 29.74,
+      "missing": [],
+      "senderMaxQueued": 232456,
+      "cwnd": [
+        30.1,
+        30.3
+      ],
+      "flight": [
+        30.0,
+        30.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571899.878625,
+      "gap": 103.79,
+      "sendGap": 11.08,
+      "missing": [],
+      "senderMaxQueued": 232456,
+      "cwnd": [
+        30.3,
+        31.3
+      ],
+      "flight": [
+        30.0,
+        31.0
+      ],
+      "payloadsDuringGap": 2
+    },
+    {
+      "time": 1792571900.0065,
+      "gap": 95.42,
+      "sendGap": 6.65,
+      "missing": [],
+      "senderMaxQueued": 226216,
+      "cwnd": [
+        31.3,
+        32.3
+      ],
+      "flight": [
+        31.0,
+        32.0
+      ],
+      "payloadsDuringGap": 2
+    },
+    {
+      "time": 1792571900.129786,
+      "gap": 101.41,
+      "sendGap": 11.54,
+      "missing": [],
+      "senderMaxQueued": 220108,
+      "cwnd": [
+        32.3,
+        33.2,
+        34.2
+      ],
+      "flight": [
+        32.0,
+        33.0,
+        34.0
+      ],
+      "payloadsDuringGap": 2
+    },
+    {
+      "time": 1792571900.25438,
+      "gap": 111.59,
+      "sendGap": 9.37,
+      "missing": [],
+      "senderMaxQueued": 222291,
+      "cwnd": [
+        34.2,
+        34.4
+      ],
+      "flight": [
+        34.0,
+        34.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571900.381608,
+      "gap": 105.12,
+      "sendGap": 11.07,
+      "missing": [],
+      "senderMaxQueued": 225506,
+      "cwnd": [
+        34.4,
+        35.2
+      ],
+      "flight": [
+        34.0,
+        35.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571900.502952,
+      "gap": 92.73,
+      "sendGap": 12.49,
+      "missing": [],
+      "senderMaxQueued": 225506,
+      "cwnd": [
+        35.2,
+        36.2
+      ],
+      "flight": [
+        35.0,
+        36.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571900.625058,
+      "gap": 87.49,
+      "sendGap": 27.46,
+      "missing": [],
+      "senderMaxQueued": 219430,
+      "cwnd": [
+        36.2,
+        37.2
+      ],
+      "flight": [
+        36.0,
+        37.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571900.750424,
+      "gap": 99.67,
+      "sendGap": 13.52,
+      "missing": [],
+      "senderMaxQueued": 250546,
+      "cwnd": [
+        38.1,
+        38.4
+      ],
+      "flight": [
+        38.0,
+        38.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571900.890376,
+      "gap": 87.31,
+      "sendGap": 13.38,
+      "missing": [],
+      "senderMaxQueued": 252873,
+      "cwnd": [
+        38.4,
+        39.2
+      ],
+      "flight": [
+        38.0,
+        39.0
+      ],
+      "payloadsDuringGap": 0
+    },
+    {
+      "time": 1792571901.015969,
+      "gap": 83.64,
+      "sendGap": 11.6,
+      "missing": [],
+      "senderMaxQueued": 252873,
+      "cwnd": [
+        39.2,
+        40.1
+      ],
+      "flight": [
+        39.0,
+        40.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571901.375052,
+      "gap": 220.51,
+      "sendGap": 5.9,
+      "missing": [],
+      "senderMaxQueued": 249236,
+      "cwnd": [
+        42.5,
+        43.1,
+        44.1
+      ],
+      "flight": [
+        42.0,
+        43.0,
+        44.0
+      ],
+      "payloadsDuringGap": 27
+    },
+    {
+      "time": 1792571901.627544,
+      "gap": 86.29,
+      "sendGap": 6.1,
+      "missing": [],
+      "senderMaxQueued": 249236,
+      "cwnd": [
+        44.1,
+        45.1
+      ],
+      "flight": [
+        44.0,
+        45.0
+      ],
+      "payloadsDuringGap": 1
+    },
+    {
+      "time": 1792571903.852183,
+      "gap": 105.85,
+      "sendGap": 19.71,
+      "missing": [],
+      "senderMaxQueued": 215658,
+      "cwnd": [
+        62.4,
+        63.3
+      ],
+      "flight": [
+        62.0,
+        63.0
+      ],
+      "payloadsDuringGap": 12
+    },
+    {
+      "time": 1792571905.824527,
+      "gap": 114.87,
+      "sendGap": 16.5,
+      "missing": [],
+      "senderMaxQueued": 140237,
+      "cwnd": [
+        77.5,
+        78.3,
+        79.2
+      ],
+      "flight": [
+        77.0,
+        78.0,
+        79.0
+      ],
+      "payloadsDuringGap": 11
+    },
+    {
+      "time": 1792571912.043088,
+      "gap": 149.71,
+      "sendGap": 16.66,
+      "missing": [
+        3117058613
+      ],
+      "senderMaxQueued": 0,
+      "cwnd": [
+        115.4,
+        115.9,
+        116.4
+      ],
+      "flight": [
+        65.0,
+        63.0,
+        63.0
+      ],
+      "payloadsDuringGap": 2
+    },
+    {
+      "time": 1792571913.716048,
+      "gap": 112.12,
+      "sendGap": 16.52,
+      "missing": [],
+      "senderMaxQueued": 42023,
+      "cwnd": [
+        69.8,
+        70.5,
+        71.4
+      ],
+      "flight": [
+        62.0,
+        70.0,
+        71.0
+      ],
+      "payloadsDuringGap": 30
+    },
+    {
+      "time": 1792571915.718617,
+      "gap": 85.77,
+      "sendGap": 16.52,
+      "missing": [],
+      "senderMaxQueued": 45181,
+      "cwnd": [
+        84.2,
+        84.9
+      ],
+      "flight": [
+        79.0,
+        84.0
+      ],
+      "payloadsDuringGap": 19
+    },
+    {
+      "time": 1792571930.703109,
+      "gap": 157.26,
+      "sendGap": 17.7,
+      "missing": [
+        3117069471
+      ],
+      "senderMaxQueued": 1069,
+      "cwnd": [
+        128.0,
+        128.0,
+        64.2
+      ],
+      "flight": [
+        70.0,
+        66.0,
+        64.0
+      ],
+      "payloadsDuringGap": 3
+    }
+  ]
+}

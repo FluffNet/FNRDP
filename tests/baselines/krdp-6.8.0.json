@@ -1,0 +1,339 @@
+{
+  "date": "2026-10-16",
+  "localTimezone": "Asia/Jerusalem",
+  "serverUtcDate": "2026-10-15",
+  "server": {
+    "address": "192.168.0.24",
+    "krdp": "6.8.0-1",
+    "kwin": "6.8.0-1",
+    "liveKwin": "6.8.0",
+    "plasmaWorkspace": "6.8.0-1",
+    "plasmaDesktop": "6.8.0-1",
+    "desktopPortalKde": "6.8.0-1",
+    "kpipewire": "6.8.0-1",
+    "qt": "6.12.0-3",
+    "frameworks": "6.31.0",
+    "freerdp": "3.32.2",
+    "pipewire": "1.6.9",
+    "libei": "1.6.0",
+    "activeExecutable": "/usr/bin/krdpserver",
+    "libKRdpSha256": "e5a9e0fcd7f16003a1e4e893846d0fba01d8cb233024e83ba9302ceb07f4ba5b"
+  },
+  "client": {
+    "package": "2026.10b-1",
+    "commit": "29920dcbfdba692150424761b36cf716b0ecca66",
+    "sha256": "cd8c2322b8d44e0c82b5cb01377524c5a9a5e899967ceb007151755acafd9d9b",
+    "applicationChanged": false,
+    "priorBetaMatrixClient": "2026.10-20",
+    "fullscreenFixAlreadyPresent": true
+  },
+  "security": {
+    "pam": {
+      "offer11": 1,
+      "offer3": 1,
+      "offer1": 1,
+      "offer0Failure": 1,
+      "absentFailure": 1,
+      "flags": 11,
+      "firstAuthenticationMs": 142,
+      "restartMs": 46,
+      "failedNlaAttempt": false
+    },
+    "configuredAccount": {
+      "offer11": 2,
+      "offer3": 2,
+      "offer1Failure": 5,
+      "offer0Failure": 5,
+      "absentFailure": 5,
+      "flags": 11,
+      "firstAuthenticationMs": 93,
+      "firstImage": false,
+      "nextAuthenticationMs": 43,
+      "nextImage": true,
+      "wrongPasswordMs": 37,
+      "wrongPasswordAttempts": 1,
+      "tlsDowngrade": false,
+      "temporaryAccountRemoved": true
+    },
+    "extendedNla": false,
+    "finalCertificate": "Explicit approval, normal non-smoke app",
+    "finalTimingExcluded": "11208 ms includes certificate-prompt wait"
+  },
+  "capabilities": {
+    "clipboard": true,
+    "displayControl": true,
+    "fileStreaming": false,
+    "maxMonitors": 1,
+    "multiMonitor": false
+  },
+  "clipboard": {
+    "alternating": {
+      "forward": 50,
+      "reverse": 50,
+      "passed": 100,
+      "failed": 0
+    },
+    "controls": "PASS off/on, rapid remote changes, newer local copy, identical text",
+    "fallbackActivations": 54,
+    "ownership": "FNRDP Qt/Wayland native publication",
+    "image": "CF_UNICODETEXT-only server; client image not transferred",
+    "reverseImageProbe": "INCONCLUSIVE native publication by disposable server Qt probe",
+    "fileDrop": false,
+    "fileDropDisconnected": false,
+    "clearState": "UNVERIFIED"
+  },
+  "physicalInput": {
+    "automaticRecoveryDisabled": true,
+    "portalScale200": {
+      "physical": [
+        1920,
+        1080
+      ],
+      "logical": [
+        960,
+        540
+      ],
+      "targets": [
+        0,
+        4,
+        8
+      ]
+    },
+    "portalResolutionDecrease": {
+      "physical": [
+        1024,
+        768
+      ],
+      "targets": [
+        0,
+        4,
+        8
+      ]
+    },
+    "directScale200": {
+      "expectedTarget": 4,
+      "actualTarget": 8,
+      "afterRestartTarget": 4,
+      "result": "FAIL until restart"
+    }
+  },
+  "virtual": {
+    "direct": {
+      "origin": [
+        1920,
+        0
+      ],
+      "sizesObserved": [
+        [
+          800,
+          600
+        ],
+        [
+          1280,
+          800
+        ],
+        [
+          1024,
+          768
+        ]
+      ],
+      "input": "FAIL: physical target 0 receives virtual center click",
+      "visibleMarkers": [
+        48,
+        130
+      ]
+    },
+    "portal": {
+      "sizesObserved": [
+        [
+          800,
+          600
+        ],
+        [
+          1280,
+          800
+        ],
+        [
+          1024,
+          768
+        ]
+      ],
+      "targets": [
+        0,
+        4,
+        8
+      ],
+      "stableGeometry": [
+        1024,
+        768
+      ],
+      "visibleMarkers": [
+        119,
+        156
+      ]
+    },
+    "rendering": "Software QML updates now; full-stack improvement, individual cause not isolated",
+    "clientRecoveryDisabled": true
+  },
+  "keyboard": {
+    "method": "Rust uinput through client compositor",
+    "applicationReceipts": 16,
+    "combinations": [
+      "Ctrl+A",
+      "Ctrl+C",
+      "Ctrl+V",
+      "Ctrl+X",
+      "Ctrl+Z",
+      "Ctrl+Y",
+      "Ctrl+S",
+      "Ctrl+F",
+      "Ctrl+W",
+      "Ctrl+Q",
+      "Ctrl+Tab",
+      "Ctrl+Shift+Tab",
+      "Shift+Tab",
+      "Alt+Enter",
+      "Escape",
+      "Enter"
+    ],
+    "desktopChecks": [
+      "Meta",
+      "Alt+Tab",
+      "Alt+F4",
+      "Ctrl+Shift+Esc",
+      "Ctrl+Alt+Del",
+      "Win+L"
+    ],
+    "altF4": "Disposable remote fixture exited; FNRDP remained connected",
+    "focusedWinL": {
+      "remoteLocked": true,
+      "clientLocked": false
+    },
+    "discardedProbe": "Initial Win+L without confirmed focus locked the client; restored, repeated with explicit focus",
+    "altSpace": "Sent; not counted as application receipt",
+    "physicalFeel": "UNVERIFIED"
+  },
+  "lockedStartup": {
+    "freshTlsImage": true,
+    "rdpScancodeUnlock": true,
+    "hostUnlockNeeded": false,
+    "automaticRecoveryDisabled": true
+  },
+  "firstImage": {
+    "failureReproduced": true,
+    "mode": "Configured RDP account / NLA",
+    "authenticationSucceeded": true,
+    "recoveryDisabled": true,
+    "nextConnectionVisible": true,
+    "preciseOwnership": "Not isolated; capture/startup integration",
+    "recoveryOfThatOccurrence": "Not established",
+    "discardedProbe": "A separate client-host-locked startup is excluded"
+  },
+  "lifecycle": {
+    "stopTimeoutSeconds": 15,
+    "stops": [
+      {
+        "mode": "portal shared",
+        "ms": 32
+      },
+      {
+        "mode": "direct shared",
+        "ms": 35
+      },
+      {
+        "mode": "direct virtual",
+        "ms": 66
+      },
+      {
+        "mode": "portal virtual",
+        "ms": 55
+      },
+      {
+        "mode": "active NLA",
+        "ms": 52
+      },
+      {
+        "mode": "active TLS",
+        "ms": 96
+      }
+    ],
+    "clean": 6,
+    "forced": 0,
+    "betaClean": 2,
+    "betaForced": 4,
+    "scope": "Bounded sample, not proof all shutdown races eliminated"
+  },
+  "sharedDrive": {
+    "disposableFolder": true,
+    "nestedUnicodeFile": true,
+    "largeFileBytes": 4194304,
+    "restartWithoutPassword": true,
+    "clipboardDisabledControl": true,
+    "remoteDriveVisible": false,
+    "serverDeviceHandler": false,
+    "fileOperations": "Could not begin; no accessible redirected drive",
+    "result": "Unavailable with this KRDP build"
+  },
+  "network": {
+    "pingMs": 0,
+    "bandwidthPhotoMbps": 126.5,
+    "controlledPerformanceComparison": false,
+    "betaSourceAlreadyHasTelemetry": true
+  },
+  "unsupported": [
+    "Independent RDP monitors",
+    "Image/file clipboard",
+    "File streaming/drop",
+    "Redirected drive with this server build",
+    "Remote sound playback",
+    "AVC444/AVC444v2",
+    "Legacy security",
+    "Extended NLA (disabled, ordinary NLA configured-account route works)"
+  ],
+  "unverified": [
+    "Real printer/smart-card/microphone operations",
+    "USB/serial",
+    "RemoteApp/gateway",
+    "Concurrent successful clients",
+    "Headless/login-screen",
+    "Hardware-rendered virtual apps/other graphics drivers",
+    "Controlled network/adaptive-quality comparison",
+    "Native clipboard clear-state",
+    "Finished Flatpak",
+    "Physical input feel",
+    "Other Windows releases"
+  ],
+  "finalState": {
+    "serverConfigByteIdentical": true,
+    "temporaryOverridesRemoved": true,
+    "temporaryAccountRemoved": true,
+    "fixturesClosed": true,
+    "backend": "Default portal",
+    "physical": [
+      1920,
+      1080
+    ],
+    "scale": 1,
+    "client": "Normal /usr/bin/fnrdp --ui-agent release-6.8-final2, non-smoke",
+    "connected": true,
+    "authentication": "TLS",
+    "clipboard": true,
+    "shortcuts": true,
+    "recovery": true
+  },
+  "source": {
+    "finalCommit": "92432837ad432ee4760a77edee2ec7d6b78e4c9b",
+    "betaToFinal": [
+      "ExtSecurity=false",
+      "Two sourceStream setActive(false) calls replaced with stopStreaming()"
+    ],
+    "networkDetectionUnchanged": true,
+    "directMappingUnchanged": true
+  },
+  "evidence": {
+    "server": "/home/user/FNRDP-6.8.0-test-2026-10-16",
+    "clientPrefix": "/home/mai/FNRDP-final-2026-10-13/release-6.8-",
+    "screenshots": "docs/images/krdp-6.8.0"
+  },
+  "windows": "Not repeated: unchanged FNRDP, server-only upgrade; prior Windows 10 baseline separate"
+}

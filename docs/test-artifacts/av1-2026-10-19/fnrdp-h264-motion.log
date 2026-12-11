@@ -1,0 +1,19 @@
+
+running 1 test
+Encrypted UDP hooks ready (client)
+[15:00:20:979] [127627:0001f28c] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] Certificate not checked, /cert:ignore in use.
+[15:00:20:979] [127627:0001f28c] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] This prevents MITM attacks from being detected!
+[15:00:20:979] [127627:0001f28c] [WARN][com.freerdp.crypto] - [tls_verify_certificate]: [DANGER] Avoid using this unless in a secure LAN (=no internet) environment
+RDP server offered reliable UDP
+UDP availability attempt 1/3
+Encrypted RDP UDP tunnel verified against the TCP certificate
+READY: start GraphicsMotion.qml on shy's remote desktop
+[15:00:29:935] [127627:0001f293] [ERROR][com.freerdp.channels.drdynvc.client] - [drdynvc_process_data]: ChannelId 4 not found!
+MOTION mode=AVC444 decoded_fps=25.46 inter_frame_p95_ms=46.05
+MEASURE mode=AVC444 decoded_fps=25.46 inter_frame_p95_ms=46.05 key_to_decoded_pixel_ms=[185.179392, 157.935913, 116.986024, 118.048394, 118.489791, 111.475615]
+UDP_GRAPHICS_ACTIVE=true
+IDLE mode=AVC444 key_to_decoded_pixel_ms=[74.901609, 86.431547, 80.63229299999999, 84.787165]
+RDP UDP tunnel ended: sent 11374 channel bytes, received 59459950, 0 retransmitted datagrams
+test host::graphics_tests::live_graphics_motion_and_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 22.58s

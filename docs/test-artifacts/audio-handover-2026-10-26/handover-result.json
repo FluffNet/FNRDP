@@ -1,0 +1,10 @@
+{
+  "result": "passed",
+  "policyRefreshSeconds": 0.137,
+  "streamIndexRetained": 65,
+  "playerAlive": true,
+  "pulseServerPidRetained": 382045,
+  "pipewirePidRetained": 382044,
+  "activeLinks": 2,
+  "physicalHardwareTouched": false
+}

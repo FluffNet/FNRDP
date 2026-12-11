@@ -1,0 +1,8 @@
+#%PAM-1.0
+# User-only wallet helper, after the root account broker authenticated the login.
+# This service grants no account access and creates no logind session.
+auth required pam_permit.so
+-auth optional pam_kwallet5.so
+account required pam_permit.so
+session required pam_permit.so
+-session optional pam_kwallet5.so auto_start

@@ -1,0 +1,180 @@
+Oct 19 13:15:00 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.33 ms, upload 6.78 ms, codec 14.83 ms (h264_vaapi)
+Oct 19 13:15:00 shy-pc fnrdp-host[698447]: Graphics performance: H.264 AVC444v2, independent surfaces, 32.1 fps, 12.75 Mbit/s encoded, 19.09 ms encode/frame
+Oct 19 13:15:01 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.58 ms, upload 3.48 ms, codec 12.10 ms (h264_vaapi)
+Oct 19 13:15:05 shy-pc fnrdp-host[698447]: Graphics performance: H.264 AVC444v2, independent surfaces, 32.9 fps, 12.57 Mbit/s encoded, 18.76 ms encode/frame
+Oct 19 13:15:06 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.54 ms, upload 3.44 ms, codec 12.09 ms (h264_vaapi)
+Oct 19 13:15:10 shy-pc fnrdp-host[698447]: Graphics performance: H.264 AVC444v2, independent surfaces, 32.7 fps, 12.49 Mbit/s encoded, 18.96 ms encode/frame
+Oct 19 13:15:11 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.58 ms, upload 3.48 ms, codec 12.11 ms (h264_vaapi)
+Oct 19 13:15:15 shy-pc fnrdp-host[698447]: Graphics performance: H.264 AVC444v2, independent surfaces, 32.8 fps, 12.50 Mbit/s encoded, 18.82 ms encode/frame
+Oct 19 13:15:16 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.56 ms, upload 3.44 ms, codec 12.10 ms (h264_vaapi)
+Oct 19 13:15:20 shy-pc fnrdp-host[698447]: Graphics performance: H.264 AVC444v2, independent surfaces, 32.4 fps, 12.36 Mbit/s encoded, 18.95 ms encode/frame
+Oct 19 13:15:21 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.59 ms, upload 3.47 ms, codec 12.11 ms (h264_vaapi)
+Oct 19 13:15:25 shy-pc fnrdp-host[698447]: Graphics performance: H.264 AVC444v2, independent surfaces, 32.6 fps, 12.43 Mbit/s encoded, 18.92 ms encode/frame
+Oct 19 13:15:26 shy-pc fnrdp-host[698447]: Encoder stages/frame: conversion 2.57 ms, upload 3.51 ms, codec 12.12 ms (h264_vaapi)
+Oct 19 13:16:08 shy-pc fnrdp-host[708554]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0701, transport TCP
+Oct 19 13:16:08 shy-pc fnrdp-host[708554]: Graphics surface ready: 800x800, H.264 AVC444v2
+Oct 19 13:16:08 shy-pc fnrdp-host[708554]: Graphics output surface 1: 2560x1440 at 1920,0, h264_vaapi
+Oct 19 13:16:08 shy-pc fnrdp-host[708554]: Graphics output surface 2: 1920x1080 at 0,0, h264_vaapi
+Oct 19 13:16:08 shy-pc fnrdp-host[708554]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 13:16:09 shy-pc fnrdp-host[708554]: Graphics surface ready: 800x800, H.264 AVC444v2
+Oct 19 13:16:09 shy-pc fnrdp-host[708554]: Client refresh modes applied: maximum 60.00 Hz
+Oct 19 13:16:13 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 37.1 fps, 9.75 Mbit/s encoded, 7.66 ms encode/frame; AVC444 frames 185, AVC420 frames 0
+Oct 19 13:16:14 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.55 ms, upload 1.21 ms, codec 4.75 ms (h264_vaapi)
+Oct 19 13:16:18 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.5 fps, 14.74 Mbit/s encoded, 7.53 ms encode/frame; AVC444 frames 283, AVC420 frames 0
+Oct 19 13:16:19 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.55 ms, upload 1.20 ms, codec 4.77 ms (h264_vaapi)
+Oct 19 13:16:23 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.3 fps, 14.68 Mbit/s encoded, 7.53 ms encode/frame; AVC444 frames 282, AVC420 frames 0
+Oct 19 13:16:24 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.57 ms, upload 1.19 ms, codec 4.77 ms (h264_vaapi)
+Oct 19 13:16:28 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.6 fps, 14.76 Mbit/s encoded, 7.53 ms encode/frame; AVC444 frames 284, AVC420 frames 0
+Oct 19 13:16:29 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.54 ms, upload 1.19 ms, codec 4.77 ms (h264_vaapi)
+Oct 19 13:16:33 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.6 fps, 14.76 Mbit/s encoded, 7.50 ms encode/frame; AVC444 frames 284, AVC420 frames 0
+Oct 19 13:16:34 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.59 ms, upload 1.19 ms, codec 4.76 ms (h264_vaapi)
+Oct 19 13:16:38 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.5 fps, 14.74 Mbit/s encoded, 7.52 ms encode/frame; AVC444 frames 283, AVC420 frames 0
+Oct 19 13:16:39 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.54 ms, upload 1.18 ms, codec 4.77 ms (h264_vaapi)
+Oct 19 13:16:43 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.6 fps, 14.75 Mbit/s encoded, 7.48 ms encode/frame; AVC444 frames 283, AVC420 frames 0
+Oct 19 13:16:44 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.54 ms, upload 1.19 ms, codec 4.76 ms (h264_vaapi)
+Oct 19 13:16:48 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.5 fps, 14.74 Mbit/s encoded, 7.52 ms encode/frame; AVC444 frames 283, AVC420 frames 0
+Oct 19 13:16:49 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.56 ms, upload 1.20 ms, codec 4.76 ms (h264_vaapi)
+Oct 19 13:16:52 shy-pc fnrdp-host[708554]: Graphics output surface 1: 2560x1440 at 1920,0, h264_vaapi
+Oct 19 13:16:52 shy-pc fnrdp-host[708554]: Graphics output surface 2: 1920x1080 at 0,0, h264_vaapi
+Oct 19 13:16:52 shy-pc fnrdp-host[708554]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 13:16:53 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 51.0 fps, 14.47 Mbit/s encoded, 8.41 ms encode/frame
+Oct 19 13:16:53 shy-pc fnrdp-host[708554]: Client refresh modes applied: maximum 169.83 Hz
+Oct 19 13:16:53 shy-pc fnrdp-host[708554]: Graphics output surface 1: 2560x1440 at 1920,0, h264_vaapi
+Oct 19 13:16:53 shy-pc fnrdp-host[708554]: Graphics output surface 2: 1920x1080 at 0,0, h264_vaapi
+Oct 19 13:16:53 shy-pc fnrdp-host[708554]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 13:16:58 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 31.3 fps, 16.26 Mbit/s encoded, 19.42 ms encode/frame
+Oct 19 13:16:58 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.72 ms, upload 3.51 ms, codec 11.20 ms (h264_vaapi)
+Oct 19 13:17:00 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.16 ms, upload 5.93 ms, codec 11.28 ms (h264_vaapi)
+Oct 19 13:17:03 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 35.7 fps, 14.17 Mbit/s encoded, 18.56 ms encode/frame
+Oct 19 13:17:03 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.66 ms, upload 3.46 ms, codec 11.47 ms (h264_vaapi)
+Oct 19 13:17:08 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 36.3 fps, 13.87 Mbit/s encoded, 18.32 ms encode/frame
+Oct 19 13:17:08 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.67 ms, upload 3.43 ms, codec 11.46 ms (h264_vaapi)
+Oct 19 13:17:13 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 36.2 fps, 13.86 Mbit/s encoded, 18.28 ms encode/frame
+Oct 19 13:17:13 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.63 ms, upload 3.44 ms, codec 11.48 ms (h264_vaapi)
+Oct 19 13:17:18 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 36.1 fps, 13.82 Mbit/s encoded, 18.35 ms encode/frame
+Oct 19 13:17:18 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.62 ms, upload 3.44 ms, codec 11.47 ms (h264_vaapi)
+Oct 19 13:17:23 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 36.4 fps, 13.93 Mbit/s encoded, 18.35 ms encode/frame
+Oct 19 13:17:23 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.63 ms, upload 3.49 ms, codec 11.48 ms (h264_vaapi)
+Oct 19 13:17:24 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.65 ms, upload 5.59 ms, codec 20.48 ms (h264_vaapi)
+Oct 19 13:17:28 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 21.1 fps, 13.43 Mbit/s encoded, 34.70 ms encode/frame
+Oct 19 13:17:28 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.91 ms, upload 3.52 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:17:29 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.22 ms, upload 5.94 ms, codec 20.18 ms (h264_vaapi)
+Oct 19 13:17:33 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.4 fps, 13.24 Mbit/s encoded, 49.20 ms encode/frame
+Oct 19 13:17:33 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.99 ms, upload 3.62 ms, codec 11.50 ms (h264_vaapi)
+Oct 19 13:17:34 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.27 ms, upload 6.00 ms, codec 20.18 ms (h264_vaapi)
+Oct 19 13:17:38 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.4 fps, 13.27 Mbit/s encoded, 49.25 ms encode/frame
+Oct 19 13:17:38 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.09 ms, upload 3.59 ms, codec 11.48 ms (h264_vaapi)
+Oct 19 13:17:39 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.16 ms, upload 5.91 ms, codec 20.20 ms (h264_vaapi)
+Oct 19 13:17:43 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.31 Mbit/s encoded, 48.92 ms encode/frame
+Oct 19 13:17:43 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.06 ms, upload 3.57 ms, codec 11.50 ms (h264_vaapi)
+Oct 19 13:17:44 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.18 ms, upload 5.84 ms, codec 20.18 ms (h264_vaapi)
+Oct 19 13:17:48 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.34 Mbit/s encoded, 49.02 ms encode/frame
+Oct 19 13:17:48 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.03 ms, upload 3.57 ms, codec 11.50 ms (h264_vaapi)
+Oct 19 13:17:49 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.14 ms, upload 5.84 ms, codec 20.18 ms (h264_vaapi)
+Oct 19 13:17:53 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.6 fps, 13.38 Mbit/s encoded, 48.74 ms encode/frame
+Oct 19 13:17:53 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.01 ms, upload 3.55 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:17:54 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.17 ms, upload 5.86 ms, codec 20.19 ms (h264_vaapi)
+Oct 19 13:17:58 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.29 Mbit/s encoded, 49.02 ms encode/frame
+Oct 19 13:17:58 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.99 ms, upload 3.57 ms, codec 11.51 ms (h264_vaapi)
+Oct 19 13:17:59 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.19 ms, upload 5.91 ms, codec 20.19 ms (h264_vaapi)
+Oct 19 13:18:03 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.4 fps, 13.23 Mbit/s encoded, 49.18 ms encode/frame
+Oct 19 13:18:03 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.03 ms, upload 3.65 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:18:04 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.34 ms, upload 6.07 ms, codec 20.17 ms (h264_vaapi)
+Oct 19 13:18:08 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.4 fps, 13.22 Mbit/s encoded, 49.21 ms encode/frame
+Oct 19 13:18:08 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.03 ms, upload 3.60 ms, codec 11.51 ms (h264_vaapi)
+Oct 19 13:18:09 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.15 ms, upload 5.90 ms, codec 20.21 ms (h264_vaapi)
+Oct 19 13:18:13 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.4 fps, 13.25 Mbit/s encoded, 49.29 ms encode/frame
+Oct 19 13:18:13 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.04 ms, upload 3.64 ms, codec 11.51 ms (h264_vaapi)
+Oct 19 13:18:14 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.22 ms, upload 6.00 ms, codec 20.16 ms (h264_vaapi)
+Oct 19 13:18:18 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.29 Mbit/s encoded, 49.05 ms encode/frame
+Oct 19 13:18:18 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.05 ms, upload 3.58 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:18:19 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.28 ms, upload 5.91 ms, codec 20.17 ms (h264_vaapi)
+Oct 19 13:18:23 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.4 fps, 13.21 Mbit/s encoded, 49.35 ms encode/frame
+Oct 19 13:18:23 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.04 ms, upload 3.58 ms, codec 11.52 ms (h264_vaapi)
+Oct 19 13:18:25 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.23 ms, upload 5.86 ms, codec 20.18 ms (h264_vaapi)
+Oct 19 13:18:28 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.30 Mbit/s encoded, 49.19 ms encode/frame
+Oct 19 13:18:28 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.02 ms, upload 3.56 ms, codec 11.48 ms (h264_vaapi)
+Oct 19 13:18:30 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.31 ms, upload 6.08 ms, codec 20.19 ms (h264_vaapi)
+Oct 19 13:18:33 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.31 Mbit/s encoded, 48.87 ms encode/frame
+Oct 19 13:18:33 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.92 ms, upload 3.56 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:18:35 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.16 ms, upload 5.93 ms, codec 20.17 ms (h264_vaapi)
+Oct 19 13:18:38 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.3 fps, 13.19 Mbit/s encoded, 49.32 ms encode/frame
+Oct 19 13:18:38 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.04 ms, upload 3.61 ms, codec 11.48 ms (h264_vaapi)
+Oct 19 13:18:40 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.24 ms, upload 5.97 ms, codec 20.17 ms (h264_vaapi)
+Oct 19 13:18:43 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.31 Mbit/s encoded, 48.90 ms encode/frame
+Oct 19 13:18:43 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.01 ms, upload 3.55 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:18:45 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.19 ms, upload 5.92 ms, codec 20.16 ms (h264_vaapi)
+Oct 19 13:18:48 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, independent surfaces, 15.5 fps, 13.29 Mbit/s encoded, 48.94 ms encode/frame
+Oct 19 13:18:48 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 3.01 ms, upload 3.51 ms, codec 11.49 ms (h264_vaapi)
+Oct 19 13:18:50 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 2.20 ms, upload 5.92 ms, codec 20.16 ms (h264_vaapi)
+Oct 19 13:18:51 shy-pc fnrdp-host[708554]: Graphics surface ready: 800x800, H.264 AVC444v2
+Oct 19 13:18:51 shy-pc fnrdp-host[708554]: Client refresh modes applied: maximum 60.00 Hz
+Oct 19 13:18:51 shy-pc fnrdp-host[708554]: Graphics surface ready: 800x800, H.264 AVC444v2
+Oct 19 13:18:52 shy-pc fnrdp-host[708554]: Graphics surface ready: 1024x768, H.264 AVC444v2
+Oct 19 13:18:52 shy-pc fnrdp-host[708554]: Client refresh modes applied: maximum 60.00 Hz
+Oct 19 13:18:53 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 28.4 fps, 13.08 Mbit/s encoded, 21.23 ms encode/frame; AVC444 frames 346, AVC420 frames 0
+Oct 19 13:18:57 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.50 ms, upload 1.41 ms, codec 5.38 ms (h264_vaapi)
+Oct 19 13:18:58 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.0 fps, 15.10 Mbit/s encoded, 8.29 ms encode/frame; AVC444 frames 281, AVC420 frames 0
+Oct 19 13:19:02 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.37 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:19:03 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.0 fps, 15.09 Mbit/s encoded, 8.30 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:19:07 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.37 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:19:08 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.0 fps, 15.09 Mbit/s encoded, 8.32 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:19:12 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.47 ms, upload 1.38 ms, codec 5.42 ms (h264_vaapi)
+Oct 19 13:19:13 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.9 fps, 15.06 Mbit/s encoded, 8.27 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:19:17 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.40 ms, codec 5.42 ms (h264_vaapi)
+Oct 19 13:19:18 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.8 fps, 15.04 Mbit/s encoded, 8.32 ms encode/frame; AVC444 frames 279, AVC420 frames 0
+Oct 19 13:19:22 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.40 ms, codec 5.42 ms (h264_vaapi)
+Oct 19 13:19:23 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 56.0 fps, 15.10 Mbit/s encoded, 8.30 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:19:27 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.39 ms, codec 5.42 ms (h264_vaapi)
+Oct 19 13:19:28 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.8 fps, 15.05 Mbit/s encoded, 8.31 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:19:31 shy-pc fnrdp-host[708554]: Client refresh modes applied: maximum 169.83 Hz
+Oct 19 13:19:31 shy-pc fnrdp-host[708554]: Graphics surface ready: 1024x768, H.264 AVC444v2
+Oct 19 13:19:33 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 69.4 fps, 18.71 Mbit/s encoded, 7.30 ms encode/frame; AVC444 frames 347, AVC420 frames 0
+Oct 19 13:19:36 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.45 ms, upload 1.36 ms, codec 3.80 ms (h264_vaapi)
+Oct 19 13:19:38 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 86.8 fps, 23.39 Mbit/s encoded, 6.60 ms encode/frame; AVC444 frames 434, AVC420 frames 0
+Oct 19 13:19:41 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.41 ms, upload 1.34 ms, codec 3.81 ms (h264_vaapi)
+Oct 19 13:19:43 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 86.9 fps, 23.42 Mbit/s encoded, 6.55 ms encode/frame; AVC444 frames 435, AVC420 frames 0
+Oct 19 13:19:46 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.37 ms, upload 1.33 ms, codec 3.82 ms (h264_vaapi)
+Oct 19 13:19:46 shy-pc fnrdp-host[708554]: Graphics surface ready: 1024x768, H.264 AVC444v2
+Oct 19 13:19:48 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 70.8 fps, 19.10 Mbit/s encoded, 7.13 ms encode/frame; AVC444 frames 355, AVC420 frames 0
+Oct 19 13:19:51 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.37 ms, codec 5.38 ms (h264_vaapi)
+Oct 19 13:19:53 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.8 fps, 15.05 Mbit/s encoded, 8.32 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:19:56 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.37 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:19:58 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.8 fps, 15.04 Mbit/s encoded, 8.28 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:20:01 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.47 ms, upload 1.38 ms, codec 5.43 ms (h264_vaapi)
+Oct 19 13:20:03 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.7 fps, 15.01 Mbit/s encoded, 8.28 ms encode/frame; AVC444 frames 279, AVC420 frames 0
+Oct 19 13:20:06 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.37 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:20:08 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.9 fps, 15.07 Mbit/s encoded, 8.30 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:20:11 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.38 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:20:13 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.7 fps, 15.00 Mbit/s encoded, 8.28 ms encode/frame; AVC444 frames 279, AVC420 frames 0
+Oct 19 13:20:16 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.38 ms, codec 5.43 ms (h264_vaapi)
+Oct 19 13:20:18 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.7 fps, 15.03 Mbit/s encoded, 8.31 ms encode/frame; AVC444 frames 279, AVC420 frames 0
+Oct 19 13:20:21 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.38 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:20:23 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.7 fps, 15.03 Mbit/s encoded, 8.30 ms encode/frame; AVC444 frames 279, AVC420 frames 0
+Oct 19 13:20:26 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.47 ms, upload 1.37 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:20:28 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 55.8 fps, 15.03 Mbit/s encoded, 8.26 ms encode/frame; AVC444 frames 280, AVC420 frames 0
+Oct 19 13:20:31 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.36 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:20:37 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.44 ms, upload 1.36 ms, codec 5.47 ms (h264_vaapi)
+Oct 19 13:20:37 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 25.3 fps, 7.14 Mbit/s encoded, 8.29 ms encode/frame; AVC444 frames 210, AVC420 frames 0
+Oct 19 13:20:42 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.49 ms, upload 1.40 ms, codec 5.43 ms (h264_vaapi)
+Oct 19 13:20:42 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 11.1 fps, 6.10 Mbit/s encoded, 8.32 ms encode/frame; AVC444 frames 61, AVC420 frames 0
+Oct 19 13:20:47 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.52 ms, upload 1.44 ms, codec 5.43 ms (h264_vaapi)
+Oct 19 13:20:47 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 2.2 fps, 1.20 Mbit/s encoded, 8.39 ms encode/frame; AVC444 frames 11, AVC420 frames 0
+Oct 19 13:20:52 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.45 ms, upload 1.49 ms, codec 5.46 ms (h264_vaapi)
+Oct 19 13:20:52 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 2.4 fps, 1.32 Mbit/s encoded, 8.40 ms encode/frame; AVC444 frames 12, AVC420 frames 0
+Oct 19 13:20:57 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.48 ms, upload 1.47 ms, codec 5.43 ms (h264_vaapi)
+Oct 19 13:20:57 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 2.0 fps, 1.11 Mbit/s encoded, 8.39 ms encode/frame; AVC444 frames 10, AVC420 frames 0
+Oct 19 13:21:03 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.51 ms, upload 1.44 ms, codec 5.45 ms (h264_vaapi)
+Oct 19 13:21:03 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 4.3 fps, 2.46 Mbit/s encoded, 8.40 ms encode/frame; AVC444 frames 24, AVC420 frames 0
+Oct 19 13:21:08 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.45 ms, upload 1.46 ms, codec 5.45 ms (h264_vaapi)
+Oct 19 13:21:08 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 3.0 fps, 1.78 Mbit/s encoded, 8.36 ms encode/frame; AVC444 frames 16, AVC420 frames 0
+Oct 19 13:21:13 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.46 ms, upload 1.50 ms, codec 5.46 ms (h264_vaapi)
+Oct 19 13:21:13 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 3.1 fps, 1.81 Mbit/s encoded, 8.42 ms encode/frame; AVC444 frames 16, AVC420 frames 0
+Oct 19 13:21:19 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.52 ms, upload 1.48 ms, codec 5.48 ms (h264_vaapi)
+Oct 19 13:21:19 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 2.3 fps, 1.33 Mbit/s encoded, 8.48 ms encode/frame; AVC444 frames 13, AVC420 frames 0
+Oct 19 13:21:24 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.37 ms, upload 1.45 ms, codec 5.45 ms (h264_vaapi)
+Oct 19 13:21:24 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 3.0 fps, 1.77 Mbit/s encoded, 8.27 ms encode/frame; AVC444 frames 15, AVC420 frames 0
+Oct 19 13:21:29 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.43 ms, upload 1.47 ms, codec 5.44 ms (h264_vaapi)
+Oct 19 13:21:29 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 3.0 fps, 1.77 Mbit/s encoded, 8.35 ms encode/frame; AVC444 frames 15, AVC420 frames 0
+Oct 19 13:21:34 shy-pc fnrdp-host[708554]: Encoder stages/frame: conversion 1.51 ms, upload 1.40 ms, codec 5.43 ms (h264_vaapi)
+Oct 19 13:21:34 shy-pc fnrdp-host[708554]: Graphics performance: H.264 AVC444v2, 6.2 fps, 3.47 Mbit/s encoded, 8.34 ms encode/frame; AVC444 frames 31, AVC420 frames 0

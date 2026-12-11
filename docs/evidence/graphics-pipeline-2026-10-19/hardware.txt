@@ -1,0 +1,6 @@
+test host::graphics::encoder::tests::hardware_avc444_preserves_moving_desktop_colors ... H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+test host::graphics::encoder::tests::hardware_gpu_planes_match_protocol_reference ... [libx264 @ 0x7f315c1c8300] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2 AVX FMA3 BMI2 AVX2
+test host::graphics::tiles::tests::hardware_wide_and_portrait_monitors_preserve_colors_and_frame_boundaries ... H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+test host::graphics::worker::tests::hardware_pipeline_benchmark ... H.264 encoder: system FFmpeg/h264_vaapi, zero B frames, bounded capture queue
+PIPELINE_BENCH GPU=true displays=2560x1440+1920x1080 mean=8.823ms p50=8.657ms p95=11.667ms encoded_bytes=6927036
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 181 filtered out; finished in 1.99s

@@ -1,0 +1,11 @@
+Oct 26 08:58:25 flufflinux-live systemd[1]: fnrdp-host.service: Deactivated successfully.
+Oct 26 08:58:25 flufflinux-live systemd[1]: Stopped FNRDP Remote Desktop account discovery.
+Oct 26 08:58:25 flufflinux-live systemd[1]: fnrdp-host.service: Consumed 3.527s CPU time over 4min 11.386s wall clock time, 14.1M memory peak.
+Oct 26 08:58:25 flufflinux-live systemd[1]: Starting FNRDP Remote Desktop account discovery...
+Oct 26 08:58:26 flufflinux-live systemd[1]: Started FNRDP Remote Desktop account discovery.
+Oct 26 08:58:40 flufflinux-live systemd[1]: Stopping FNRDP Remote Desktop account discovery...
+Oct 26 08:58:40 flufflinux-live systemd[1]: fnrdp-host.service: Deactivated successfully.
+Oct 26 08:58:40 flufflinux-live systemd[1]: Stopped FNRDP Remote Desktop account discovery.
+Oct 26 08:58:40 flufflinux-live systemd[1]: Starting FNRDP Remote Desktop account discovery...
+Oct 26 08:58:40 flufflinux-live systemd[1]: Started FNRDP Remote Desktop account discovery.
+{"mode":"tls","active":true,"hosting":true}

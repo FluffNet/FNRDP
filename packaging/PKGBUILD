@@ -1,0 +1,33 @@
+pkgname=fnrdp
+pkgver=2026.12
+pkgrel=2
+pkgdesc='Native remote desktop client and experimental host for Fluff Linux'
+arch=('x86_64' 'aarch64')
+url='https://github.com/FluffNet/FNRDP'
+license=('MIT')
+replaces=('remmina' 'krdp')
+conflicts=('krdp')
+provides=('krdp')
+install=fnrdp.install
+depends=('glibc' 'gcc-libs' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'qt6-wayland>=6.8' 'kirigami' 'qqc2-desktop-style' 'breeze-icons' 'kwayland' 'libkscreen' 'wayland' 'openssl' 'dbus' 'libpng' 'json-c>=0.15' 'freerdp>=3.32' 'fuse3' 'shared-mime-info' 'desktop-file-utils')
+depends+=('ffmpeg' 'gstreamer' 'gst-plugins-base' 'gst-plugin-pipewire' 'kcmutils' 'ki18n' 'kcoreaddons' 'kio' 'kguiaddons' 'pam' 'polkit' 'libpulse' 'cups' 'ghostscript')
+depends+=('libei>=1.6' 'libxkbcommon' 'util-linux' 'libpipewire' 'libxcvt' 'libglvnd' 'mesa' 'libva')
+optdepends=('kwallet: system password wallet')
+optdepends+=('wpa_supplicant: focused-session Wi-Fi background scan coordination')
+makedepends=('rust>=1.85' 'cmake>=3.25' 'make' 'pkgconf' 'git')
+makedepends+=('extra-cmake-modules')
+source=('FNRDP::git+https://github.com/FluffNet/FNRDP.git')
+sha256sums=('SKIP')
+
+build() {
+    cmake -S "$srcdir/FNRDP" -B "$srcdir/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

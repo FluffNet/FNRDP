@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-18",
+  "timezone": "Asia/Jerusalem",
+  "version": "2026.10-3",
+  "baseline": "471c78475783cd404a7e2032eccdbd4f9208e122",
+  "policy": { "failedAttemptsPerTcpConnection": 3, "initialAttemptIncluded": true, "retryWaitSeconds": [5, 10], "clientHandshakeDeadlineSeconds": 3, "afterThreeFailures": "TCP until reconnection", "reconnectionResetsBudget": true, "desktopContinuesOnTcpWhilePending": true, "successfulHandoverRetainsTcpConnection": true, "finalWireResponseDeferredUntilSuccessOrExhaustion": true, "hostPendingOfferWindowSeconds": 60, "certificatePinAndCookieVerificationRetained": true, "cookieCopiesErasedOnDrop": true },
+  "wifiSimulation": { "physicalWifiHardware": false, "method": "Real packet filters on wired VMs, TCP socket reset, staged TCP then UDP availability", "start": "12:55:41", "tcpAvailable": "12:55:46", "udpAvailable": "12:56:03", "windowsUdpConfirmedByEvent135": "12:56:04", "nativeUdpGraphicsConfirmedByHostLog": "12:56:04", "successfulAttempt": 3, "passwordPromptsDuringRecovery": false, "socketSnapshots": ["12:55:56", "12:56:21"], "windowsTcp": { "clientPort": 37770, "pid": 3839759, "fd": 38, "unchangedDuringBackgroundHandover": true }, "nativeTcp": { "clientPort": 33486, "pid": 3839879, "fd": 41, "unchangedDuringBackgroundHandover": true }, "evidence": "test-artifacts/host-udp-background-2026-10-18/wifi-recovery.txt" },
+  "threeFailures": { "installedClients": ["FNRDP to Windows 10", "FNRDP to FNRDP Host"], "outageStart": "12:54:06", "tcpAvailable": "12:54:11", "udpAvailable": "12:54:41", "failuresRecordedPerClient": 3, "remainedOnTcpAfterUnblocking": true, "tcpSocketContinuityVerified": true, "nextResetRestoredFreshProbeBudget": true, "evidence": "test-artifacts/host-udp-background-2026-10-18/three-failures.txt" },
+  "mstscRegression": { "client": "Windows 10 mstsc", "hostAccount": "sy", "authentication": "TLS + PAM, then standard ARC proof on recovery", "outageStart": "13:00:10", "outageEnd": "13:00:20", "proofAccepted": "13:00:20", "udpGraphicsRestored": "13:00:22", "passwordEnteredAfterOutage": false },
+  "input": { "existingLinuxFixtureSurvived": true, "nativePointerCountAfterHandover": 9, "existingWindowsNotepadSurvived": true, "newWindowsTextAfterHandover": "pass", "physicalInputFeelTested": false },
+  "checks": { "rustUnitPassed": 140, "integrationPassed": 2, "environmentDependentIgnored": 8, "strictAllTargetClippy": "pass", "releaseMakeFakeroot": "pass", "packagedCTest": "pass" },
+  "installed": { "machines": ["192.168.0.93", "192.168.0.24"], "clientSha256": "51b1b71e9b919946471a3c18d822dd2145e341d5544cad3c404afc0bd7e1dae0", "hostSha256": "9c4fb378d80fada36cc710b943264ee0f61aa935fcb8960033d320beaf3172b3", "stagedAndInstalledMatch": true, "fakerootArchiveSha256": "16cb10e564203e11b2303c5bb577a7dfa4d671740c7081aa1e95a90627d6a74a" },
+  "implementation": { "languagesChanged": ["Rust"], "newDependencies": 0, "cppChanges": false, "passwordPamHooksAdded": false, "windowsCompanionAdded": false },
+  "limits": ["Physical Wi-Fi roaming and WAN jitter/loss are not tested", "Ambiguous concurrent legacy SYN offers retain TCP", "A complete TCP loss still requires normal session recovery", "RDPEUDP2/version 3, FEC reconstruction, lossy DTLS and GPU acceleration remain unfinished", "Windows 11 is not tested"],
+  "cleanup": { "temporaryNetworkFiltersRemoved": true, "sessionsLeftConnected": true, "ktorrentLeftRunning": true },
+  "photos": "images/host-udp-background-2026-10-18/"
+}

@@ -1,0 +1,9 @@
+Test project /home/mai/.cache/fnrdp-qa/2026.11-2-localization/build
+    Start 1: translation_catalogs
+1/2 Test #1: translation_catalogs .............   Passed    0.26 sec
+    Start 2: rust_core_tests
+2/2 Test #2: rust_core_tests ..................   Passed   37.91 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =  38.18 sec

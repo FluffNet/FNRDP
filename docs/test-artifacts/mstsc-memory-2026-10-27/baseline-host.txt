@@ -1,0 +1,40 @@
+Oct 27 08:49:24 FL-GF3196 fnrdp-host[350356]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 27 08:49:24 FL-GF3196 fnrdp-host[350356]: Graphics surface ready: 1366x768, H.264 AVC420
+Oct 27 08:49:29 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.6 fps, 70.04 Mbit/s encoded, 12.43 ms encode/frame
+Oct 27 08:49:35 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.27 Mbit/s encoded, 13.88 ms encode/frame
+Oct 27 08:49:40 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 13.83 ms encode/frame
+Oct 27 08:49:45 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 14.13 ms encode/frame
+Oct 27 08:49:50 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 14.02 ms encode/frame
+Oct 27 08:49:56 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.27 Mbit/s encoded, 13.98 ms encode/frame
+Oct 27 08:50:01 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.2 fps, 67.34 Mbit/s encoded, 12.86 ms encode/frame
+Oct 27 08:50:06 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 14.14 ms encode/frame
+Oct 27 08:50:11 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 14.19 ms encode/frame
+Oct 27 08:50:17 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 14.22 ms encode/frame
+Oct 27 08:50:22 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.27 Mbit/s encoded, 14.18 ms encode/frame
+Oct 27 08:50:28 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 14.17 ms encode/frame
+Oct 27 08:50:33 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 15.02 ms encode/frame
+Oct 27 08:50:39 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.28 Mbit/s encoded, 13.84 ms encode/frame
+Oct 27 08:50:44 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 13.85 ms encode/frame
+Oct 27 08:50:49 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 13.79 ms encode/frame
+Oct 27 08:50:54 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 14.09 ms encode/frame
+Oct 27 08:51:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.1 fps, 65.26 Mbit/s encoded, 12.83 ms encode/frame
+Oct 27 08:51:05 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.1 fps, 69.22 Mbit/s encoded, 13.94 ms encode/frame
+Oct 27 08:51:10 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 14.03 ms encode/frame
+Oct 27 08:51:15 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 13.97 ms encode/frame
+Oct 27 08:51:21 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.27 Mbit/s encoded, 14.19 ms encode/frame
+Oct 27 08:51:26 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.27 Mbit/s encoded, 13.77 ms encode/frame
+Oct 27 08:51:31 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 14.52 ms encode/frame
+Oct 27 08:51:37 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.27 Mbit/s encoded, 13.73 ms encode/frame
+Oct 27 08:51:42 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.25 Mbit/s encoded, 13.78 ms encode/frame
+Oct 27 08:51:47 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 2.0 fps, 67.26 Mbit/s encoded, 13.82 ms encode/frame
+Oct 27 08:52:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 1.7 fps, 19.95 Mbit/s encoded, 8.87 ms encode/frame
+Oct 27 08:53:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 2.87 ms encode/frame
+Oct 27 08:54:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 2.58 ms encode/frame
+Oct 27 08:55:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 1.87 ms encode/frame
+Oct 27 08:56:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 2.66 ms encode/frame
+Oct 27 08:57:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 2.07 ms encode/frame
+Oct 27 08:58:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 1.82 ms encode/frame
+Oct 27 08:59:00 FL-GF3196 fnrdp-host[350356]: Graphics performance: H.264 AVC420, independent surfaces, 0.0 fps, 0.00 Mbit/s encoded, 1.65 ms encode/frame
+Oct 27 08:59:23 FL-GF3196 fnrdp-host[350356]: Session ended; desktop capture and held keys released
+    PID ELAPSED   RSS    VSZ NLWP COMMAND
+ 350356   66509 150008 1216440  7 fnrdp-host

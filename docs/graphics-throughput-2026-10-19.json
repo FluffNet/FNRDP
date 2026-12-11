@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-19",
+  "version": "2026.10-3",
+  "branch": "fnrdp-host-prototype",
+  "runtime_sha256": {
+    "client": "39a20d42ef616e0c1e26b6ba40450b2562375c17ad545e1a4ccc8a6f19b33216",
+    "host": "ced6f188ef6aa92edb912c8e1638f8a536883a01a5f413d95fd1dbc6b0f806ac"
+  },
+  "acer_1080p_h264": {
+    "gpu": "Intel HD 620",
+    "panel_hz": 60.049,
+    "hardware_encode_decode": true,
+    "encrypted_udp": true,
+    "paced_run_fps": 59.79,
+    "paced_run_p95_gap_ms": 20.46,
+    "final_repeat_fps": 55.13,
+    "final_repeat_p95_gap_ms": 20.79,
+    "final_busy_input_ms": [83.030, 82.301, 90.271, 79.482, 87.332, 79.575],
+    "final_idle_input_ms": [60.734, 63.178, 51.527, 51.842]
+  },
+  "dual_output_av1_loopback": {
+    "gpu": "AMD RX 7800 XT",
+    "layout": "2560x1440 + 1920x1080",
+    "baseline_primary_fps": 27.93,
+    "final_primary_fps": 59.99,
+    "final_native_updates_per_second": 59.99,
+    "final_p95_gap_ms": 19.09,
+    "secondary_frame_animation_fps": 29.99,
+    "shared_clock_secondary_fps": 51.26,
+    "independent_window_primary_fps": 55.26,
+    "independent_window_secondary_fps": 27.20,
+    "final_busy_input_ms": [93.857, 98.572, 98.779, 99.810, 101.790, 100.578],
+    "final_idle_input_ms": [56.245, 43.590, 55.084, 43.133],
+    "secondary_input": true,
+    "encrypted_udp": true
+  },
+  "same_packet_dual_output_decode_ms": {
+    "amd_av1": {"cpu": 21.026, "gpu": 7.800},
+    "amd_h264": {"cpu": 22.635, "gpu": 5.975},
+    "intel_h264": {"cpu": 47.629, "gpu": 23.851},
+    "maximum_rgb_difference_all_outputs": 0
+  },
+  "passed": [
+    "183 ordinary unit tests, two integration tests, strict all-target Clippy, packaged CTest",
+    "GPU failure recovers to CPU AV1 on both outputs",
+    "Native rejection recovers to standard H.264 on both outputs",
+    "TCP loss resumes with an empty password; fresh cookie, replay and revocation checks",
+    "NLA test VM: single, horizontal, negative-left and vertical layouts",
+    "Installed Acer client and authenticated host hold session-owned sleep inhibitors",
+    "Sleep inhibitors disappear on disconnect; independent close-on-exec descriptor lifecycle"
+  ],
+  "deployment": {
+    "full_runtime_22_files": ["dev VM", "test VM", "shy-pc"],
+    "client_only": ["Acer laptop"],
+    "shy_pc_end_state": "Physical outputs restored and locked, then shut down at user request"
+  },
+  "remaining": [
+    "Secondary source/capture/presentation cadence varies; not two independently animated 60 fps outputs",
+    "No 170 fps or physical-device feel claim; synthetic LAN decoded-pixel timing",
+    "CPU-memory capture/readback/publication copies remain",
+    "NVIDIA hardware, a new Windows/macOS matrix and longer network-interruption soak are deferred"
+  ]
+}

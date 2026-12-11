@@ -1,0 +1,25 @@
+Compositing
+===========
+Compositing is active
+Compositing Type: OpenGL ES
+OpenGL vendor string: Mesa
+OpenGL renderer string: virgl (Mesa Intel(R) UHD Graphics 630 (CML GT2))
+OpenGL version string: OpenGL ES 3.2 Mesa 26.2.4-arch1.1
+OpenGL platform interface: EGL
+OpenGL shading language version string: OpenGL ES GLSL ES 3.20
+Driver: Intel
+GPU class: Comet Lake
+OpenGL version: 3.2
+GLSL version: 3.20
+Mesa version: 26.2.4
+X server version: 1.24.1
+Linux kernel version: 7.2.9
+Direct rendering: Requires strict binding: no
+Virtual Machine:  no
+OpenGL 2 Shaders are used
+
+Trying display: wayland
+vainfo: VA-API version: 1.24 (libva 2.24.0)
+vainfo: Driver version: Mesa Gallium driver 26.2.4-arch1.1 for virgl (Mesa Intel(R) UHD Graphics 630 (CML GT2))
+vainfo: Supported profile and entrypoints
+      VAProfileNone                   :	VAEntrypointVideoProc

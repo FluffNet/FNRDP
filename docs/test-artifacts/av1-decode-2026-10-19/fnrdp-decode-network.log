@@ -1,0 +1,16 @@
+Oct 19 15:41:27 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 28.0 fps, 12.41 Mbit/s encoded, 13.21 ms encode/frame
+Oct 19 15:41:32 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 28.0 fps, 12.37 Mbit/s encoded, 13.15 ms encode/frame
+Oct 19 15:41:36 shy-pc fnrdp-host[968708]: Native AV1 fallback: AV1 presentation acknowledgement timed out
+Oct 19 15:41:37 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 15:41:54 shy-pc fnrdp-host[968708]: TLS session resumed with standard RDP reconnect proof
+Oct 19 15:41:55 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, h264_vaapi
+Oct 19 15:41:55 shy-pc fnrdp-host[968708]: Native AV1 full-color decoder negotiated
+Oct 19 15:41:55 shy-pc fnrdp-host[968708]: Graphics surface ready: 4480x1440, 2 independent surfaces, av1_vaapi
+Oct 19 15:41:55 shy-pc fnrdp-host[968708]: RDP graphics now using encrypted UDP transport
+Oct 19 15:41:55 shy-pc fnrdp-host[968708]: Graphics surface ready: 800x800, 1 independent surfaces, av1_vaapi
+Oct 19 15:41:59 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 47.6 fps, 10.59 Mbit/s encoded, 4.72 ms encode/frame
+Oct 19 15:42:04 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 56.8 fps, 12.14 Mbit/s encoded, 4.77 ms encode/frame
+Oct 19 15:42:09 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 56.8 fps, 12.14 Mbit/s encoded, 4.79 ms encode/frame
+Oct 19 15:42:14 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 56.9 fps, 12.21 Mbit/s encoded, 4.79 ms encode/frame
+Oct 19 15:42:19 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 56.8 fps, 12.17 Mbit/s encoded, 4.75 ms encode/frame
+Oct 19 15:42:24 shy-pc fnrdp-host[968708]: Graphics performance: AV1 (full color), independent surfaces, 56.9 fps, 12.27 Mbit/s encoded, 4.71 ms encode/frame

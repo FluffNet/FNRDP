@@ -1,0 +1,12 @@
+alsa_output.usb-SteelSeries_Arctis_Nova_3-00.analog-stereo
+2250	2200	518	PipeWire	float32le 2ch 48000Hz
+251372
+Simple mixer control 'PCM',0
+  Capabilities: pvolume pswitch pswitch-joined
+  Playback channels: Front Left - Front Right
+  Limits: Playback 0 - 175
+  Mono:
+  Front Left: Playback 175 [100%] [0.00dB] [on]
+  Front Right: Playback 175 [100%] [0.00dB] [on]
+Saved native default: alsa_output.usb-SteelSeries_Arctis_Nova_3-00.analog-stereo
+Pending recovery: False

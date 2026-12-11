@@ -1,0 +1,42 @@
+[Unit]
+Description=FNRDP Remote Desktop for %i
+PartOf=fnrdp-host.service
+After=network.target systemd-user-sessions.service
+Wants=fnrdp-name.service
+Requires=fnrdp-router.service
+After=fnrdp-router.service
+
+[Service]
+Type=notify
+TimeoutStartSec=15
+User=%i
+Environment=USER=%i
+Environment=LANG=C.UTF-8
+Environment=FNRDP_HOST_ROUTED=1
+ExecStart=/usr/bin/fnrdp-host
+LoadCredential=key:/etc/fnrdp-host/server.key
+LoadCredential=certificate:/etc/fnrdp-host/server.crt
+Restart=on-failure
+RestartSec=5
+# Bound graceful delivery/cleanup even if a peer stops responding.
+TimeoutStopSec=5
+UMask=0077
+# The regular-account PAM path uses the system unix_chkpwd helper.
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=-/run/faillock
+RuntimeDirectory=fnrdp-host-%i
+Environment=FNRDP_HOST_RUNTIME=/run/fnrdp-host-%i
+StateDirectory=fnrdp-host-%i
+StateDirectoryMode=0700
+Environment=FNRDP_HOST_STATE=/var/lib/fnrdp-host-%i
+RestrictSUIDSGID=true
+LockPersonality=true
+LimitCORE=0
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ExecStopPost=/usr/bin/fnrdp-host --lock-and-restore
+
+[Install]
+WantedBy=multi-user.target

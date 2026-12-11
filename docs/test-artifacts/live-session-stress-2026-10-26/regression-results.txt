@@ -1,0 +1,15 @@
+Parallel run interrupted:
+test host::graphics::tests::recreated_graphics_surface_receives_a_complete_avc444_picture has been running for over 60 seconds
+  process didn't exit successfully: `/home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build/cargo/debug/deps/fnrdp_core-056c1e8332e442ff` (signal: 15, SIGTERM: termination signal)
+Total Test time (real) = 172.75 sec
+
+Final serial run:
+Test project /home/shy/.cache/fnrdp-qa/2026.11-1.pnNUwT/build
+    Start 1: rust_core_tests
+1/1 Test #1: rust_core_tests ..................   Passed   30.41 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  30.41 sec
+
+368 unit tests and 8 integration tests passed, 35 ignored.

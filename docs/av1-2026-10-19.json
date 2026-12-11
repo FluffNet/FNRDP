@@ -1,0 +1,113 @@
+{
+  "date": "2026-10-19",
+  "version": "2026.10-3",
+  "priority": [
+    "Hardware AV1 for negotiated native FNRDP clients",
+    "Hardware H.264",
+    "Software H.264",
+    "Existing uncompressed RDPGFX/NSCodec compatibility recovery"
+  ],
+  "implementation": {
+    "logic": "Rust",
+    "interface": "QML",
+    "new_cargo_dependencies": 0,
+    "wire": "Versioned FNRDP dynamic virtual channel, independently negotiated; standard RDPGFX bootstrap and fallback",
+    "transport": "Existing authenticated TLS/reliable encrypted UDP transport",
+    "color": "Two AV1 4:2:0 pictures reconstruct full color through the public FreeRDP YUV API",
+    "encoding": "av1_vaapi / av1_nvenc; hardware only",
+    "decoding": "System FFmpeg libdav1d, CPU; persistent parallel owner per output",
+    "flow": "Two unacknowledged updates maximum; complete immutable desktop publication; 3-second ACK timeout falls back; no decoder frames can reactivate a stopped channel"
+  },
+  "quality_1350x900_30_shifted_frames": {
+    "h264": {
+      "bytes": 1363500,
+      "processing_ms": 7.831,
+      "psnr_rgb": 38.595
+    },
+    "av1": {
+      "bytes": 701084,
+      "processing_ms": 6.477,
+      "psnr_rgb": 38.816
+    },
+    "av1_byte_reduction_percent": 48.58203153648698
+  },
+  "live_two_monitor_motion": {
+    "layout": "2560x1440 + 1920x1080, 4480x1440 bounds, requested 60 Hz, shy-pc RX 7800 XT host to dev VM CPU decoder",
+    "av1": {
+      "decoded_fps": 29.93,
+      "interframe_p95_ms": 46,
+      "busy_input_ms": [
+        149.956872,
+        132.837618,
+        164.217327,
+        167.300264,
+        159.90734,
+        155.328906
+      ],
+      "idle_input_ms": [
+        86.539603,
+        82.907441,
+        80.005425,
+        85.139632
+      ],
+      "udp_channel_bytes": 21329742,
+      "observed_encoded_mbps": "7.49-9.76 steady windows"
+    },
+    "h264": {
+      "decoded_fps": 25.46,
+      "interframe_p95_ms": 46.05,
+      "busy_input_ms": [
+        185.179392,
+        157.935913,
+        116.986024,
+        118.048394,
+        118.489791,
+        111.475615
+      ],
+      "idle_input_ms": [
+        74.901609,
+        86.431547,
+        80.632293,
+        84.787165
+      ],
+      "udp_channel_bytes": 59459950,
+      "observed_encoded_mbps": "25.60-25.69 steady windows"
+    },
+    "caveat": "Separate timed runs, varying frame damage and load. Whole-run UDP byte counts include warm-up and idle; use the fixed-frame quality test for normalized bandwidth. Synthetic decoded-pixel input timing, not physical-device feel."
+  },
+  "simple_two_monitor_cards": {
+    "av1": {
+      "fps": "23.8-24.3",
+      "encode_ms": "28.2-28.4",
+      "decode_ms": 23.7,
+      "mbps": "8.37-8.54"
+    },
+    "h264": {
+      "fps": "31.8-32.0",
+      "encode_ms": "23.1-24.2",
+      "mbps": "15.68-15.80"
+    },
+    "caveat": "AV1 is not universally faster. CPU decoding and copies remain; hardware AV1 decoding is not implemented."
+  },
+  "passed": [
+    "176 Rust unit tests and 2 integration tests; strict Clippy and packaged CTest",
+    "Release hardware full-color AV1 versus H.264 encode/decode quality test",
+    "Native two-monitor AV1 and H.264 motion, keyboard input, static input and encrypted UDP",
+    "5120x1440 single hardware AV1 surface; no H.264 width fallback",
+    "900x1350 portrait plus 1350x900 non-aligned output; full-color AV1 and GPU conversion",
+    "12-second scoped TCP reset/UDP block; authenticated reconnect, AV1 and UDP restored, temporary filter removed",
+    "Real no-AV1/no-H.264 hardware VM fallback to libx264, both physical client monitors connected",
+    "shy-pc idle host: zero additional CPU ticks over 5 seconds, one thread after disconnect",
+    "All 22 installed runtime files match across dev VM, test VM and shy-pc"
+  ],
+  "limits": [
+    "AV1 is an FNRDP-native extension. Unmodified Microsoft clients retain H.264, not this AV1 wire format.",
+    "Client AV1 decoding remains CPU/libdav1d. No GPU-decoder A/B comparison or near-native/high-refresh claim.",
+    "AV1 NVENC configured but no NVIDIA hardware was available to validate it.",
+    "No fresh Windows/macOS peripheral matrix, game streaming or WAN bandwidth shaping in this pass."
+  ],
+  "runtime": {
+    "host_sha256": "bd2d9d8ec868328714d5719a0144176b8537dff075bb3fd655d2b40672fd2381",
+    "client_sha256": "1468dbe50dfe8e794093fe5eb0b855a4b8a892f6e64264227434b110543772c6"
+  }
+}

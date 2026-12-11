@@ -1,0 +1,10 @@
+Oct 19 15:01:49 shy-pc fnrdp-host[921464]: Graphics surface ready: 2250x1350, 2 independent surfaces, av1_vaapi
+Oct 19 15:01:57 shy-pc fnrdp-host[921464]: Native AV1 fallback: AV1 presentation acknowledgement timed out
+Oct 19 15:01:57 shy-pc fnrdp-host[921464]: Graphics surface ready: 2250x1350, 2 independent surfaces, h264_vaapi
+Oct 19 15:02:14 shy-pc fnrdp-host[921464]: TLS session resumed with standard RDP reconnect proof
+Oct 19 15:02:15 shy-pc fnrdp-host[921464]: Graphics surface ready: 2250x1350, 2 independent surfaces, h264_vaapi
+Oct 19 15:02:15 shy-pc fnrdp-host[921464]: RDP graphics now using encrypted UDP transport
+Oct 19 15:02:15 shy-pc fnrdp-host[921464]: Native AV1 full-color decoder negotiated
+Oct 19 15:02:15 shy-pc fnrdp-host[921464]: Graphics surface ready: 2250x1350, 2 independent surfaces, av1_vaapi
+Oct 19 15:02:16 shy-pc fnrdp-host[921464]: Graphics surface ready: 800x800, 1 independent surfaces, av1_vaapi
+Oct 19 15:02:56 shy-pc fnrdp-host[921464]: Graphics surface ready: 2250x1350, 2 independent surfaces, av1_vaapi

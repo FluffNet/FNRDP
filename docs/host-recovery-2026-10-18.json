@@ -1,0 +1,170 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-18",
+  "branch": "fnrdp-host-prototype",
+  "baseline": "ddb4354562e7f161250409418337be3256896b26",
+  "installed": {
+    "hostSha256": "d32abe89a765833ccc18a024ec495ce9c12ba05106da5df0cd3d4c1e06c4b2f4",
+    "clientSha256": "12dff7c2232afee26b6bff450beeedb95c6996b0ae446a0d79697dd4eba26167",
+    "machines": [
+      "192.168.0.93",
+      "192.168.0.24"
+    ],
+    "hostServices": {
+      "NoNewPrivileges": true,
+      "ProtectHome": "read-only"
+    }
+  },
+  "rootCauses": [
+    "Host retained FreeRDP client send callbacks for RefreshRect and SuppressOutput; reflected client-only PDUs caused mstsc Event 1031 and disconnect reason 3334.",
+    "Missing completed-logon and auto-reconnect notifications prevented mstsc transport recovery."
+  ],
+  "tests": [
+    {
+      "name": "Nested mstsc minimize/restore",
+      "result": "pass",
+      "evidence": "Graphics pause/resume/full repaint; no invalid packet error."
+    },
+    {
+      "name": "Outer FNRDP Windows connection restart/disconnect",
+      "result": "pass",
+      "evidence": "Inner mstsc transport and Linux applications survived; Windows separately rejected a rapid outer fresh login as connections in use, then reopening outer connection recovered inner session."
+    },
+    {
+      "name": "Windows silent packet DROP",
+      "durationSeconds": 10,
+      "result": "pass"
+    },
+    {
+      "name": "Native silent packet DROP",
+      "durationSeconds": 40,
+      "result": "pass",
+      "removed": "2026-10-17T23:52:31+03:00",
+      "desktop": "2026-10-17T23:52:41+03:00",
+      "oldHostTransportTimedOutSeconds": 30
+    },
+    {
+      "name": "Windows TCP reset + DROP",
+      "durationSeconds": 20,
+      "result": "pass",
+      "removed": "2026-10-17T23:49:58+03:00",
+      "desktop": "2026-10-17T23:50:04+03:00"
+    },
+    {
+      "name": "Native TCP reset + DROP",
+      "durationSeconds": 20,
+      "result": "pass",
+      "removed": "2026-10-18T00:02:37+03:00",
+      "desktop": "2026-10-18T00:02:54+03:00"
+    },
+    {
+      "name": "Simultaneous installed Release clients TCP reset + DROP",
+      "durationSeconds": 20,
+      "result": "pass",
+      "removed": "2026-10-18T00:08:43+03:00",
+      "nativeDesktop": "2026-10-18T00:08:44+03:00",
+      "windowsDesktop": "2026-10-18T00:08:49+03:00",
+      "newPasswordPrompt": false
+    },
+    {
+      "name": "Persistent test applications",
+      "result": "pass",
+      "processIds": {
+        "sy": 441942,
+        "fnrdpqa": 441817
+      },
+      "finalPointerClickCounts": {
+        "sy": 5,
+        "fnrdpqa": 4
+      },
+      "finalTypedText": "Network recovery PASS"
+    },
+    {
+      "name": "Native windowed live resize",
+      "result": "pass",
+      "framebuffer": [
+        1500,
+        1050
+      ]
+    },
+    {
+      "name": "Clipboard after recovery",
+      "result": "pass",
+      "directions": [
+        "mstsc to host",
+        "host to mstsc",
+        "FNRDP to host",
+        "host to FNRDP"
+      ],
+      "nativeReturn": "Native host clipboard verified after recovery\n",
+      "windowsReturn": "Host clipboard after recovery"
+    },
+    {
+      "name": "Redirected drive after recovery",
+      "result": "pass",
+      "evidence": "Host write/readback and actual local-client file readback through both clients."
+    },
+    {
+      "name": "Printer/audio/display channels after recovery",
+      "result": "partial",
+      "evidence": "Printer queues, microphone and display-control channel setup reopened; no new physical printer/audio signal test."
+    },
+    {
+      "name": "Intentional native manual disconnect",
+      "result": "pass",
+      "evidence": "Remained disconnected and restored launcher; positive live protocol and negative authentication probes ran before reconnecting the account."
+    },
+    {
+      "name": "Trusted takeover termination signal",
+      "result": "pass",
+      "serverReason": 5,
+      "windowsDisconnectReason": 2,
+      "automaticReconnect": false,
+      "otherUserUnaffected": true,
+      "physicalPasswordLoginRetested": false
+    },
+    {
+      "name": "Authentication downgrade/invalid credentials",
+      "result": "pass",
+      "rejected": [
+        "wrong password",
+        "wrong account",
+        "TLS only",
+        "legacy only"
+      ],
+      "evidence": "Positive live NLA probe precedes negative probes; recovery cookies never bypass NLA/PAM."
+    },
+    {
+      "name": "Windows Event 1031 final 30-minute window",
+      "result": "pass",
+      "count": 0,
+      "mstscPid": 11456
+    },
+    {
+      "name": "Network cleanup",
+      "result": "pass",
+      "temporaryNftTablePresent": false
+    }
+  ],
+  "validation": {
+    "rustUnitPassed": 111,
+    "integrationPassed": 2,
+    "environmentDependentIgnored": 5,
+    "liveProtocolCycles": 3,
+    "clippy": "all-targets warnings denied",
+    "packaging": "Release make fakeroot and CTest passed"
+  },
+  "remaining": [
+    "Client retry limits and TCP timeout govern recovery delay.",
+    "Interrupted file transfers do not resume at a byte offset.",
+    "Physical-login, peripheral, large-file and rich-clipboard coverage remains earlier evidence; not all repeated here.",
+    "Windows can reject an overly rapid fresh outer login as connections in use.",
+    "FreeRDP logs unused mstsc client-info and clipboard temporary-directory fields; compatibility cleanup remains."
+  ],
+  "photos": [
+    "images/host-recovery-2026-10-18/windows-retrying.png",
+    "images/host-recovery-2026-10-18/native-retrying.png",
+    "images/host-recovery-2026-10-18/windows-recovered.png",
+    "images/host-recovery-2026-10-18/native-recovered.png"
+  ]
+}

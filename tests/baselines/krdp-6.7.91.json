@@ -1,0 +1,275 @@
+{
+  "date": "2026-10-14",
+  "candidate": "KRDP 6.7.91-1 (Plasma 6.8 Beta 2), earlier isolated runtime",
+  "client": {
+    "package": "FNRDP 2026.10-20",
+    "commit": "b66bc98",
+    "freerdp": "3.32.2",
+    "qt": "6.12.0",
+    "platform": "KDE Wayland",
+    "applicationChanged": false
+  },
+  "server": {
+    "address": "192.168.0.24",
+    "runtime": "/home/user/FNRDP-KRDP-6.8-test-2026-10-14/runtime",
+    "activeKrdp": "6.7.91",
+    "activeKPipeWire": "6.7.91",
+    "activeQt": "6.12.0",
+    "freerdp": "3.32.1",
+    "kwin": "6.7.5-1",
+    "desktopPortal": "6.7.5-1",
+    "systemKrdpPackage": "6.7.5-1",
+    "installation": "Signed official packages extracted into an isolated runtime; persistent user-service override and matching KDE daemon desktop metadata. System packages were not upgraded.",
+    "signatures": "All eight packages, including the retained old KRDP package, verified with the VM's trusted Arch keyring."
+  },
+  "security": {
+    "systemUserPam": {
+      "offer11": {
+        "selected": 8,
+        "flags": 11,
+        "authentication": "FAIL: missing SAM user / SEC_E_NO_CREDENTIALS"
+      },
+      "offer3": {
+        "selected": 1,
+        "flags": 11
+      },
+      "offer1": {
+        "selected": 1,
+        "flags": 11
+      },
+      "offer0": {
+        "failure": 1
+      },
+      "noNegotiation": {
+        "failure": 1
+      },
+      "automatedAttempts": [
+        {
+          "protocol": 8,
+          "success": false,
+          "ms": 82
+        },
+        {
+          "protocol": 1,
+          "success": true,
+          "ms": 32
+        }
+      ],
+      "timingNote": "Automated initial certificate acceptance for this test; normal final session requires explicit user decisions."
+    },
+    "rdpOnlyAccount": {
+      "offer11": {
+        "selected": 8,
+        "flags": 11
+      },
+      "offer3": {
+        "selected": 2,
+        "flags": 11
+      },
+      "offer1": {
+        "failure": 5
+      },
+      "offer0": {
+        "failure": 5
+      },
+      "noNegotiation": {
+        "failure": 5
+      },
+      "liveAuthentication": {
+        "protocol": 8,
+        "success": true,
+        "ms": 48
+      },
+      "temporaryAccountRemoved": true
+    },
+    "invalidPassword": {
+      "attempts": [
+        {
+          "protocol": 8,
+          "success": false,
+          "ms": 41
+        },
+        {
+          "protocol": 2,
+          "success": false,
+          "ms": 24
+        }
+      ],
+      "tlsAttempted": false,
+      "legacyAttempted": false,
+      "result": "Rejected. FNRDP retries ordinary NLA once after extended-NLA logon failure, then stops. This is an extra authentication attempt, not a TLS downgrade."
+    },
+    "windows10Comparison": "Negotiation probe unchanged: offer11 -> 8; offer3 -> 2; TLS/Legacy -> NLA required; no extension -> reset. Windows authentication was not repeated because FNRDP was unchanged."
+  },
+  "capabilities": {
+    "clipboard": true,
+    "displayControl": true,
+    "maxMonitors": 1,
+    "multiMonitor": false,
+    "fileStreaming": false
+  },
+  "clipboard": {
+    "alternating": {
+      "forward": 50,
+      "reverse": 50,
+      "passed": 100,
+      "failed": 0
+    },
+    "controls": "PASS: sharing off/on, rapid updates, newer local copy wins, repeated identical Unicode",
+    "fallbackActivationsAcrossSharedRun": 53,
+    "fallbackOwnership": "Client Qt/Wayland native publication recovery remains necessary; the server update does not remove it.",
+    "imageAnnouncement": "160x96 client image announced; server implementation remains CF_UNICODETEXT-only. No image transfer claimed.",
+    "fileDrop": "Rejected (false) without disconnect; server file streaming absent.",
+    "emptyOrClear": "SKIPPED: native clear-state probe unavailable"
+  },
+  "keyboard": {
+    "method": "Rust uinput through the client compositor",
+    "commonCombinationsRecorded": 17,
+    "meta": "PASS: remote launcher",
+    "altTab": "PASS: remote window switch; client retained focus",
+    "altF4": "PASS: only disposable remote editor closed",
+    "ctrlShiftEsc": "PASS: remote Mission Center activated from a distinct QML foreground window",
+    "ctrlAltDel": "PASS: remote KDE power/logout chooser; canceled",
+    "winL": "PASS: remote lock; host remained active",
+    "physicalDeviceFeel": "Not measured"
+  },
+  "input": {
+    "backend": "Default portal/libei path",
+    "automaticRecoveryDisabled": true,
+    "baselineNineTargets": "PASS: 0 through 8, exactly once each",
+    "scaleOnly200": {
+      "physical": [
+        1280,
+        800
+      ],
+      "logical": [
+        640,
+        400
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ],
+      "reconnectAfterScale": false
+    },
+    "combinedIncreaseAnd125": {
+      "physical": [
+        1920,
+        1080
+      ],
+      "logical": [
+        1536,
+        864
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ]
+    },
+    "resolutionDecrease": {
+      "physical": [
+        1024,
+        768
+      ],
+      "actualTargets": [
+        0,
+        4,
+        8
+      ],
+      "reconnectAfterChange": false
+    },
+    "discardedProbes": "Initial 1280x800 target coordinates assumed a fully scaled viewport. Screenshots showed native pixels at the top-left instead. Those assumptions were excluded from input-failure conclusions.",
+    "clientLayoutIssue": "Fullscreen display control makes FNRDP retain the requested host viewport even when a shared physical desktop is smaller; unused area remains."
+  },
+  "lockedStartup": {
+    "existingLockUnlock": "PASS",
+    "freshTlsCaptureWhileLocked": "PASS with automatic image retries disabled",
+    "remoteUnlock": "PASS via RDP Return, digit scancodes and Return; ScreenSaver active changed true to false",
+    "hostUnlockNeeded": false,
+    "intermittentIssueEliminated": "Not established by this bounded test"
+  },
+  "virtualMonitor": {
+    "portal": {
+      "created": true,
+      "initial": [
+        1920,
+        1080
+      ],
+      "requested": [
+        1024,
+        768
+      ],
+      "actualAfterAutomaticAndExplicitRequests": [
+        1920,
+        1080
+      ]
+    },
+    "plasma": {
+      "created": true,
+      "initial": [
+        1280,
+        800
+      ],
+      "requested": [
+        1024,
+        768
+      ],
+      "actualAfterAutomaticAndExplicitRequests": [
+        1280,
+        800
+      ]
+    },
+    "result": "Live resizing did not pass on this stack. KWin/portal remain 6.7.5; retest matching 6.8 desktop before assigning ownership or claiming feature absence.",
+    "independentRdpMonitors": "Unsupported in source and live capabilities: one graphics monitor; max display-control monitors is one.",
+    "setupNote": "Plasma-backend test repeated only after matching the isolated executable in the KDE daemon desktop file; earlier missing-interface startup attempts were installation setup failures."
+  },
+  "lifecycle": {
+    "stopTimeouts": 2,
+    "forcedStopSeconds": 15,
+    "cleanRestartsSeconds": [
+      0.201,
+      0.058
+    ],
+    "result": "Intermittent graceful stop remains unreliable; systemd forced the two stalled processes to stop. Other later cycles were clean."
+  },
+  "unsupported": [
+    "Image clipboard",
+    "File/folder clipboard and file streaming",
+    "Clipboard file drag/drop",
+    "Remote sound playback (source explicitly disables it)",
+    "AVC444/AVC444v2",
+    "Legacy RDP security",
+    "Independent RDP monitor layouts"
+  ],
+  "unverified": [
+    "Full Plasma 6.8 stack",
+    "KRDP 6.8 final release",
+    "Headless/login-screen operation",
+    "Concurrent successful remote clients",
+    "Microphone/drive/printer/smartcard/USB/serial/RemoteApp/gateway workflows",
+    "Controlled latency or encoder-performance comparison",
+    "Physical keyboard/touch/mouse feel",
+    "Finished Flatpak",
+    "Windows versions other than the existing Windows 10 comparison"
+  ],
+  "finalState": {
+    "serverMode": "Original shared access, system-user/PAM authentication",
+    "display": [
+      1920,
+      1080
+    ],
+    "scale": 1,
+    "temporaryRdpAccount": "Removed",
+    "fittedDialogs": "Preserved",
+    "client": "Normal installed FNRDP, no smoke-test certificate acceptance; left connected"
+  },
+  "screenshots": {
+    "desktop": "docs/images/krdp-6.7.91/working.png",
+    "commonKeys": "docs/images/krdp-6.7.91/keyboard.png",
+    "scale200": "docs/images/krdp-6.7.91/scale-200.png",
+    "virtualResize": "docs/images/krdp-6.7.91/virtual-resize.png",
+    "negotiation": "docs/images/krdp-6.7.91/negotiation.png"
+  }
+}

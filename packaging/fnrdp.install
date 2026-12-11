@@ -1,0 +1,133 @@
+# Pacman sources this file as .INSTALL. User-selected handlers take precedence
+# over this system default; unrelated MIME associations remain intact.
+fnrdp_defaults() {
+    fnrdp_mode=$1
+    fnrdp_file=${2:-/etc/xdg/mimeapps.list}
+    if [ "$fnrdp_mode" = remove ] && [ ! -f "$fnrdp_file" ]; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$fnrdp_file")" || return 1
+    fnrdp_input=/dev/null
+    [ ! -f "$fnrdp_file" ] || fnrdp_input=$fnrdp_file
+    fnrdp_temporary=$(mktemp "$fnrdp_file.fnrdp.XXXXXX") || return 1
+    if [ -f "$fnrdp_file" ]; then
+        chmod --reference="$fnrdp_file" "$fnrdp_temporary" || return 1
+        chown --reference="$fnrdp_file" "$fnrdp_temporary" || return 1
+    else
+        chmod 644 "$fnrdp_temporary" || return 1
+    fi
+    awk -v mode="$fnrdp_mode" -v desktop="com.flufflinux.FNRDP.desktop" '
+        function missing() {
+            if (mode == "install" && !seen)
+                print "application/x-rdp=" desktop ";"
+        }
+        function handlers(value, count, entries, result, i, entry) {
+            result = mode == "install" ? desktop ";" : ""
+            count = split(value, entries, ";")
+            for (i = 1; i <= count; i++) {
+                entry = entries[i]
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", entry)
+                if (entry != "" && entry != desktop)
+                    result = result entry ";"
+            }
+            return result
+        }
+        {
+            header = $0
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", header)
+            if (header ~ /^\[/) {
+                if (defaults) missing()
+                defaults = header == "[Default Applications]"
+                if (defaults) found = 1
+                print
+                next
+            }
+            if (defaults && index($0, "=") > 0) {
+                key = substr($0, 1, index($0, "=") - 1)
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+                if (key == "application/x-rdp") {
+                    seen = 1
+                    value = handlers(substr($0, index($0, "=") + 1))
+                    if (value != "") print key "=" value
+                    next
+                }
+            }
+            print
+        }
+        END {
+            if (defaults) missing()
+            else if (mode == "install" && !found) {
+                if (NR > 0) print ""
+                print "[Default Applications]"
+                missing()
+            }
+        }
+    ' "$fnrdp_input" > "$fnrdp_temporary" &&
+        mv -f "$fnrdp_temporary" "$fnrdp_file" && return 0
+    rm -f "$fnrdp_temporary"
+    return 1
+}
+
+post_install() {
+    fnrdp_defaults install
+    if [ -x /usr/bin/fnrdp-host ] && [ -d /etc/fnrdp-host ]; then
+        /usr/bin/fnrdp-host --sync-login-hook
+        /usr/bin/fnrdp-host --sync-host-identity
+    fi
+}
+
+fnrdp_upgrade_host() {
+    # Refresh an already-running client helper without starting a disabled host
+    # or activating a network helper that has never been needed.
+    systemctl daemon-reload || return 1
+    systemctl try-restart fnrdp-network.service || return 1
+    fnrdp_discovery=$(systemctl is-active fnrdp-host.service 2>/dev/null || true)
+    fnrdp_units=$(systemctl list-units --type=service --state=active,activating,reloading --plain --no-legend 'fnrdp-host@*.service') || return 1
+    fnrdp_running=$(printf '%s\n' "$fnrdp_units" | awk '{print $1}')
+    case "$fnrdp_discovery" in
+        active|activating|reloading) fnrdp_restart_discovery=yes ;;
+        *) fnrdp_restart_discovery=no ;;
+    esac
+    if [ "$fnrdp_restart_discovery" = no ] && [ -z "$fnrdp_running" ]; then
+        # An installed but stopped host stays stopped, with its enablement intact.
+        systemctl daemon-reload
+        return $?
+    fi
+
+    # Unit files were reloaded above before stopping any owner.
+    printf 'Restarting FNRDP host after upgrade; all inbound RDP connections will disconnect.\n'
+    # Stop discovery first so it cannot recreate workers during the upgrade.
+    # Unit names come only from systemd; splitting this whitespace list is intended.
+    systemctl stop fnrdp-host.service || return 1
+    systemctl stop $fnrdp_running 'fnrdp-host-guard@*.service' 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service fnrdp-name.service || return 1
+    # All workers, reconnect grants and old listeners are gone before any restart.
+    systemctl daemon-reload || return 1
+    if [ -n "$fnrdp_running" ]; then
+        systemctl start $fnrdp_running || return 1
+    fi
+    if [ "$fnrdp_restart_discovery" = yes ]; then
+        systemctl start fnrdp-host.service || return 1
+    fi
+}
+
+post_upgrade() {
+    post_install "$1"
+    if [ -d /run/systemd/system ]; then
+        fnrdp_upgrade_host
+    fi
+}
+
+post_remove() {
+    fnrdp_defaults remove
+}
+
+pre_remove() {
+    if [ -d /run/systemd/system ]; then
+        systemctl stop fnrdp-network.service || true
+        systemctl disable --now fnrdp-host.service || true
+        systemctl stop 'fnrdp-host@*.service' 'fnrdp-name@*.service' fnrdp-seat.service fnrdp-router.service fnrdp-name.service || true
+    fi
+    if [ -x /usr/bin/fnrdp-host ]; then
+        /usr/bin/fnrdp-host --remove-login-hook
+    fi
+}

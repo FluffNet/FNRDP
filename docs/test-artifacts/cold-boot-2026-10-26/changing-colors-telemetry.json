@@ -1,0 +1,61 @@
+{
+  "state": "connected",
+  "width": 800,
+  "height": 800,
+  "graphics": {
+    "captureOutputs": [
+      {
+        "sourceFps": 59.99956224319388,
+        "sourceFrames": 3016,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "captureRate": 60,
+    "codec": "H.264 AVC420",
+    "deliveredOutputs": [
+      {
+        "frameIntervals": {
+          "maxMs": 23.775129,
+          "p50Ms": 16.640054000000003,
+          "p95Ms": 19.826285,
+          "samples": 256
+        },
+        "gpuPresentation": false,
+        "height": 800,
+        "presentedFps": 60.10537275877141,
+        "presentedUpdates": 3045,
+        "width": 800,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "encodeMs": 3.811414552392935,
+    "encoder": "libx264",
+    "fallbackReason": "Hardware H.264 encoding is unavailable for this desktop; using software",
+    "frameFlow": {
+      "ackMs": 0,
+      "adaptive": false,
+      "baseAckMs": 0,
+      "clientQueueMs": 0,
+      "inFlight": 0,
+      "inFlightBytes": 0,
+      "maxWindow": 3,
+      "transitJitterMs": 0,
+      "window": 2
+    },
+    "gpuConversion": false,
+    "graphicsLimited": false,
+    "hardwareEncoding": false,
+    "monitors": [
+      {
+        "maxRefreshRate": 60,
+        "name": "Virtual-FNRDP-1792975132907-1",
+        "refreshRate": 60
+      }
+    ],
+    "refreshRate": 60,
+    "reported": true,
+    "surfaces": null
+  }
+}

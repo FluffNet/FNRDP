@@ -1,0 +1,46 @@
+   Compiling fnrdp-core v2026.11.1 (/home/mai/.cache/fnrdp-qa/2026.11-2-localization)
+error: casting to the same type is unnecessary (`i64` -> `i64`)
+   --> src/host/audio/hardware_mixer.rs:148:21
+    |
+148 |                     (level as i64).into()
+    |                     ^^^^^^^^^^^^^^ help: try: `level`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unnecessary_cast
+    = note: `-D clippy::unnecessary-cast` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::unnecessary_cast)]`
+
+error: casting to the same type is unnecessary (`i64` -> `i64`)
+   --> src/host/audio/hardware_mixer.rs:169:29
+    |
+169 |                     ("min", (min as i64).into()),
+    |                             ^^^^^^^^^^^^ help: try: `min`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`i64` -> `i64`)
+   --> src/host/audio/hardware_mixer.rs:170:29
+    |
+170 |                     ("max", (max as i64).into()),
+    |                             ^^^^^^^^^^^^ help: try: `max`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`i64` -> `i64`)
+   --> src/host/audio/hardware_mixer.rs:206:40
+    |
+206 |             && control["min"].int() == min as i64
+    |                                        ^^^^^^^^^^ help: try: `min`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unnecessary_cast
+
+error: casting to the same type is unnecessary (`i64` -> `i64`)
+   --> src/host/audio/hardware_mixer.rs:207:40
+    |
+207 |             && control["max"].int() == max as i64;
+    |                                        ^^^^^^^^^^ help: try: `max`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unnecessary_cast
+
+error: could not compile `fnrdp-core` (lib) due to 5 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `fnrdp-core` (lib test) due to 5 previous errors

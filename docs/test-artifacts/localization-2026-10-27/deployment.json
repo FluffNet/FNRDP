@@ -1,0 +1,63 @@
+{
+  "candidate": "2026.11-2",
+  "package_sha256": "079541bfb011c8507888b5523df92306985faa248faa206de821bd420e5f9d54",
+  "machines": {
+    "dev-vm": {
+      "files_checked": 129,
+      "hash_mismatches": [],
+      "non_root_owners": [],
+      "services": {
+        "fnrdp-host.service": {
+          "ActiveState": "active",
+          "MainPID": "59071"
+        },
+        "fnrdp-host@mai.service": {
+          "ActiveState": "active",
+          "MainPID": "59054"
+        },
+        "fnrdp-host-guard@mai.service": {
+          "ActiveState": "active",
+          "MainPID": "59053"
+        }
+      },
+      "package_check": "fnrdp: no mtree file",
+      "package_check_errors": "",
+      "host_settings": {
+        "mode": "tls",
+        "active": true,
+        "hosting": true
+      }
+    },
+    "shy-pc": {
+      "files_checked": 129,
+      "hash_mismatches": [],
+      "non_root_owners": [],
+      "services": {
+        "fnrdp-host.service": {
+          "ActiveState": "active",
+          "MainPID": "243905"
+        },
+        "fnrdp-host@shy.service": {
+          "ActiveState": "active",
+          "MainPID": "243887"
+        },
+        "fnrdp-host-guard@shy.service": {
+          "ActiveState": "active",
+          "MainPID": "243885"
+        }
+      },
+      "package_check": "fnrdp: no mtree file",
+      "package_check_errors": "",
+      "host_settings": {
+        "mode": "tls",
+        "active": true,
+        "hosting": true
+      }
+    }
+  },
+  "shy_pc_client_pid": 244507,
+  "test_vm": "Skipped at explicit user request",
+  "rendered_catalogs": 98,
+  "language_script_choices": 96,
+  "messages_per_catalog": 394
+}

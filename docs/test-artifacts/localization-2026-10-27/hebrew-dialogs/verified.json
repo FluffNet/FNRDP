@@ -1,0 +1,13 @@
+[
+  {
+    "scenario": "history",
+    "opened": true,
+    "toggle_and_remove_passed": true,
+    "sample_hosts": true
+  },
+  {
+    "scenario": "quick-settings-and-info",
+    "real_rdp": true,
+    "tabs_captured": 3
+  }
+]

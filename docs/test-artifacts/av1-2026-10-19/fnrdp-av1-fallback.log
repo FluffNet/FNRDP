@@ -1,0 +1,11 @@
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Graphics surface ready: 4480x1440, 2 independent surfaces, libx264
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Native AV1 full-color decoder negotiated
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Native AV1 fallback: Hardware AV1 encoding unavailable for this output layout
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 19 15:05:36 FL-GF3196 fnrdp-host[356262]: Graphics surface ready: 4480x1440, 2 independent surfaces, libx264
+Oct 19 15:05:37 FL-GF3196 fnrdp-host[356262]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 19 15:05:37 FL-GF3196 fnrdp-host[356262]: Video encoder: system FFmpeg/libx264, zero B frames, bounded capture queue
+Oct 19 15:05:37 FL-GF3196 fnrdp-host[356262]: Graphics surface ready: 4480x1440, 2 independent surfaces, libx264

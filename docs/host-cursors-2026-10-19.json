@@ -1,0 +1,136 @@
+{
+  "version": "2026.10-3",
+  "date": "2026-10-19",
+  "host": "Plasma 6.8 test VM, four CPUs",
+  "client": "FNRDP on shy-pc, two output windows",
+  "implementation": "Rust public PipeWire cursor metadata reader and standard RDP pointer updates; existing Qt value adapter retains QCursor for recreated views",
+  "tests": {
+    "secondary": [
+      {
+        "output": "secondary",
+        "label": "Arrow",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 4,4 hash 77e5b69a9339aca5"
+      },
+      {
+        "output": "secondary",
+        "label": "Text",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 16,15 hash a0b850b7ace96f7a"
+      },
+      {
+        "output": "secondary",
+        "label": "Resize",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 16,15 hash a9dd4d62a13c61f7"
+      },
+      {
+        "output": "secondary",
+        "label": "Drag",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 16,16 hash 43224a318e7597da"
+      },
+      {
+        "output": "secondary",
+        "label": "Capture",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 17,17 hash 9f2ddad30aa4ff30"
+      },
+      {
+        "output": "secondary",
+        "label": "Hidden",
+        "cursor": "FNRDP_CURSOR hidden"
+      }
+    ],
+    "primary": [
+      {
+        "output": "primary",
+        "label": "Arrow",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 4,4 hash 77e5b69a9339aca5"
+      },
+      {
+        "output": "primary",
+        "label": "Text",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 16,15 hash a0b850b7ace96f7a"
+      },
+      {
+        "output": "primary",
+        "label": "Resize",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 16,15 hash a9dd4d62a13c61f7"
+      },
+      {
+        "output": "primary",
+        "label": "Drag",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 16,16 hash 43224a318e7597da"
+      },
+      {
+        "output": "primary",
+        "label": "Capture",
+        "cursor": "FNRDP_CURSOR 32x32 hotspot 17,17 hash 9f2ddad30aa4ff30"
+      },
+      {
+        "output": "primary",
+        "label": "Hidden",
+        "cursor": "FNRDP_CURSOR hidden"
+      }
+    ],
+    "recreated_qt_views": {
+      "before": [
+        {
+          "screen": "DP-1",
+          "cursor": {
+            "height": 32,
+            "shape": 24,
+            "width": 32,
+            "x": 16,
+            "y": 15
+          }
+        },
+        {
+          "screen": "HDMI-A-1",
+          "cursor": {
+            "height": 32,
+            "shape": 24,
+            "width": 32,
+            "x": 16,
+            "y": 15
+          }
+        }
+      ],
+      "after": [
+        {
+          "screen": "DP-1",
+          "cursor": {
+            "height": 32,
+            "shape": 24,
+            "width": 32,
+            "x": 16,
+            "y": 15
+          }
+        },
+        {
+          "screen": "HDMI-A-1",
+          "cursor": {
+            "height": 32,
+            "shape": 24,
+            "width": 32,
+            "x": 16,
+            "y": 15
+          }
+        }
+      ]
+    },
+    "system_pointer_decoder_roundtrip": "passed",
+    "spectacle": "Wayland platform confirmed; rectangular selection emitted the same decoded crosshair cursor image",
+    "tcp_interruption": "Automatic desktop reconnect and encrypted UDP recovery; both-output cursor matrix passed again afterward",
+    "unit_tests": 161,
+    "integration_tests": 2,
+    "ignored_live_tests": 8,
+    "strict_clippy": "passed",
+    "release_fakeroot": "passed",
+    "packaged_ctest": "passed",
+    "standalone_rust_probes": "native drag/pointer and clipboard probes compile against the release core"
+  },
+  "limits": [
+    "Mac is locked; fresh Windows App cursor test not performed",
+    "Shy-pc physical desktop is locked; final checks use compositor input, protocol capture and Qt cursor values, not physical mouse feel",
+    "No fresh Windows mstsc cursor matrix in this pass",
+    "Large cursor size fallback is unit-tested; the live theme provided 32-pixel images",
+    "Hardware encoding and zero-copy image capture remain unfinished"
+  ]
+}

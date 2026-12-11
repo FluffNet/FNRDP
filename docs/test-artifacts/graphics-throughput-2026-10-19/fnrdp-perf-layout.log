@@ -1,0 +1,34 @@
+
+running 1 test
+[17:09:10:236] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:10:503] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:10:504] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:10:755] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:10:964] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:10:964] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+PASS single: 1280x800, 1 monitor(s), nla, live pixels
+[17:09:18:367] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:18:578] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:18:578] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:18:783] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:18:993] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:18:994] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+PASS two-horizontal: 2560x800, 2 monitor(s), nla, live pixels
+[17:09:26:463] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:26:664] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:26:664] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:26:874] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:27:087] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:27:087] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+PASS negative-left: 2560x800, 2 monitor(s), nla, live pixels
+[17:09:34:562] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:34:772] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:34:772] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:34:987] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb_log_context_encryption]: fn (Client not found in Kerberos database [-1765328378])
+[17:09:35:197] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [krb5glue_get_init_creds]: krb5_init_creds_get (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+[17:09:35:197] [471023:00072ff0] [ERROR][com.winpr.sspi.Kerberos] - [kerberos_AcquireCredentialsHandleA]: krb5glue_get_init_creds (Client 'fnrdpqa@ATHENA.MIT.EDU' not found in Kerberos database [-1765328378])
+PASS two-vertical: 1280x1600, 2 monitor(s), nla, live pixels
+test host::tests::live_monitor_layouts_and_pixels ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 197 filtered out; finished in 33.44s
+

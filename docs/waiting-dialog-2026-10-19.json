@@ -1,0 +1,150 @@
+{
+  "version": "2026.10-3",
+  "before": {
+    "state": "connected",
+    "desiredVisible": false,
+    "actualOpened": true,
+    "nativeWindow": true
+  },
+  "transitions": [
+    {
+      "stage": "first fresh client connection",
+      "result": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 112
+      }
+    },
+    {
+      "stage": "transport interruption",
+      "state": "connecting",
+      "dialog": {
+        "visible": true,
+        "opened": true,
+        "popupType": 0,
+        "width": 466,
+        "height": 156
+      },
+      "projections": [
+        {
+          "screen": "DP-1",
+          "x": 1920,
+          "y": 0,
+          "width": 2560,
+          "height": 1440,
+          "visibility": 5,
+          "visible": true,
+          "active": true,
+          "barVisible": true,
+          "barPaintVisible": true,
+          "waitingTintVisible": true
+        },
+        {
+          "screen": "HDMI-A-1",
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "visibility": 5,
+          "visible": true,
+          "active": true,
+          "barVisible": false,
+          "barPaintVisible": false,
+          "waitingTintVisible": true
+        }
+      ]
+    },
+    {
+      "stage": "after network restored",
+      "state": "connected",
+      "dialog": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 64
+      },
+      "projections": [
+        {
+          "screen": "DP-1",
+          "x": 1920,
+          "y": 0,
+          "width": 2560,
+          "height": 1440,
+          "visibility": 5,
+          "visible": true,
+          "active": true,
+          "barVisible": true,
+          "barPaintVisible": true,
+          "waitingTintVisible": false
+        },
+        {
+          "screen": "HDMI-A-1",
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "visibility": 5,
+          "visible": true,
+          "active": true,
+          "barVisible": false,
+          "barPaintVisible": false,
+          "waitingTintVisible": false
+        }
+      ]
+    },
+    {
+      "stage": "manual disconnect",
+      "state": "disconnected",
+      "dialog": {
+        "visible": false,
+        "opened": false,
+        "popupType": 0,
+        "width": 466,
+        "height": 64
+      },
+      "monitorCount": 0
+    }
+  ],
+  "coldLogin": {
+    "account": "fnrdpqa",
+    "desktopInitiallyAbsent": true,
+    "actualOpenedAfterStartup": false,
+    "monitorCount": 2,
+    "sampledClosedStates": 8
+  },
+  "quickSettings": {
+    "state": "connected",
+    "dialog": {
+      "visible": false,
+      "opened": false,
+      "popupType": 0,
+      "width": 466,
+      "height": 112
+    },
+    "monitors": [
+      {
+        "name": "DP-1",
+        "width": 2560,
+        "height": 1440
+      },
+      {
+        "name": "HDMI-A-1",
+        "width": 1920,
+        "height": 1080
+      }
+    ],
+    "labels": [
+      "DP-1: 2560 × 1440",
+      "HDMI-A-1: 1920 × 1080"
+    ]
+  },
+  "validation": {
+    "releaseBuild": "passed",
+    "ctest": "161 unit tests, 2 integration tests passed",
+    "multiMonitorQml": "passed"
+  },
+  "scope": "QML client update only; no host restart"
+}

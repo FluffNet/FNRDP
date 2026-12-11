@@ -1,0 +1,52 @@
+[   52.051250] FL-GF3196 plasma-login-greeter[1022]: There are no outputs - creating placeholder screen
+[   52.052153] FL-GF3196 plasma-login-wallpaper[1023]: There are no outputs - creating placeholder screen
+[   52.056247] FL-GF3196 plasma-login-wallpaper[1023]: Creating a layer shell for placeholder screen. This will be positioned incorrectly
+[   52.130913] FL-GF3196 plasma-login-greeter[1022]: Creating a layer shell for placeholder screen. This will be positioned incorrectly
+[   52.634617] FL-GF3196 systemd[786]: plasma-login.service: Main process exited, code=dumped, status=11/SEGV
+[   52.634784] FL-GF3196 systemd[786]: plasma-login.service: Failed with result 'core-dump'.
+[   52.635069] FL-GF3196 systemd[786]: plasma-login.service: Consumed 1.096s CPU time over 46.132s wall clock time, 109.4M memory peak.
+[   52.635414] FL-GF3196 systemd[786]: Stopped target plasma-login-wayland.target.
+[   52.635580] FL-GF3196 systemd[786]: Stopping Plasma Wallpaper on Login screen...
+[   52.639096] FL-GF3196 systemd[786]: Stopped Plasma Wallpaper on Login screen.
+[   52.639299] FL-GF3196 systemd[786]: plasma-wallpaper.service: Consumed 364ms CPU time over 46.135s wall clock time, 97.2M memory peak.
+[   54.636599] FL-GF3196 systemd[786]: plasma-login.service: Scheduled restart job, restart counter is at 1.
+[   54.642444] FL-GF3196 systemd[786]: Started Plasma Login.
+[   54.727986] FL-GF3196 plasma-login-greeter[1865]: There are no outputs - creating placeholder screen
+[   54.736421] FL-GF3196 wireplumber[1026]: spa.bluez5: BlueZ system service is not available
+[   54.751262] FL-GF3196 plasma-login-greeter[1865]: TRYING SOCKET "/tmp/plasmalogin--IaZHvg"
+[   54.751420] FL-GF3196 plasma-login-greeter[1865]: Connected to the daemon.
+[   54.751673] FL-GF3196 plasma-login-greeter[1865]: Reading session (1) from "/usr/share/wayland-sessions/plasma.desktop"
+[  345.864938] FL-GF3196 (sd-pam)[11596]: pam_unix(login:session): session closed for user plasmalogin
+[  360.868365] FL-GF3196 (sd-pam)[12113]: pam_unix(login:session): session closed for user plasmalogin
+[  376.032101] FL-GF3196 (sd-pam)[12622]: pam_unix(login:session): session closed for user plasmalogin
+[  393.581936] FL-GF3196 qdbus6[13201]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                        Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                        If this causes problems, reconfigure your locale. See the locale(1) manual
+                                        for more information.
+[  458.624157] FL-GF3196 systemd[786]: Reload requested from client PID 15326 ('systemctl')...
+[  458.624189] FL-GF3196 systemd[786]: Reloading...
+[  458.730621] FL-GF3196 systemd[786]: Reloading finished in 106 ms.
+[  458.778948] FL-GF3196 systemd[786]: Stopping Plasma Login...
+[  458.779650] FL-GF3196 systemd[786]: Started Plasma Wallpaper on Login screen.
+[  458.787695] FL-GF3196 systemd[786]: Stopped Plasma Login.
+[  458.787809] FL-GF3196 systemd[786]: plasma-login.service: Consumed 1.049s CPU time over 6min 46.152s wall clock time, 67.9M memory peak.
+[  458.788951] FL-GF3196 systemd[786]: Started Plasma Login.
+[  458.789307] FL-GF3196 systemd[786]: Reached target plasma-login-wayland.target.
+[  458.866480] FL-GF3196 plasma-login-greeter[15340]: TRYING SOCKET "/tmp/plasmalogin--IaZHvg"
+[  458.866530] FL-GF3196 plasma-login-greeter[15340]: Connected to the daemon.
+[  458.866752] FL-GF3196 plasma-login-greeter[15340]: Reading session (1) from "/usr/share/wayland-sessions/plasma.desktop"
+[  458.881025] FL-GF3196 (sd-pam)[15358]: pam_unix(login:session): session closed for user plasmalogin
+[  518.712832] FL-GF3196 (sd-pam)[17346]: pam_unix(login:session): session closed for user plasmalogin
+[  574.206195] FL-GF3196 spectacle[19146]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                           Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                           If this causes problems, reconfigure your locale. See the locale(1) manual
+                                           for more information.
+[  574.218022] FL-GF3196 spectacle[19146]: static bool KX11Extras::compositingActive() may only be used on X11
+[  574.554481] FL-GF3196 spectacle[19146]: ERROR changing ownership of database "/var/lib/plasmalogin/.cache/ksycoca6_en-POSIX_+YmB+V9j7KKp+VJuZR8Pf6njhx0=" Operation not permitted
+[  574.615697] FL-GF3196 spectacle[19146]: ERROR changing ownership of database "/var/lib/plasmalogin/.cache/ksycoca6_en-POSIX_+YmB+V9j7KKp+VJuZR8Pf6njhx0=" Operation not permitted
+[  574.616353] FL-GF3196 spectacle[19146]: Could not find factory with id 1 in sycoca database, you must run kbuildsycoca first! Creating a fake stream to not crash.
+[  574.616367] FL-GF3196 spectacle[19146]: No ksycoca database available! Tried running kbuildsycoca6 ?
+[  662.886335] FL-GF3196 qdbus6[22029]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                        Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                        If this causes problems, reconfigure your locale. See the locale(1) manual
+                                        for more information.

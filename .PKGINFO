@@ -1,0 +1,66 @@
+pkgname = fnrdp
+pkgbase = fnrdp
+xdata = pkgtype=pkg
+pkgver = 2026.12-3
+pkgdesc = Native remote desktop client and experimental host for Fluff Linux
+url = https://github.com/FluffNet/FNRDP
+builddate = 1791949137
+packager = FluffNet LLC
+size = 1703796
+arch = x86_64
+license = MIT
+replaces = remmina
+replaces = krdp
+conflict = krdp
+provides = krdp
+depend = glibc
+depend = gcc-libs
+depend = qt6-base>=6.8
+depend = qt6-declarative>=6.8
+depend = qt6-wayland>=6.8
+depend = layer-shell-qt
+depend = kirigami
+depend = qqc2-desktop-style
+depend = breeze-icons
+optdepend = kwallet: system password wallet
+optdepend = wpa_supplicant: focused-session Wi-Fi background scan coordination
+depend = kwayland
+depend = wayland
+depend = libkscreen
+depend = openssl
+depend = libpng
+depend = dbus
+depend = json-c>=0.15
+depend = freerdp>=3.32
+depend = ffmpeg
+depend = fuse3
+depend = shared-mime-info
+depend = desktop-file-utils
+depend = gstreamer
+depend = gst-plugins-base
+depend = gst-plugin-pipewire
+depend = libpipewire
+depend = kcmutils
+depend = ki18n
+depend = kcoreaddons
+depend = kio
+depend = kguiaddons
+depend = pam
+depend = polkit
+depend = libpulse
+depend = acl
+depend = cups
+depend = ghostscript
+depend = libxkbcommon
+depend = libglvnd
+depend = mesa
+depend = libva
+depend = libxcvt
+depend = util-linux
+makedepend = extra-cmake-modules
+makedepend = base-devel
+makedepend = rust>=1.85
+makedepend = cmake>=3.25
+makedepend = pkgconf
+
+depend = libei>=1.6

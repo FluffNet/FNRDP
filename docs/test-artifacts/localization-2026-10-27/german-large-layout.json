@@ -1,0 +1,1032 @@
+[
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "x": 124,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Allgemein",
+    "width": 77.8,
+    "height": 34,
+    "x": 32,
+    "contentWidth": 58.921875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Anzeige",
+    "width": 77.8,
+    "height": 34,
+    "x": 125.8,
+    "contentWidth": 44.6875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Lokale Ressourcen",
+    "width": 77.8,
+    "height": 34,
+    "x": 219.6,
+    "contentWidth": 64.984375,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Darstellung und Leistung",
+    "width": 77.8,
+    "height": 34,
+    "x": 313.4,
+    "contentWidth": 73.6875,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Erweitert",
+    "width": 77.8,
+    "height": 34,
+    "x": 407.2,
+    "contentWidth": 52.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/Label_QMLTYPE_81",
+    "text": "Anmeldeeinstellungen",
+    "width": 199,
+    "height": 25,
+    "x": 24,
+    "contentWidth": 198.34375,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/Label_QMLTYPE_81",
+    "text": "Computer:",
+    "width": 61,
+    "height": 17,
+    "x": 24,
+    "contentWidth": 60.078125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/computerField/Label_QMLTYPE_81",
+    "text": "fluff-pc, 192.168.1.10, example.com",
+    "width": 316,
+    "height": 26,
+    "x": 131,
+    "contentWidth": 199.296875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/Label_QMLTYPE_81",
+    "text": "Benutzername:",
+    "width": 87,
+    "height": 17,
+    "x": 24,
+    "contentWidth": 86.359375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/UsernameRow/usernameField/QQuickText",
+    "text": "Benutzer, DOMÄNE\\Benutzer oder benutzer@beispiel.de",
+    "width": 366,
+    "height": 26,
+    "x": 131,
+    "contentWidth": 317.96875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/Label_QMLTYPE_81",
+    "text": "Domäne:",
+    "width": 52,
+    "height": 17,
+    "x": 24,
+    "contentWidth": 51.3125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/OptionField/QQuickText",
+    "text": "Optional",
+    "width": 366,
+    "height": 26,
+    "x": 131,
+    "contentWidth": 48.625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Speichern Sie diese Einstellungen in einer Verbindungsdatei, oder öffnen Sie eine vorhandene .rdp-Datei.",
+    "width": 449,
+    "height": 34,
+    "x": 42,
+    "contentWidth": 429.46875,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/AppButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Speichern unter…",
+    "width": 98,
+    "height": 17,
+    "x": 82,
+    "contentWidth": 97.625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/AppButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Öffnen…",
+    "width": 49,
+    "height": 17,
+    "x": 237,
+    "contentWidth": 48.671875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Verbindungseinstellungen",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 231.578125,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Optionen ausblenden",
+    "width": 123,
+    "height": 17,
+    "x": 62,
+    "contentWidth": 122.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-0/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "x": 438,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "x": 124,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Allgemein",
+    "width": 77.8,
+    "height": 34,
+    "x": 32,
+    "contentWidth": 56.46875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Anzeige",
+    "width": 77.8,
+    "height": 34,
+    "x": 125.8,
+    "contentWidth": 46.421875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Lokale Ressourcen",
+    "width": 77.8,
+    "height": 34,
+    "x": 219.6,
+    "contentWidth": 64.984375,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Darstellung und Leistung",
+    "width": 77.8,
+    "height": 34,
+    "x": 313.4,
+    "contentWidth": 73.6875,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Erweitert",
+    "width": 77.8,
+    "height": 34,
+    "x": 407.2,
+    "contentWidth": 52.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Wählen Sie die Größe des Remotedesktops. Schieben Sie den Regler für den Vollbildmodus ganz nach rechts.",
+    "width": 449,
+    "height": 34,
+    "x": 42,
+    "contentWidth": 426.609375,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Klein",
+    "width": 28,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 27.78125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Vollbild",
+    "width": 44,
+    "height": 17,
+    "x": 238,
+    "contentWidth": 43.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Vollbild",
+    "width": 42,
+    "height": 17,
+    "x": 449,
+    "contentWidth": 41.328125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Alle meine Monitore für die Remotesitzung verwenden",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 307.625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Remotedesktop beim Ändern der Fenstergröße anpassen",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 323.25,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickColumnLayout/maximizeToFullscreen/Label_QMLTYPE_81",
+    "text": "Beim Maximieren in den Vollbildmodus wechseln",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 276.125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickColumnLayout/Note",
+    "text": "Wenn diese Option aktiviert ist, werden die Fenstersteuerungen der Verbindungsleiste nur im Vollbildmodus angezeigt.",
+    "width": 449,
+    "height": 34,
+    "x": 42,
+    "contentWidth": 381.328125,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Einblendlinie der Verbindungsleiste ausblenden, wenn sie nicht angeheftet ist",
+    "width": 441,
+    "height": 34,
+    "x": 46,
+    "contentWidth": 356.84375,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Über die Verbindungsleiste wechseln Sie den Vollbildmodus. Wenn die Weiterleitung von Tastenkombinationen ausgeschaltet ist, wechselt Strg+Alt+Eingabe den Vollbildmodus und Strg+Alt+Pos1 blendet die Leiste ein.",
+    "width": 449,
+    "height": 51,
+    "x": 42,
+    "contentWidth": 439.015625,
+    "contentHeight": 51,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Anzeigekonfiguration",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 190.203125,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Wählen Sie die Farbtiefe für die Remotesitzung aus.",
+    "width": 449,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 289.625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/AppCombo/Label_QMLTYPE_81",
+    "text": "Höchste Qualität (32 Bit)",
+    "width": 401,
+    "height": 32,
+    "x": 54,
+    "contentWidth": 136.625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Farben",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 61.234375,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Optionen ausblenden",
+    "width": 123,
+    "height": 17,
+    "x": 62,
+    "contentWidth": 122.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-1/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "x": 438,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "x": 124,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Allgemein",
+    "width": 77.8,
+    "height": 34,
+    "x": 32,
+    "contentWidth": 56.46875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Anzeige",
+    "width": 77.8,
+    "height": 34,
+    "x": 125.8,
+    "contentWidth": 44.6875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Lokale Ressourcen",
+    "width": 77.8,
+    "height": 34,
+    "x": 219.6,
+    "contentWidth": 67.203125,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Darstellung und Leistung",
+    "width": 77.8,
+    "height": 34,
+    "x": 313.4,
+    "contentWidth": 73.6875,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Erweitert",
+    "width": 77.8,
+    "height": 34,
+    "x": 407.2,
+    "contentWidth": 52.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Label_QMLTYPE_81",
+    "text": "Remoteaudiowiedergabe:",
+    "width": 146,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 145.078125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/audioPlaybackMode/Label_QMLTYPE_81",
+    "text": "Auf diesem Computer wiedergeben",
+    "width": 401,
+    "height": 32,
+    "x": 54,
+    "contentWidth": 200.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Remoteaudio",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 117.6875,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Zwischenablage",
+    "width": 151,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 90.484375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/forwardShortcuts/Label_QMLTYPE_81",
+    "text": "Tastenkombinationen weiterleiten",
+    "width": 274,
+    "height": 22,
+    "x": 213,
+    "contentWidth": 192.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Drucker",
+    "width": 151,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 44.984375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Smartcards",
+    "width": 274,
+    "height": 22,
+    "x": 213,
+    "contentWidth": 64.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/microphoneSharing/Label_QMLTYPE_81",
+    "text": "Mikrofone",
+    "width": 151,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 57.890625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickGridLayout/cameraSharing/Label_QMLTYPE_81",
+    "text": "Kameras",
+    "width": 274,
+    "height": 22,
+    "x": 213,
+    "contentWidth": 49.296875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Freigegebener Ordner:",
+    "width": 130,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 129.234375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/SharedFolderField",
+    "text": "/home/mai/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/very-long-folder-name-without-spaces/",
+    "width": 128,
+    "height": 347,
+    "x": 177,
+    "contentWidth": 103.5,
+    "contentHeight": 323,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/QQuickRowLayout/browseFolderButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Durchsuchen…",
+    "width": 84,
+    "height": 17,
+    "x": 395,
+    "contentWidth": 83.984375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/resourcesScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Lokale Geräte und Ressourcen",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 265.984375,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Optionen ausblenden",
+    "width": 123,
+    "height": 17,
+    "x": 62,
+    "contentWidth": 122.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-2/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "x": 438,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "x": 124,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Allgemein",
+    "width": 77.8,
+    "height": 34,
+    "x": 32,
+    "contentWidth": 56.46875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Anzeige",
+    "width": 77.8,
+    "height": 34,
+    "x": 125.8,
+    "contentWidth": 44.6875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Lokale Ressourcen",
+    "width": 77.8,
+    "height": 34,
+    "x": 219.6,
+    "contentWidth": 64.984375,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Darstellung und Leistung",
+    "width": 77.8,
+    "height": 34,
+    "x": 313.4,
+    "contentWidth": 76.390625,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Erweitert",
+    "width": 77.8,
+    "height": 34,
+    "x": 407.2,
+    "contentWidth": 52.28125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Label_QMLTYPE_81",
+    "text": "Folgende Funktionen zulassen:",
+    "width": 174,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 173.84375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Desktophintergrund",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 114.953125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Kantenglättung für Schriften",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 161.1875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Fensterinhalt beim Ziehen anzeigen",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 201.453125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Menü- und Fensteranimationen",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 178.0625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Visuelle Stile",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 70.109375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Dauerhafter Bitmapcache",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 144.921875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Verbindung nach einem Verbindungsabbruch wiederherstellen",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 354.59375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Leistung",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 75.78125,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Optionen ausblenden",
+    "width": 123,
+    "height": 17,
+    "x": 62,
+    "contentWidth": 122.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-3/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "x": 438,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "x": 124,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Allgemein",
+    "width": 77.8,
+    "height": 34,
+    "x": 32,
+    "contentWidth": 56.46875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Anzeige",
+    "width": 77.8,
+    "height": 34,
+    "x": 125.8,
+    "contentWidth": 44.6875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Lokale Ressourcen",
+    "width": 77.8,
+    "height": 34,
+    "x": 219.6,
+    "contentWidth": 64.984375,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Darstellung und Leistung",
+    "width": 77.8,
+    "height": 34,
+    "x": 313.4,
+    "contentWidth": 73.6875,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsTabs/QQuickListView/QQuickItem/AppTabButton/Label_QMLTYPE_81",
+    "text": "Erweitert",
+    "width": 77.8,
+    "height": 34,
+    "x": 407.2,
+    "contentWidth": 54.1875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Wenn die Identität des Remotecomputers nicht bestätigt werden kann:",
+    "width": 449,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 399.078125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/serverAuthenticationCombo/Label_QMLTYPE_81",
+    "text": "Warnen und mich entscheiden lassen",
+    "width": 401,
+    "height": 32,
+    "x": 54,
+    "contentWidth": 210.515625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionCheck/Label_QMLTYPE_81",
+    "text": "Mit der Administratorsitzung verbinden",
+    "width": 441,
+    "height": 22,
+    "x": 46,
+    "contentWidth": 222.796875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Serverauthentifizierung",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 209.203125,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Verwenden Sie einen RD-Gatewayserver, um sich über das Netzwerk Ihrer Organisation zu verbinden.",
+    "width": 449,
+    "height": 34,
+    "x": 42,
+    "contentWidth": 413.0625,
+    "contentHeight": 34,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Label_QMLTYPE_81",
+    "text": "RD-Gatewayserver:",
+    "width": 108,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 107.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/OptionField/QQuickText",
+    "text": "Optionaler Gateway-Hostname",
+    "width": 425,
+    "height": 26,
+    "x": 54,
+    "contentWidth": 174.1875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/AppGroup/QQuickColumnLayout/Note",
+    "text": "Das Gateway verwendet dieselben Anmeldedaten wie der Remotecomputer.",
+    "width": 449,
+    "height": 17,
+    "x": 42,
+    "contentWidth": 427.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/settingsPages/settingsScrollView/QQuickFlickable/QQuickItem/QQuickColumnLayout/AppGroup/Label_QMLTYPE_81",
+    "text": "Verbindung von überall",
+    "width": 449,
+    "height": 25,
+    "x": 42,
+    "contentWidth": 205.734375,
+    "contentHeight": 25,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Optionen ausblenden",
+    "width": 123,
+    "height": 17,
+    "x": 62,
+    "contentWidth": 122.140625,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "page-4/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "x": 438,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickItem/QQuickRowLayout/connectionHeading",
+    "text": "Verbindung zum Remotedesktop",
+    "width": 325,
+    "height": 72,
+    "x": 124,
+    "contentWidth": 213,
+    "contentHeight": 72,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/Label_QMLTYPE_81",
+    "text": "Computer:",
+    "width": 61,
+    "height": 17,
+    "x": 24,
+    "contentWidth": 60.078125,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/compactComputerField/Label_QMLTYPE_81",
+    "text": "fluff-pc, 192.168.1.10, example.com",
+    "width": 316,
+    "height": 26,
+    "x": 131,
+    "contentWidth": 199.296875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/Label_QMLTYPE_81",
+    "text": "Benutzername:",
+    "width": 87,
+    "height": 17,
+    "x": 24,
+    "contentWidth": 86.359375,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/QQuickColumnLayout/QQuickGridLayout/UsernameRow/compactUsernameField/QQuickText",
+    "text": "Benutzer, DOMÄNE\\Benutzer oder benutzer@beispiel.de",
+    "width": 366,
+    "height": 26,
+    "x": 131,
+    "contentWidth": 317.96875,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/optionsButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Optionen anzeigen",
+    "width": 108,
+    "height": 17,
+    "x": 62,
+    "contentWidth": 107.25,
+    "contentHeight": 17,
+    "overflow": false
+  },
+  {
+    "path": "compact/ApplicationWindow/PageRow_QMLTYPE_8/StackView_QMLTYPE_157_QML_161/QQuickItem_QML_164/ColumnView_QML_165/ContentItem/Page_QMLTYPE_10/Page/QQuickColumnLayout/Pane_QMLTYPE_44/QQuickRowLayout/connectButton/ButtonContent/QQuickRowLayout/Label_QMLTYPE_81",
+    "text": "Verbinden",
+    "width": 59,
+    "height": 17,
+    "x": 438,
+    "contentWidth": 58.09375,
+    "contentHeight": 17,
+    "overflow": false
+  }
+]

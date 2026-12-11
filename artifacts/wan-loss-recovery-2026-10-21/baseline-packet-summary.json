@@ -1,0 +1,26 @@
+{
+  "host": {
+    "seconds": 59.26861119270325,
+    "dataPackets": 27222,
+    "uniqueDataPackets": 27196,
+    "retransmissions": 26,
+    "originalMissingOrDelayedPastRetry": 26,
+    "retryDelayMs": {
+      "median": 299.9141216278076,
+      "min": 299.30996894836426,
+      "max": 300.3649711608887
+    }
+  },
+  "client": {
+    "seconds": 59.29377794265747,
+    "dataPackets": 2533,
+    "uniqueDataPackets": 2482,
+    "retransmissions": 51,
+    "originalMissingOrDelayedPastRetry": 51,
+    "retryDelayMs": {
+      "median": 299.9711036682129,
+      "min": 298.97189140319824,
+      "max": 402.31990814208984
+    }
+  }
+}

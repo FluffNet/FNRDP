@@ -1,0 +1,7 @@
+Oct 26 19:00:14 shy-pc fnrdp-host[994675]: Native audio endpoint channel offered: false
+Oct 26 19:00:14 shy-pc fnrdp-host[994675]: Client did not enable audio playback
+Oct 26 19:00:14 shy-pc fnrdp-host[994675]: Host playback ready on this account's physical output devices
+Oct 26 19:00:14 shy-pc fnrdp-host[994675]: Preserved 4 native playback mixer values for ALSA card 0
+Oct 26 19:00:14 shy-pc fnrdp-host[994675]: Preserved 34 native playback mixer values for ALSA card 1
+Oct 26 19:00:14 shy-pc fnrdp-host[994675]: Preserved 4 native playback mixer values for ALSA card 3
+fnrdp: 63 total files, 0 altered files

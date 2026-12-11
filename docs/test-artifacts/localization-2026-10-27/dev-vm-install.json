@@ -1,0 +1,26 @@
+{
+  "files_checked": 129,
+  "hash_mismatches": [],
+  "non_root_owners": [],
+  "services": {
+    "fnrdp-host.service": {
+      "ActiveState": "active",
+      "MainPID": "59071"
+    },
+    "fnrdp-host@mai.service": {
+      "ActiveState": "active",
+      "MainPID": "59054"
+    },
+    "fnrdp-host-guard@mai.service": {
+      "ActiveState": "active",
+      "MainPID": "59053"
+    }
+  },
+  "package_check": "fnrdp: no mtree file",
+  "package_check_errors": "",
+  "host_settings": {
+    "mode": "tls",
+    "active": true,
+    "hosting": true
+  }
+}

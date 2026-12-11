@@ -1,0 +1,17 @@
+[package]
+name = "fnrdp-core"
+version = "2026.12.3"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Rust backend of the FNRDP remote desktop client"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,295 @@
+Oct 18 13:51:38 FL-GF3196 systemd[1]: Started FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 13:51:38 FL-GF3196 systemd[1]: Started FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 13:51:38 FL-GF3196 fnrdp-host[1785748]: FNRDP Host listening on 38021 - TLS + PAM, account fnrdpwin11
+Oct 18 13:51:38 FL-GF3196 fnrdp-host[1785747]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: Encrypted UDP hooks ready (host)
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: Authentication rejected: missing account credentials
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: UDP worker started: true
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: Reliable UDP peer accepted
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: TLS sign-in screen ready; desktop and resource channels remain closed
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] profile Constrained Baseline, level 5.2, 4:2:0, 8-bit
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: H.264 encoder: system FFmpeg/libx264, ultrafast, zero delay, two threads
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: Graphics surface ready: 2048x1152, H.264 AVC444v2
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: RDP graphics migration to encrypted UDP requested
+Oct 18 13:55:51 FL-GF3196 fnrdp-host[1785748]: RDP graphics now using encrypted UDP transport
+Oct 18 13:56:28 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.01 Mbit/s encoded, 19.61 ms encode/frame; AVC444 frames 2, AVC420 frames 0
+Oct 18 13:56:28 FL-GF3196 fnrdp-host[1785748]: TLS + PAM account authentication accepted
+Oct 18 13:56:30 FL-GF3196 fnrdp-host[1785747]: Started a locked desktop for fnrdpwin11 on tty11
+Oct 18 13:56:30 FL-GF3196 fnrdp-host[1785748]: Request virtual monitor FNRDP-1792320990714-1: 2048x1152 at 0,0; desktop 2048x1152
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785747]: Physical console remains protected by session c9; remote desktop unlocked
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785748]: Client folder and printer channels ready
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785748]: Desktop capture started: 2048x1152
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785747]: Reconnect grant unavailable: Account policy changed
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785748]: Reconnect grant unavailable: The local desktop login helper could not complete the request
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785748]: Authenticated desktop announced; standard reconnect grant issued when available
+Oct 18 13:56:32 FL-GF3196 fnrdp-host[1785748]: Clipboard formats: text=true, image=false, html=false, rtf=false, files=false; file streaming=1, huge files=1, locking=1
+Oct 18 13:56:33 FL-GF3196 fnrdp-host[1785748]: Audio playback ready: PCM 44100 Hz stereo
+Oct 18 13:56:33 FL-GF3196 fnrdp-host[1785748]: Live display control ready: up to eight monitors
+Oct 18 13:56:33 FL-GF3196 fnrdp-host[1785748]: [13:56:33:313] [1785748:001b61e9] [ERROR][com.freerdp.channels.audin.server] - [audin_server_thread_func]: WTSVirtualChannelQuery failed
+Oct 18 13:56:34 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.3 fps, 0.05 Mbit/s encoded, 82.99 ms encode/frame; AVC444 frames 2, AVC420 frames 0
+Oct 18 13:56:40 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 1.4 fps, 0.42 Mbit/s encoded, 48.13 ms encode/frame; AVC444 frames 8, AVC420 frames 0
+Oct 18 13:57:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.01 Mbit/s encoded, 64.45 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 13:58:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.02 Mbit/s encoded, 51.61 ms encode/frame; AVC444 frames 6, AVC420 frames 0
+Oct 18 13:58:28 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.01 Mbit/s encoded, 21.82 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 13:59:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.3 fps, 0.04 Mbit/s encoded, 52.82 ms encode/frame; AVC444 frames 8, AVC420 frames 0
+Oct 18 14:00:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.00 Mbit/s encoded, 55.19 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:01:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.00 Mbit/s encoded, 54.73 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:02:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.00 Mbit/s encoded, 68.77 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:03:00 FL-GF3196 fnrdp-host[1785748]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.00 Mbit/s encoded, 56.36 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [14:03:54:598] [1785748:001b5b75] [ERROR][com.freerdp.core.transport] - [transport_read_layer]: BIO_read retries exceeded
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [14:03:54:598] [1785748:001b5b75] [ERROR][com.freerdp.core.peer] - [transport_read_layer]: ERRCONNECT_CONNECT_TRANSPORT_FAILED [0x0002000D]
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: Transport ended; reconnect window opened
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] frame I:1     Avg QP:19.00  size: 18915
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] frame P:63    Avg QP:25.43  size: 12475
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] mb I  I16..4: 100.0%  0.0%  0.0%
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] mb P  I16..4: 56.0%  0.0%  0.0%  P16..4: 44.0%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] coded y,uvDC,uvAC intra: 1.6% 4.5% 1.3% inter: 0.3% 0.3% 0.2%
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] i16 v,h,dc,p: 95%  2%  1%  1%
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] i8c dc,h,v,p: 81%  4% 13%  2%
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] ref P L0:  0.0% 100.0%
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: [libx264 @ 0x7f6b88155a40] kb/s:12072.22
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: RDP UDP tunnel ended: sent 777595 channel bytes, received 1354, 0 retransmitted datagrams
+Oct 18 14:03:54 FL-GF3196 fnrdp-host[1785748]: Audio session ended: playback 77792400 PCM bytes, microphone 0 PCM bytes
+Oct 18 14:03:55 FL-GF3196 fnrdp-host[1785748]: [14:03:55:764] [1785748:001b5b75] [ERROR][com.freerdp.core.transport] - [transport_default_write]: BIO_should_retry returned an error: error:80000020:system library::Broken pipe
+Oct 18 14:03:55 FL-GF3196 fnrdp-host[1785748]: [14:03:55:766] [1785748:001b5b75] [WARN][com.freerdp.core] - [mcs_send_disconnect_provider_ultimatum]: failed to send DisconnectProviderUltimatum(rn-provider-initiated), status=-1
+Oct 18 14:03:55 FL-GF3196 fnrdp-host[1785748]: Session ended; desktop capture and held keys released
+Oct 18 14:04:58 FL-GF3196 systemd[1]: Stopping FNRDP Remote Desktop for fnrdpwin11...
+Oct 18 14:04:59 FL-GF3196 systemd[1]: fnrdp-host@fnrdpwin11.service: Deactivated successfully.
+Oct 18 14:04:59 FL-GF3196 systemd[1]: Stopped FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 14:04:59 FL-GF3196 systemd[1]: fnrdp-host@fnrdpwin11.service: Consumed 13.741s CPU time over 13min 20.589s wall clock time, 122.4M memory peak.
+Oct 18 14:04:59 FL-GF3196 systemd[1]: Stopping FNRDP local account and seat guard for fnrdpwin11...
+Oct 18 14:05:00 FL-GF3196 systemd[1]: fnrdp-host-guard@fnrdpwin11.service: Deactivated successfully.
+Oct 18 14:05:00 FL-GF3196 systemd[1]: Stopped FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 14:05:00 FL-GF3196 systemd[1]: Started FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 14:05:00 FL-GF3196 systemd[1]: Started FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 14:05:00 FL-GF3196 fnrdp-host[1810456]: FNRDP Host listening on 36975 - TLS + PAM, account fnrdpwin11
+Oct 18 14:05:00 FL-GF3196 fnrdp-host[1810455]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: Encrypted UDP hooks ready (host)
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: Authentication rejected: missing account credentials
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: UDP worker started: true
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: Reliable UDP peer accepted
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: TLS sign-in screen ready; desktop and resource channels remain closed
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 14:06:18 FL-GF3196 fnrdp-host[1810456]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 14:06:18 FL-GF3196 kdialog[1812804]: This plugin does not support propagateSizeHints()
+Oct 18 14:06:33 FL-GF3196 fnrdp-host[1810456]: No desktop image arrived; ending the session
+Oct 18 14:06:33 FL-GF3196 fnrdp-host[1810456]: RDP UDP tunnel ended: sent 0 channel bytes, received 0, 0 retransmitted datagrams
+Oct 18 14:06:33 FL-GF3196 fnrdp-host[1810456]: Session ended; desktop capture and held keys released
+Oct 18 14:11:36 FL-GF3196 systemd[1]: Stopping FNRDP Remote Desktop for fnrdpwin11...
+Oct 18 14:11:36 FL-GF3196 systemd[1]: fnrdp-host@fnrdpwin11.service: Deactivated successfully.
+Oct 18 14:11:36 FL-GF3196 systemd[1]: Stopped FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 14:11:36 FL-GF3196 systemd[1]: fnrdp-host@fnrdpwin11.service: Consumed 1.018s CPU time over 6min 36.256s wall clock time, 51.2M memory peak.
+Oct 18 14:11:36 FL-GF3196 systemd[1]: Stopping FNRDP local account and seat guard for fnrdpwin11...
+Oct 18 14:11:37 FL-GF3196 systemd[1]: fnrdp-host-guard@fnrdpwin11.service: Deactivated successfully.
+Oct 18 14:11:37 FL-GF3196 systemd[1]: Stopped FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 14:11:37 FL-GF3196 systemd[1]: Started FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 14:11:37 FL-GF3196 systemd[1]: Started FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 14:11:37 FL-GF3196 fnrdp-host[1822198]: FNRDP Host listening on 40069 - TLS + PAM, account fnrdpwin11
+Oct 18 14:11:37 FL-GF3196 fnrdp-host[1822197]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: Encrypted UDP hooks ready (host)
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: Authentication rejected: missing account credentials
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: UDP worker started: true
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: Reliable UDP peer accepted
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: TLS sign-in screen ready; desktop and resource channels remain closed
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 14:13:26 FL-GF3196 fnrdp-host[1822198]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 14:13:27 FL-GF3196 fnrdp[1825438]: Both point size and pixel size set. Using pixel size.
+Oct 18 14:13:27 FL-GF3196 fnrdp[1825438]: Icon theme "breeze-internal" not found.
+Oct 18 14:13:27 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+Oct 18 14:13:27 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] profile Constrained Baseline, level 5.2, 4:2:0, 8-bit
+Oct 18 14:13:27 FL-GF3196 fnrdp-host[1822198]: H.264 encoder: system FFmpeg/libx264, ultrafast, zero delay, two threads
+Oct 18 14:13:27 FL-GF3196 fnrdp-host[1822198]: Graphics surface ready: 2048x1152, H.264 AVC444v2
+Oct 18 14:13:27 FL-GF3196 fnrdp-host[1822198]: RDP graphics migration to encrypted UDP requested
+Oct 18 14:13:27 FL-GF3196 fnrdp-host[1822198]: RDP graphics now using encrypted UDP transport
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] frame I:1     Avg QP:19.00  size: 17958
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] frame P:1     Avg QP:21.00  size: 11592
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] mb I  I16..4: 100.0%  0.0%  0.0%
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] mb P  I16..4: 100.0%  0.0%  0.0%  P16..4:  0.0%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] coded y,uvDC,uvAC intra: 0.9% 0.7% 0.4%
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] i16 v,h,dc,p: 96%  2%  3%  0%
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] i8c dc,h,v,p: 98%  1%  1%  0%
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: [libx264 @ 0x7f027415c200] kb/s:14184.00
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: RDP UDP tunnel ended: sent 0 channel bytes, received 0, 0 retransmitted datagrams
+Oct 18 14:16:26 FL-GF3196 fnrdp-host[1822198]: Session ended; desktop capture and held keys released
+Oct 18 14:18:24 FL-GF3196 systemd[1]: Stopping FNRDP Remote Desktop for fnrdpwin11...
+Oct 18 14:18:24 FL-GF3196 systemd[1]: fnrdp-host@fnrdpwin11.service: Deactivated successfully.
+Oct 18 14:18:24 FL-GF3196 systemd[1]: Stopped FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 14:18:24 FL-GF3196 systemd[1]: fnrdp-host@fnrdpwin11.service: Consumed 3.747s CPU time over 6min 46.993s wall clock time, 110.4M memory peak.
+Oct 18 14:18:24 FL-GF3196 systemd[1]: Stopping FNRDP local account and seat guard for fnrdpwin11...
+Oct 18 14:18:25 FL-GF3196 systemd[1]: fnrdp-host-guard@fnrdpwin11.service: Deactivated successfully.
+Oct 18 14:18:25 FL-GF3196 systemd[1]: Stopped FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 14:18:25 FL-GF3196 systemd[1]: Started FNRDP local account and seat guard for fnrdpwin11.
+Oct 18 14:18:25 FL-GF3196 systemd[1]: Started FNRDP Remote Desktop for fnrdpwin11.
+Oct 18 14:18:25 FL-GF3196 fnrdp-host[1834260]: FNRDP Host listening on 46681 - TLS + PAM, account fnrdpwin11
+Oct 18 14:18:25 FL-GF3196 fnrdp-host[1834259]: Local PAM account broker ready; physical input belongs to the shared seat service
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: Encrypted UDP hooks ready (host)
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: Authentication rejected: missing account credentials
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: UDP worker started: true
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: Reliable UDP peer accepted
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: TLS sign-in screen ready; desktop and resource channels remain closed
+Oct 18 14:18:51 FL-GF3196 fnrdp-host[1834260]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 14:18:52 FL-GF3196 fnrdp[1835067]: Icon theme "breeze-internal" not found.
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] profile Constrained Baseline, level 5.2, 4:2:0, 8-bit
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: H.264 encoder: system FFmpeg/libx264, ultrafast, zero delay, two threads
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: Graphics surface ready: 2048x1152, H.264 AVC444v2
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: RDP graphics migration to encrypted UDP requested
+Oct 18 14:18:52 FL-GF3196 fnrdp-host[1834260]: RDP graphics now using encrypted UDP transport
+Oct 18 14:19:23 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.01 Mbit/s encoded, 18.13 ms encode/frame; AVC444 frames 2, AVC420 frames 0
+Oct 18 14:19:37 FL-GF3196 fnrdp-host[1834259]: pam_unix(fnrdp-host:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=  user=fnrdpwin11
+Oct 18 14:19:39 FL-GF3196 fnrdp-host[1834260]: TLS + PAM account authentication rejected
+Oct 18 14:19:39 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.01 Mbit/s encoded, 17.46 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:20:56 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.0 fps, 0.00 Mbit/s encoded, 17.45 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:21:07 FL-GF3196 fnrdp-host[1834260]: TLS + PAM account authentication accepted
+Oct 18 14:21:07 FL-GF3196 fnrdp-host[1834260]: Request virtual monitor FNRDP-1792322467881-1: 2048x1152 at 0,0; desktop 2048x1152
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834259]: Physical console remains protected by session c9; remote desktop unlocked
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834260]: Client folder and printer channels ready
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834260]: Desktop capture started: 2048x1152
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834260]: Standard RDP reconnect cookie refreshed
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834260]: Authenticated desktop announced; standard reconnect grant issued when available
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.01 Mbit/s encoded, 36.36 ms encode/frame; AVC444 frames 1, AVC420 frames 0
+Oct 18 14:21:08 FL-GF3196 fnrdp-host[1834260]: Clipboard formats: text=false, image=false, html=false, rtf=false, files=false; file streaming=1, huge files=1, locking=1
+Oct 18 14:21:09 FL-GF3196 fnrdp-host[1834260]: Audio playback ready: PCM 44100 Hz stereo
+Oct 18 14:21:09 FL-GF3196 fnrdp-host[1834260]: Live display control ready: up to eight monitors
+Oct 18 14:21:09 FL-GF3196 fnrdp-host[1834260]: [14:21:09:370] [1834260:001c1097] [ERROR][com.freerdp.channels.audin.server] - [audin_server_thread_func]: WTSVirtualChannelQuery failed
+Oct 18 14:22:00 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.04 Mbit/s encoded, 40.77 ms encode/frame; AVC444 frames 7, AVC420 frames 0
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [14:22:11:616] [1834260:001c0036] [ERROR][com.freerdp.core.transport] - [transport_read_layer]: BIO_read retries exceeded
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [14:22:11:616] [1834260:001c0036] [ERROR][com.freerdp.core.peer] - [transport_read_layer]: ERRCONNECT_CONNECT_TRANSPORT_FAILED [0x0002000D]
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: Transport ended; reconnect window opened
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] frame I:1     Avg QP:19.00  size: 14976
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] frame P:23    Avg QP:22.17  size: 14643
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] mb I  I16..4: 100.0%  0.0%  0.0%
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] mb P  I16..4: 90.9%  0.0%  0.0%  P16..4:  9.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] coded y,uvDC,uvAC intra: 1.6% 2.5% 1.0% inter: 1.2% 1.9% 0.8%
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] i16 v,h,dc,p: 95%  3%  1%  1%
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] i8c dc,h,v,p: 94%  2%  3%  1%
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] ref P L0:  0.2% 99.8%
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] kb/s:14070.32
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: RDP UDP tunnel ended: sent 326528 channel bytes, received 492, 0 retransmitted datagrams
+Oct 18 14:22:11 FL-GF3196 fnrdp-host[1834260]: Audio session ended: playback 10986192 PCM bytes, microphone 0 PCM bytes
+Oct 18 14:22:12 FL-GF3196 fnrdp-host[1834260]: [14:22:12:858] [1834260:001c0036] [ERROR][com.freerdp.core.transport] - [transport_default_write]: BIO_should_retry returned an error: error:80000020:system library::Broken pipe
+Oct 18 14:22:12 FL-GF3196 fnrdp-host[1834260]: [14:22:12:858] [1834260:001c0036] [WARN][com.freerdp.core] - [mcs_send_disconnect_provider_ultimatum]: failed to send DisconnectProviderUltimatum(rn-provider-initiated), status=-1
+Oct 18 14:22:12 FL-GF3196 fnrdp-host[1834260]: Session ended; desktop capture and held keys released
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834260]: Encrypted UDP hooks ready (host)
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834259]: TLS reconnect proof accepted
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834260]: TLS session resumed with standard RDP reconnect proof
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834260]: UDP worker started: true
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834260]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834260]: Reliable UDP peer accepted
+Oct 18 14:22:40 FL-GF3196 fnrdp-host[1834260]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Request virtual monitor FNRDP-1792322561246-1: 2048x1152 at 0,0; desktop 2048x1152
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834259]: Physical console remains protected by session c9; remote desktop unlocked
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Client folder and printer channels ready
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Desktop capture started: 2048x1152
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Standard RDP reconnect cookie refreshed
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Authenticated desktop announced; standard reconnect grant issued when available
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Clipboard formats: text=false, image=false, html=false, rtf=false, files=false; file streaming=1, huge files=1, locking=1
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Audio playback ready: PCM 44100 Hz stereo
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Live display control ready: up to eight monitors
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] profile Constrained Baseline, level 5.2, 4:2:0, 8-bit
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: H.264 encoder: system FFmpeg/libx264, ultrafast, zero delay, two threads
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: Graphics surface ready: 2048x1152, H.264 AVC444v2
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: [14:22:41:820] [1834260:001c1c73] [ERROR][com.freerdp.channels.audin.server] - [audin_server_thread_func]: WTSVirtualChannelQuery failed
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: RDP graphics migration to encrypted UDP requested
+Oct 18 14:22:41 FL-GF3196 fnrdp-host[1834260]: RDP graphics now using encrypted UDP transport
+Oct 18 14:23:00 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.3 fps, 0.09 Mbit/s encoded, 43.24 ms encode/frame; AVC444 frames 6, AVC420 frames 0
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [14:23:16:642] [1834260:001c1bec] [ERROR][com.freerdp.core.transport] - [transport_read_layer]: BIO_read retries exceeded
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [14:23:16:642] [1834260:001c1bec] [ERROR][com.freerdp.core.peer] - [transport_read_layer]: ERRCONNECT_CONNECT_TRANSPORT_FAILED [0x0002000D]
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: Transport ended; reconnect window opened
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] frame I:1     Avg QP:19.00  size:  7648
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] frame P:11    Avg QP:24.09  size: 18411
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] mb I  I16..4: 100.0%  0.0%  0.0%
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] mb P  I16..4: 84.7%  0.0%  0.0%  P16..4: 15.3%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] coded y,uvDC,uvAC intra: 3.1% 5.0% 1.9% inter: 1.3% 2.0% 0.7%
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] i16 v,h,dc,p: 90%  5%  2%  2%
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] i8c dc,h,v,p: 88%  4%  6%  2%
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] ref P L0:  0.3% 99.7%
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a5405380] kb/s:16813.68
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: RDP UDP tunnel ended: sent 192781 channel bytes, received 214, 0 retransmitted datagrams
+Oct 18 14:23:16 FL-GF3196 fnrdp-host[1834260]: Audio session ended: playback 6145776 PCM bytes, microphone 0 PCM bytes
+Oct 18 14:23:18 FL-GF3196 fnrdp-host[1834260]: [14:23:18:054] [1834260:001c1bec] [ERROR][com.freerdp.core.transport] - [transport_default_write]: BIO_should_retry returned an error: error:80000020:system library::Broken pipe
+Oct 18 14:23:18 FL-GF3196 fnrdp-host[1834260]: [14:23:18:054] [1834260:001c1bec] [WARN][com.freerdp.core] - [mcs_send_disconnect_provider_ultimatum]: failed to send DisconnectProviderUltimatum(rn-provider-initiated), status=-1
+Oct 18 14:23:18 FL-GF3196 fnrdp-host[1834260]: Session ended; desktop capture and held keys released
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: Encrypted UDP hooks ready (host)
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: Authentication rejected: missing account credentials
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: UDP worker started: true
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: Reliable UDP peer accepted
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: TLS sign-in screen ready; desktop and resource channels remain closed
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 14:24:04 FL-GF3196 fnrdp-host[1834260]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 14:24:04 FL-GF3196 fnrdp[1844880]: Icon theme "breeze-internal" not found.
+Oct 18 14:24:05 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+Oct 18 14:24:05 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] profile Constrained Baseline, level 5.2, 4:2:0, 8-bit
+Oct 18 14:24:05 FL-GF3196 fnrdp-host[1834260]: H.264 encoder: system FFmpeg/libx264, ultrafast, zero delay, two threads
+Oct 18 14:24:05 FL-GF3196 fnrdp-host[1834260]: Graphics surface ready: 2048x1152, H.264 AVC444v2
+Oct 18 14:24:05 FL-GF3196 fnrdp-host[1834260]: RDP graphics migration to encrypted UDP requested
+Oct 18 14:24:05 FL-GF3196 fnrdp-host[1834260]: RDP graphics now using encrypted UDP transport
+Oct 18 14:24:31 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.01 Mbit/s encoded, 22.97 ms encode/frame; AVC444 frames 2, AVC420 frames 0
+Oct 18 14:24:34 FL-GF3196 fnrdp-host[1834259]: pam_unix(fnrdp-host:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=  user=fnrdpwin11
+Oct 18 14:24:35 FL-GF3196 fnrdp-host[1834260]: TLS + PAM account authentication rejected
+Oct 18 14:25:00 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.1 fps, 0.01 Mbit/s encoded, 19.05 ms encode/frame; AVC444 frames 2, AVC420 frames 0
+Oct 18 14:25:03 FL-GF3196 fnrdp-host[1834260]: TLS + PAM account authentication accepted
+Oct 18 14:25:03 FL-GF3196 fnrdp-host[1834260]: Request virtual monitor FNRDP-1792322703798-1: 2048x1152 at 0,0; desktop 2048x1152
+Oct 18 14:25:03 FL-GF3196 fnrdp-host[1834259]: Physical console remains protected by session c9; remote desktop unlocked
+Oct 18 14:25:03 FL-GF3196 fnrdp-host[1834260]: Client folder and printer channels ready
+Oct 18 14:25:03 FL-GF3196 fnrdp-host[1834260]: Desktop capture started: 2048x1152
+Oct 18 14:25:04 FL-GF3196 fnrdp-host[1834260]: Standard RDP reconnect cookie refreshed
+Oct 18 14:25:04 FL-GF3196 fnrdp-host[1834260]: Authenticated desktop announced; standard reconnect grant issued when available
+Oct 18 14:25:04 FL-GF3196 fnrdp-host[1834260]: Clipboard formats: text=false, image=false, html=false, rtf=false, files=false; file streaming=1, huge files=1, locking=1
+Oct 18 14:25:04 FL-GF3196 fnrdp-host[1834260]: Audio playback ready: PCM 44100 Hz stereo
+Oct 18 14:25:04 FL-GF3196 fnrdp-host[1834260]: Live display control ready: up to eight monitors
+Oct 18 14:25:04 FL-GF3196 fnrdp-host[1834260]: [14:25:04:402] [1834260:001c2ddf] [ERROR][com.freerdp.channels.audin.server] - [audin_server_thread_func]: WTSVirtualChannelQuery failed
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [14:25:50:618] [1834260:001c268a] [ERROR][com.freerdp.core.transport] - [transport_read_layer]: BIO_read retries exceeded
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [14:25:50:618] [1834260:001c268a] [ERROR][com.freerdp.core.peer] - [transport_read_layer]: ERRCONNECT_CONNECT_TRANSPORT_FAILED [0x0002000D]
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: Transport ended; reconnect window opened
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] frame I:1     Avg QP:19.00  size: 14976
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] frame P:15    Avg QP:22.20  size: 17105
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] mb I  I16..4: 100.0%  0.0%  0.0%
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] mb P  I16..4: 95.9%  0.0%  0.0%  P16..4:  4.1%  0.0%  0.0%  0.0%  0.0%    skip: 0.0%
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] coded y,uvDC,uvAC intra: 2.2% 3.3% 1.3% inter: 4.0% 6.1% 2.6%
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] i16 v,h,dc,p: 93%  4%  2%  2%
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] i8c dc,h,v,p: 93%  3%  3%  1%
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] ref P L0:  0.8% 99.2%
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58a415c200] kb/s:16293.36
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: RDP UDP tunnel ended: sent 245866 channel bytes, received 262, 0 retransmitted datagrams
+Oct 18 14:25:50 FL-GF3196 fnrdp-host[1834260]: Audio session ended: playback 8142624 PCM bytes, microphone 0 PCM bytes
+Oct 18 14:25:51 FL-GF3196 fnrdp-host[1834260]: [14:25:51:624] [1834260:001c268a] [ERROR][com.freerdp.core.transport] - [transport_default_write]: BIO_should_retry returned an error: error:80000020:system library::Broken pipe
+Oct 18 14:25:51 FL-GF3196 fnrdp-host[1834260]: [14:25:51:624] [1834260:001c268a] [WARN][com.freerdp.core] - [mcs_send_disconnect_provider_ultimatum]: failed to send DisconnectProviderUltimatum(rn-provider-initiated), status=-1
+Oct 18 14:25:51 FL-GF3196 fnrdp-host[1834260]: Session ended; desktop capture and held keys released
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834260]: Encrypted UDP hooks ready (host)
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834259]: TLS reconnect proof accepted
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834260]: TLS session resumed with standard RDP reconnect proof
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834260]: UDP worker started: true
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834260]: TCP desktop bootstrap released while UDP remains pending
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834260]: [14:26:19:992] [1834260:001c3752] [WARN][com.freerdp.api] - [peer_unexpected_client_message]: Unexpected client message in state CONNECTION_STATE_FINALIZATION_FONT_LIST, missing flag FINALIZE_CS_FONT_LIST_PDU [0x00000100]
+Oct 18 14:26:19 FL-GF3196 fnrdp-host[1834260]: Reliable UDP peer accepted
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Encrypted RDP UDP tunnel bound to authenticated TCP session
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Request virtual monitor FNRDP-1792322780291-1: 2048x1152 at 0,0; desktop 2048x1152
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834259]: Physical console remains protected by session c9; remote desktop unlocked
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Client folder and printer channels ready
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Desktop capture started: 2048x1152
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Standard RDP reconnect cookie refreshed
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Authenticated desktop announced; standard reconnect grant issued when available
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Clipboard formats: text=false, image=false, html=false, rtf=false, files=false; file streaming=1, huge files=1, locking=1
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Audio playback ready: PCM 44100 Hz stereo
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Live display control ready: up to eight monitors
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Graphics pipeline negotiated: H.264 AVC444v2, capability 0xa0600, transport TCP
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58886e1980] using cpu capabilities: MMX2 SSE2Fast SSSE3 SSE4.2
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: [libx264 @ 0x7f58886e1980] profile Constrained Baseline, level 5.2, 4:2:0, 8-bit
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: H.264 encoder: system FFmpeg/libx264, ultrafast, zero delay, two threads
+Oct 18 14:26:20 FL-GF3196 fnrdp-host[1834260]: Graphics surface ready: 2048x1152, H.264 AVC444v2
+Oct 18 14:26:21 FL-GF3196 fnrdp-host[1834260]: [14:26:21:005] [1834260:001c37ec] [ERROR][com.freerdp.channels.audin.server] - [audin_server_thread_func]: WTSVirtualChannelQuery failed
+Oct 18 14:26:21 FL-GF3196 fnrdp-host[1834260]: RDP graphics migration to encrypted UDP requested
+Oct 18 14:26:21 FL-GF3196 fnrdp-host[1834260]: RDP graphics now using encrypted UDP transport
+Oct 18 14:27:00 FL-GF3196 fnrdp-host[1834260]: Graphics performance: H.264 AVC444v2, 0.2 fps, 0.04 Mbit/s encoded, 40.00 ms encode/frame; AVC444 frames 6, AVC420 frames 0

@@ -1,0 +1,129 @@
+{
+  "date": "2026-10-16",
+  "version": "2026.10-2",
+  "implementation": "QML only; Rust live regression helper; no C++ application changes or dependency changes",
+  "environment": {
+    "client": "KDE Wayland, Qt 6.12, 1920x1200 physical / 1280x800 logical at 150%",
+    "servers": [
+      "KRDP 6.8.0 at 192.168.0.24, TLS",
+      "Windows 10 at 192.168.0.87, Extended NLA"
+    ]
+  },
+  "before": "Disconnected compact launcher reproduced at 1280x800 instead of fitted launcher bounds",
+  "change": [
+    "Remember launcher layout before the session changes window geometry",
+    "Restore launcher flags and fixed size limits before showNormal",
+    "Refit on late compositor geometry/visibility updates",
+    "Restore expanded/collapsed view, tab, screen and Qt position",
+    "Discard stale snapshots after canceled preflight/authentication"
+  ],
+  "live": {
+    "krdp": {
+      "cancelledCredentials": true,
+      "scenarios": 4,
+      "compact": [
+        578,
+        260
+      ],
+      "expanded": [
+        800,
+        740
+      ],
+      "tabs": [
+        0,
+        4,
+        2,
+        0
+      ]
+    },
+    "windows10": {
+      "cancelledCredentials": true,
+      "scenarios": 4,
+      "compact": [
+        578,
+        260
+      ],
+      "expanded": [
+        800,
+        740
+      ],
+      "tabs": [
+        0,
+        4,
+        2,
+        0
+      ],
+      "lastTermination": "Server ERRINFO_RPC_INITIATED_DISCONNECT (administrative tool in another session); launcher restoration still passed"
+    },
+    "scenarioNames": [
+      "Compact fullscreen",
+      "Expanded Advanced fullscreen",
+      "Expanded Resources maximized",
+      "Compact resized window"
+    ],
+    "checks": [
+      "Pre/post width and height",
+      "Expanded/collapsed state and selected tab",
+      "Normal-window visibility",
+      "Matching fixed min/max dimensions",
+      "Original screen retained",
+      "Delayed compositor configure settled before assertions"
+    ],
+    "position": "Qt reported Virtual-1 at x=0,y=0 before and after all runs. Physical drag, cross-output movement and exact compositor-managed Wayland placement were not tested."
+  },
+  "terminalPaths": {
+    "version": "2026.10-2",
+    "initialEightChecksUsedInstalledBinary": true,
+    "sessionDialogBugReproduced": "Connection information remained open over the restored launcher after remote server shutdown",
+    "additionalQmlFix": "Close Connection information and Disconnect confirmation on both error and disconnected; Quick settings already closed",
+    "dialogCasesPassed": ["Connection information open", "Quick settings open", "Disconnect confirmation awaiting a decision"],
+    "disposableServer": "KRDP 6.8.0, direct backend, port 3391, transient fnrdp-launcher-end.service",
+    "mainKrdpServiceUntouched": true,
+    "casesPassed": 8,
+    "totalNewChecksPassed": 11,
+    "finalCleanupBuildRetested": true,
+    "finalWindowsControl": "Four real manual-disconnect scenarios plus canceled credentials passed again with the cleanup build; all four ended in disconnected",
+    "layouts": ["compact", "expanded Advanced tab"],
+    "causes": ["unreachable endpoint before desktop creation", "graceful server shutdown", "abrupt server termination, recovery disabled", "abrupt server termination, automatic recovery enabled"],
+    "terminalStateObserved": "error",
+    "sharedHandler": "Both error and disconnected restore the launcher; disconnected was covered in the manual tests above",
+    "compactKnownAccount": [578, 260],
+    "compactUnreachableNewEndpoint": [578, 262],
+    "expanded": [800, 740],
+    "assertions": ["original dimensions", "expanded/collapsed state", "selected tab", "normal visibility", "fixed min/max bounds", "original screen", "cleared pending snapshot"],
+    "automaticRecovery": "Observed three failed connection attempts; launcher restored after recovery ended, not during the retry cycle",
+    "testHarnessAdjustment": "Initial 25-second guard was too short for automatic recovery. Extended to 75 seconds; all eight cases then passed. No application timing change."
+  },
+  "rust": {
+    "corePassed": 80,
+    "coreIgnored": 1,
+    "integrationPassed": 2,
+    "failures": 0
+  },
+  "packaging": {
+    "fakeroot": true,
+    "install": true,
+    "version": "2026.10-2",
+    "initialInstalledSha256": "03233dd5dc9306bdc5d7a5a0720aa57478aa5092a2fcf110acd6c7e32f40bfb5",
+    "installedSha256": "f196644df14f4cd1b6056c4b4acf35307199a50776aea8c32c4fcbee094daf38",
+    "installedMatchesStaged": true
+  },
+  "installedCheck": {
+    "normalConnection": true,
+    "explicitCertificateApproval": true,
+    "fullscreenToDisconnected": [
+      578,
+      260
+    ],
+    "reconnected": true,
+    "recovery": true,
+    "finalServer": "KRDP"
+  },
+  "screenshots": {
+    "compact": "docs/images/launcher-2026.10-2/restored-compact.png",
+    "expanded": "docs/images/launcher-2026.10-2/restored-expanded.png",
+    "installed": "docs/images/launcher-2026.10-2/restored-installed.png",
+    "version": "docs/images/launcher-2026.10-2/version.png",
+    "remoteEnded": "docs/images/launcher-2026.10-2/remote-ended.png"
+  }
+}
