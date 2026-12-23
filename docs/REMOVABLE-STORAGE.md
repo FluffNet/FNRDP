@@ -1,6 +1,6 @@
 # Removable storage during authenticated RDP
 
-FNRDP 2026.12-4 adds a narrow, connection-owned authorization for mounting
+FNRDP 2027.1-1 adds a narrow, connection-owned authorization for mounting
 removable USB filesystems through UDisks2. It does not activate the physical
 seat, change logind session classifications, or unlock the console.
 

@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "fnrdp-core"
-version = "2026.12.4"
+version = "2027.1.1"
