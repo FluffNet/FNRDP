@@ -2171,12 +2171,33 @@ Kirigami.ApplicationWindow {
         padding: 0
         property double rotationStartedMs: 0
         property double lastRotationMs: 0
-        contentItem: Kirigami.Icon {
+        contentItem: Item {
             id: loadingIcon
             objectName: indicator.objectName + "Icon"
-            source: "process-working-symbolic"
-            smooth: true
             visible: indicator.running
+            Canvas {
+                id: loadingArc
+                anchors.fill: parent
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                    const context = getContext("2d")
+                    context.reset()
+                    context.clearRect(0, 0, width, height)
+                    context.beginPath()
+                    context.arc(width / 2, height / 2,
+                                Math.max(0, Math.min(width, height) / 2 - 3),
+                                0, Math.PI * 1.45)
+                    context.lineWidth = 3
+                    context.lineCap = "round"
+                    context.strokeStyle = root.accentColor
+                    context.stroke()
+                }
+                Connections {
+                    target: root
+                    function onAccentColorChanged() { loadingArc.requestPaint() }
+                }
+            }
         }
         Timer {
             // Limit this decoration independently of the remote desktop's
@@ -2201,7 +2222,7 @@ Kirigami.ApplicationWindow {
                 }
                 if (now - indicator.lastRotationMs < 1000 / 60) return
                 indicator.lastRotationMs = now
-                loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 2000) * 0.18
+                loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 900) * (360 / 900)
             }
         }
     }

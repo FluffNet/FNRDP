@@ -37,6 +37,7 @@ mod state;
 mod storage;
 mod surface;
 mod transport;
+mod taskbar;
 mod traffic;
 mod vault;
 pub mod wallet;

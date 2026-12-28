@@ -680,7 +680,7 @@ Item {
         gear.running = true;
         progress.open();
         after(250, function () {
-            require(gear.visible && progress.visible, "Loading gear is not visible");
+            require(gear.visible && progress.visible, "Loading indicator is not visible");
             collecting = true;
             after(700, function () {
                 if (Qt.application.screens.length > 1) window.screen = Qt.application.screens[1];
@@ -692,40 +692,40 @@ Item {
             });
             after(2800, function () {
                 collecting = false;
-                require(samples.length > 20, "Loading gear did not animate");
+                require(samples.length > 20, "Loading indicator did not animate");
                 let travel = 0, shortest = Infinity;
                 for (let i = 1; i < samples.length; ++i) {
                     const elapsed = samples[i].time - samples[i - 1].time;
                     shortest = Math.min(shortest, elapsed);
-                    require(elapsed >= 17, "Loading gear exceeded 60 updates per second: " + elapsed + "ms");
+                    require(elapsed >= 17, "Loading indicator exceeded 60 updates per second: " + elapsed + "ms");
                     const recent = samples.filter(sample => sample.observed <= samples[i].observed
                         && sample.observed > samples[i].observed - 1000);
-                    require(recent.length <= 60, "Loading gear exceeded 60 displayed updates in one second");
+                    require(recent.length <= 60, "Loading indicator exceeded 60 displayed updates in one second");
                     travel += (samples[i].angle - samples[i - 1].angle + 360) % 360;
                 }
                 const span = samples[samples.length - 1].time - samples[0].time;
-                require(Math.abs(travel - span * 0.18) < 1, "Loading gear did not keep a two-second revolution");
+                require(Math.abs(travel - span * (360 / 900)) < 1, "Loading indicator did not keep a 900 ms revolution");
                 console.log("PASS loading cadence:", samples.length, "updates in", span, "ms; shortest interval", shortest, "ms");
                 window.hide();
                 after(150, function () {
                     const paused = icon.rotation;
                     after(200, function () {
                         require(window.visibility === Window.Hidden, "Test window did not hide");
-                        require(icon.rotation === paused, "Hidden window's loading gear kept animating");
+                        require(icon.rotation === paused, "Hidden window's loading indicator kept animating");
                         window.showNormal();
                         after(250, function () {
-                            require(icon.rotation > 0 && icon.rotation < 90, "Restored loading gear raced through missed frames");
+                            require(icon.rotation > 0 && icon.rotation < 130, "Restored loading indicator raced through missed frames");
                             gear.running = false;
                             const stopped = icon.rotation;
                             after(150, function () {
-                                require(icon.rotation === stopped, "Stopped loading gear kept animating");
+                                require(icon.rotation === stopped, "Stopped loading indicator kept animating");
                                 gear.running = true;
                                 progress.close();
                                 after(250, function () {
-                                    require(!gear.visible, "Closed dialog retained a visible loading gear");
+                                    require(!gear.visible, "Closed dialog retained a visible loading indicator");
                                     const hidden = icon.rotation;
                                     after(150, function () {
-                                        require(icon.rotation === hidden, "Hidden loading gear kept animating");
+                                        require(icon.rotation === hidden, "Hidden loading indicator kept animating");
                                         icon.rotationChanged.disconnect(record);
                                         window.screen = originalScreen;
                                         done(0);

@@ -35,7 +35,7 @@ set(RUST_HOST ${CMAKE_BINARY_DIR}/cargo/release/fnrdp-host)
 file(GLOB_RECURSE RUST_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.rs" "${CMAKE_SOURCE_DIR}/tests/fixtures/*")
 add_custom_command(OUTPUT ${RUST_LIBRARY} ${RUST_HOST}
     COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/cargo ${CARGO} build --release --locked --offline --manifest-path ${CMAKE_SOURCE_DIR}/Cargo.toml
-    DEPENDS ${RUST_SOURCES} src/rdp/abi.schema src/host/abi.schema build.rs Cargo.toml Cargo.lock translations/languages.tsv translations/regions.tsv VERBATIM)
+    DEPENDS ${RUST_SOURCES} packaging/kde-separate-connections.js src/rdp/abi.schema src/host/abi.schema build.rs Cargo.toml Cargo.lock translations/languages.tsv translations/regions.tsv VERBATIM)
 add_custom_target(rust_core DEPENDS ${RUST_LIBRARY} ${RUST_HOST})
 function(link_rust_backend target)
     add_dependencies(${target} rust_core)

@@ -11,6 +11,7 @@ fn run(command: &mut Command) -> String {
     String::from_utf8(out.stdout).expect("UTF-8 probe output")
 }
 fn main() {
+    println!("cargo:rerun-if-changed=packaging/kde-separate-connections.js");
     println!("cargo:rerun-if-changed=src/rdp/abi.schema");
     println!("cargo:rerun-if-env-changed=CC");
     println!("cargo:rerun-if-env-changed=PKG_CONFIG_PATH");
