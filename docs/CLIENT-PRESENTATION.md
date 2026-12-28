@@ -29,12 +29,12 @@ processes stayed running.
 
 ## KDE connection shortcuts
 
-Right-click FNRDP in the task manager to open a computer in a new client
+Right-click FNRDP in the task manager to connect immediately in a new client
 window. The Computer dropdown's pin button keeps a host at the top of both
 lists even after it leaves the eight most recent computers. Forget removes
 the pin too. An entry appears once. These shortcuts use the normal Computer
-selection and remembered account logic with current client options. They
-do not automatically connect or store separate display or gateway profiles.
+selection and remembered account logic with current client options. Normal password and certificate prompts still apply. Stale shortcuts open a
+blank computer field. Shortcuts do not store separate display or gateway profiles.
 
 KDE desktop actions expose host names in the user's application menu too.
 Only a host lookup ID goes on the command line. No credentials are exported.

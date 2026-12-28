@@ -220,6 +220,12 @@ Item {
                 capture(credentialRequested ? find("credentialsDialog") : window, arg("--check-preflight", 2));
                 done(0);
             });
+        } else if (launch.args.length === 2 && launch.args[0] === "--recent") {
+            // Rust resolves only known launcher IDs and clears stale targets.
+            if (rdp.config.computer.trim().length > 0) {
+                window.launchConnectionPending = true;
+                window.startLaunchedConnection();
+            }
         } else if (launch.profile) {
             const profile = launch.profile.startsWith("file:") ? launch.profile : "file:" + launch.profile;
             if (has("--import-only"))
