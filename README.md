@@ -1,15 +1,24 @@
-# FNRDP
+<p align="center">
+  <img src="packaging/com.flufflinux.FNRDP.svg" width="104" height="104" alt="">
+</p>
 
-**Remote desktop, built for Fluff Linux.**
+<h1 align="center">FNRDP</h1>
 
-FNRDP brings a native RDP client and host to KDE Plasma. Connect to a Windows PC or another Fluff Linux desktop, or make your own Plasma session available remotely. The interface follows familiar Remote Desktop Connection conventions and fits your KDE theme.
-
-[Getting started](#getting-started) · [Hosting](#host-your-fluff-linux-desktop) · [Build from source](docs/BUILDING.md) · [Report an issue](https://github.com/FluffNet/FNRDP/issues) · [MIT license](LICENSE)
-
-> **Recommended host pairing:** For the best Linux session compatibility, use FNRDP Host with [FLLM - Fluff Linux Login Manager](https://github.com/FluffNet/FLLM).
+<p align="center"><strong>Remote desktop for Fluff Linux and KDE Plasma</strong></p>
 
 <p align="center">
-  <img src="docs/images/readme/connection.png" alt="FNRDP connection dialog in Breeze Dark, ready to connect to an example computer named studio-pc" width="578">
+  <a href="#getting-started">Getting started</a> &nbsp; | &nbsp;
+  <a href="#host-your-fluff-linux-desktop">Hosting</a> &nbsp; | &nbsp;
+  <a href="docs/BUILDING.md">Build from source</a> &nbsp; | &nbsp;
+  <a href="https://github.com/FluffNet/FNRDP/issues">Report an issue</a>
+</p>
+
+Connect to a Windows PC or another Fluff Linux desktop, or host your own Plasma Wayland session. FNRDP follows your KDE theme and keeps your recent computers within reach from the taskbar.
+
+> For the best Linux session compatibility, pair FNRDP Host with [FLLM - Fluff Linux Login Manager](https://github.com/FluffNet/FLLM).
+
+<p align="center">
+  <img src="docs/images/readme/connection.png" alt="FNRDP connection dialog in Breeze Dark with a red accent, ready to connect to an example computer named studio-pc" width="578">
 </p>
 
 ## What you can do
@@ -29,7 +38,7 @@ Install the `fnrdp` package from your configured Fluff Linux package source, or 
 sudo pacman -U ./fnrdp-2026.12-3-x86_64.pkg.tar.zst
 ```
 
-Use the package matching your computer's architecture.
+Replace the example filename with the package you downloaded for your architecture.
 
 1. Open **FNRDP** from the application launcher.
 2. Enter the remote computer's name or IP address and your user name.
@@ -38,17 +47,19 @@ Use the package matching your computer's architecture.
 
 The destination must have an RDP server enabled and reachable. FNRDP Host uses port **3389** by default.
 
+To pin a computer, open the **Computer** dropdown and click the pin on the right. Right-click FNRDP in the Plasma taskbar to connect to a pinned or recent computer. Press **Esc** to cancel a pending connection.
+
 ## Make the session your own
 
 Choose how the desktop uses your monitors, whether it follows the window size, and which resources travel with the connection.
 
 ![FNRDP display settings, including multi-monitor fullscreen and dynamic desktop resizing](docs/images/readme/display.png)
 
-Audio, clipboard, keyboard shortcuts and device sharing are grouped under **Local Resources**. Enable only what you want to share; some changes take effect after reconnecting.
+Audio, clipboard, keyboard shortcuts and device sharing are grouped under **Local Resources**. Enable only what you want to share. Some changes take effect after reconnecting.
 
 ![FNRDP Local Resources settings showing remote audio, clipboard, keyboard shortcuts, devices and shared-folder selection](docs/images/readme/resources.png)
 
-*Screenshots show FNRDP 2026.12-3 with Breeze Dark and a clean example profile.*
+*Captured on Fluff Linux with FNRDP 2027.1-1 (preview), Breeze Dark and a deep red accent.*
 
 ## Host your Fluff Linux desktop
 
@@ -113,4 +124,4 @@ When reporting a problem, include the FNRDP version, client and host platforms, 
 
 ## License
 
-FNRDP is released under the [MIT license](LICENSE).
+FNRDP code is released under the [MIT license](LICENSE). The [app icon](packaging/com.flufflinux.FNRDP.svg) adapts KDE Breeze artwork under [LGPL 3.0 or later](packaging/COPYING-ICONS).
