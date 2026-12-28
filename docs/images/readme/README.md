@@ -1,8 +1,6 @@
 # README screenshots
 
-Captured from the installed FNRDP 2026.12-3 client on Fluff Linux on 12 December 2026, using Breeze Dark and isolated XDG configuration/data/cache directories. The example destination `studio-pc` is illustrative; no connection was made and no personal session was captured.
-
-These are actual application captures produced by the existing `--capture-ui` harness with the Qt offscreen/software rendering backend. They are not generated interface mockups. The launcher and settings behavior was not changed for these images.
+Captured from the FNRDP 2027.1-1 preview on the Fluff Linux ARM VM using its active Breeze Dark theme and deep red accent (#820101). The installed client's `--capture-ui` harness rendered the windows offscreen at 150% scale with an isolated profile. The example computer `studio-pc` was never contacted.
 
 - `connection.png`: compact connection dialog.
 - `display.png`: expanded Display settings.

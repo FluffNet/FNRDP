@@ -42,6 +42,7 @@ mod router;
 mod seat;
 mod session;
 mod session_exit;
+mod storage;
 #[cfg(test)]
 mod tests;
 mod video;
@@ -1861,10 +1862,13 @@ pub fn run() -> Result<(), String> {
     {
         return devices::printing::backend(&std::env::args().skip(1).collect::<Vec<_>>());
     }
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.first().is_some_and(|a| a == "--check-removable-storage") {
+        return storage::check(&args[1..]);
+    }
     if unsafe { winpr_InitializeSSL(0) } == 0 {
         return Err("Cannot initialize TLS".into());
     }
-    let args = std::env::args().skip(1).collect::<Vec<_>>();
     if args.first().is_some_and(|a| a == "--read-host-mode") {
         println!("{}", manager::own_mode().name());
         return Ok(());

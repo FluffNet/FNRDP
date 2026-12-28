@@ -15,7 +15,7 @@
 extern "C" int fnrdp_qt_main(int argc,char **argv){
     const int interval=fnrdp_video_swap_interval();
     if(interval>=0){auto format=QSurfaceFormat::defaultFormat();format.setSwapInterval(interval);QSurfaceFormat::setDefaultFormat(format);}
-    QApplication app(argc,argv);app.setApplicationName("FNRDP");app.setOrganizationName("FluffLinux");app.setApplicationVersion(QStringLiteral(FNRDP_VERSION));app.setDesktopFileName("com.flufflinux.FNRDP");app.setWindowIcon(QIcon::fromTheme("krdc"));
+    QApplication app(argc,argv);app.setApplicationName("FNRDP");app.setOrganizationName("FluffLinux");app.setApplicationVersion(QStringLiteral(FNRDP_VERSION));app.setDesktopFileName("com.flufflinux.FNRDP");app.setWindowIcon(QIcon::fromTheme("fnrdp-remote-desktop"));
     fnrdpInstallLocalization();
     if(app.arguments().contains(QStringLiteral("--folder-places")))return fnrdpPlacesMain(argc,argv);
     if(qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))QQuickStyle::setStyle("org.kde.desktop");

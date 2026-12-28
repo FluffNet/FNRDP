@@ -1,0 +1,22 @@
+// FNRDP's authenticated broker owns each grant. Never cache authorization.
+// This changes neither logind seat activation nor privileged disk operations.
+polkit.addRule(function(action, subject) {
+    if (action.id !== "org.freedesktop.udisks2.filesystem-mount" &&
+        action.id !== "org.freedesktop.udisks2.filesystem-mount-other-seat") {
+        return;
+    }
+    if (action.lookup("drive.removable") !== "true" ||
+        action.lookup("drive.removable.bus") !== "usb" ||
+        action.lookup("id.usage") !== "filesystem") {
+        return;
+    }
+    try {
+        if (polkit.spawn(["/usr/bin/fnrdp-host", "--check-removable-storage",
+                          subject.user, String(subject.pid)]) === "yes\n") {
+            return polkit.Result.YES;
+        }
+    } catch (error) {
+        // Disconnected, broker unavailable, unrelated session or unknown state:
+        // preserve the normal administrator-defined UDisks policy.
+    }
+});

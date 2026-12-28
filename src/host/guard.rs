@@ -182,6 +182,7 @@ fn authenticate(
     wallet_epoch: &Arc<Mutex<u64>>,
     audio_access: &Arc<Mutex<super::audio::physical::AccessState>>,
     camera_access: &Arc<Mutex<super::camera::access::AccessState>>,
+    storage_access: &Arc<Mutex<super::storage::Access>>,
 ) -> bool {
     let mut credentials = Credentials {
         pid: 0,
@@ -299,6 +300,7 @@ fn authenticate(
     let mut operation = [0];
     let mut physical_audio = None;
     let mut physical_cameras = None;
+    let mut storage = None;
     while stream.read_exact(&mut operation).is_ok() {
         if operation[0] == b'V' && ready {
             let result = if physical_cameras.is_none() {
@@ -369,6 +371,10 @@ fn authenticate(
                 if let Some(mut screen) = login_screen.take() {
                     screen.complete();
                 }
+                storage = match super::storage::Lease::acquire(storage_access.clone(), user_uid) {
+                    Ok(lease) => Some(lease),
+                    Err(error) => { eprintln!("Removable storage access unavailable: {error}"); None }
+                };
                 ready = true;
                 switch_watch = match super::session_exit::SwitchWatch::start(user, user_uid) {
                     Ok(watch) => Some(watch),
@@ -377,31 +383,34 @@ fn authenticate(
                 seat.release();
                 Ok(())
             }),
-            b'L' | b'D' if prepared => super::session::lock(user_uid).map(|()| {
-                locked = true;
-                let recover = operation[0] == b'D' && ready;
-                if recover {
-                    // ARC resumes the same logical RDP session for two minutes.
-                    // Its proof has no password, so retain the unlocked wallet
-                    // only for that existing bounded reconnect grant.
-                    let epoch = wallet_epoch.clone();
-                    let expected = *epoch.lock().unwrap();
-                    thread::spawn(move || {
-                        thread::sleep(reconnect::WINDOW);
-                        let epoch = epoch.lock().unwrap();
-                        if *epoch == expected && !super::session::owns_physical_console(user_uid) {
-                            super::wallet_login::lock(user_uid);
-                        }
-                    });
-                    tickets.lock().unwrap().detach(Instant::now());
-                } else {
-                    let mut epoch = wallet_epoch.lock().unwrap();
-                    *epoch = epoch.wrapping_add(1);
-                    super::wallet_login::lock(user_uid);
-                    tickets.lock().unwrap().clear();
-                }
-                seat.release();
-            }),
+            b'L' | b'D' if prepared => {
+                storage.take();
+                super::session::lock(user_uid).map(|()| {
+                    locked = true;
+                    let recover = operation[0] == b'D' && ready;
+                    if recover {
+                        // ARC resumes the same logical RDP session for two minutes.
+                        // Its proof has no password, so retain the unlocked wallet
+                        // only for that existing bounded reconnect grant.
+                        let epoch = wallet_epoch.clone();
+                        let expected = *epoch.lock().unwrap();
+                        thread::spawn(move || {
+                            thread::sleep(reconnect::WINDOW);
+                            let epoch = epoch.lock().unwrap();
+                            if *epoch == expected && !super::session::owns_physical_console(user_uid) {
+                                super::wallet_login::lock(user_uid);
+                            }
+                        });
+                        tickets.lock().unwrap().detach(Instant::now());
+                    } else {
+                        let mut epoch = wallet_epoch.lock().unwrap();
+                        *epoch = epoch.wrapping_add(1);
+                        super::wallet_login::lock(user_uid);
+                        tickets.lock().unwrap().clear();
+                    }
+                    seat.release();
+                })
+            },
             _ => Err("Invalid desktop login transition".into()),
         };
         if let Err(e) = &result {
@@ -411,6 +420,7 @@ fn authenticate(
             break;
         }
     }
+    drop(storage);
     if prepared && !locked {
         let _ = super::session::lock(user_uid);
         let mut epoch = wallet_epoch.lock().unwrap();
@@ -469,6 +479,10 @@ pub fn run(user: &str) -> Result<(), String> {
     let audio_access = Arc::new(Mutex::new(super::audio::physical::AccessState::default()));
     super::camera::access::cleanup(user)?;
     let camera_access = Arc::new(Mutex::new(super::camera::access::AccessState::default()));
+    let storage_access = Arc::new(Mutex::new(super::storage::Access::default()));
+    if let Err(error) = super::storage::start(user, user_uid, storage_access.clone()) {
+        eprintln!("Removable storage authorization broker unavailable: {error}");
+    }
     eprintln!("Local PAM account broker ready; physical input belongs to the shared seat service");
     loop {
         if let Ok((stream, _)) = listener.accept() {
@@ -478,9 +492,10 @@ pub fn run(user: &str) -> Result<(), String> {
                 let wallet_epoch = wallet_epoch.clone();
                 let audio_access = audio_access.clone();
                 let camera_access = camera_access.clone();
+                let storage_access = storage_access.clone();
                 thread::spawn(move || {
                     let _permit = permit;
-                    authenticate(stream, &user, user_uid, &tickets, &wallet_epoch, &audio_access, &camera_access);
+                    authenticate(stream, &user, user_uid, &tickets, &wallet_epoch, &audio_access, &camera_access, &storage_access);
                 });
             }
         }

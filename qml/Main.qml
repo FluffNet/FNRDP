@@ -540,6 +540,29 @@ Kirigami.ApplicationWindow {
                     wrapMode: combo.removableConnections ? Text.NoWrap : Text.Wrap
                     elide: combo.removableConnections ? Text.ElideMiddle : Text.ElideNone
                 }
+                Button {
+                    objectName: "pinRecentConnectionButton"
+                    visible: combo.removableConnections
+                    implicitWidth: 28; implicitHeight: 28
+                    readonly property bool pinned: visible && rdp.pinnedComputers.indexOf(historyRow.text) >= 0
+                    Accessible.name: ToolTip.text + " " + historyRow.text
+                    ToolTip.text: pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
+                    ToolTip.visible: hovered
+                    contentItem: Kirigami.Icon {
+                        source: parent.pinned ? "window-unpin" : "window-pin"
+                        implicitWidth: 16; implicitHeight: 16
+                        isMask: true
+                        color: root.textColor
+                    }
+                    background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
+                    onClicked: {
+                        const host = historyRow.text
+                        const enable = !pinned
+                        const backend = rdp
+                        combo.popup.close()
+                        backend.pinComputer(host, enable)
+                    }
+                }
             }
             background: Rectangle {
                 radius: root.cornerRadius
@@ -995,7 +1018,7 @@ Kirigami.ApplicationWindow {
                     anchors.horizontalCenterOffset: -12
                     width: Math.min(implicitWidth, Math.max(0, parent.width - (aboutButton.implicitWidth + 8) * 2))
                     spacing: Kirigami.Units.largeSpacing * 2
-                    Kirigami.Icon { source: "krdc"; implicitWidth: 48; implicitHeight: 48 }
+                    Kirigami.Icon { source: "fnrdp-remote-desktop"; implicitWidth: 48; implicitHeight: 48 }
                     Kirigami.Heading {
                         objectName: "connectionHeading"
                         Layout.fillWidth: true
@@ -1729,7 +1752,7 @@ Kirigami.ApplicationWindow {
                 Kirigami.Icon {
                     objectName: caption.titleBarName + "Icon"
                     visible: caption.applicationIcon
-                    source: "krdc"
+                    source: "fnrdp-remote-desktop"
                     Layout.preferredWidth: 24
                     Layout.preferredHeight: 24
                 }
@@ -2171,12 +2194,31 @@ Kirigami.ApplicationWindow {
         padding: 0
         property double rotationStartedMs: 0
         property double lastRotationMs: 0
-        contentItem: Kirigami.Icon {
+        contentItem: Item {
             id: loadingIcon
             objectName: indicator.objectName + "Icon"
-            source: "process-working-symbolic"
-            smooth: true
             visible: indicator.running
+            Canvas {
+                id: loadingArc
+                readonly property color stroke: root.surfaceColor.hslLightness < 0.5 ? "white" : "black"
+                onStrokeChanged: requestPaint()
+                anchors.fill: parent
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPaint: {
+                    const context = getContext("2d")
+                    context.reset()
+                    context.clearRect(0, 0, width, height)
+                    context.beginPath()
+                    context.arc(width / 2, height / 2,
+                                Math.max(0, Math.min(width, height) / 2 - 3),
+                                0, Math.PI * 1.45)
+                    context.lineWidth = 3
+                    context.lineCap = "round"
+                    context.strokeStyle = stroke
+                    context.stroke()
+                }
+            }
         }
         Timer {
             // Limit this decoration independently of the remote desktop's
@@ -2201,9 +2243,16 @@ Kirigami.ApplicationWindow {
                 }
                 if (now - indicator.lastRotationMs < 1000 / 60) return
                 indicator.lastRotationMs = now
-                loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 2000) * 0.18
+                loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 900) * (360 / 900)
             }
         }
+    }
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.WindowShortcut
+        enabled: root.busy && root.connectionProgressVisible && !root.outsideSessionDialogVisible
+        autoRepeat: false
+        onActivated: rdp.disconnectFromHost()
     }
     AppDialog {
         id: progress
@@ -2833,7 +2882,7 @@ Kirigami.ApplicationWindow {
         ColumnLayout {
             width: parent.width
             spacing: Kirigami.Units.largeSpacing
-            Kirigami.Icon { source: "krdc"; implicitWidth: 48; implicitHeight: 48; Layout.alignment: Qt.AlignHCenter }
+            Kirigami.Icon { source: "fnrdp-remote-desktop"; implicitWidth: 48; implicitHeight: 48; Layout.alignment: Qt.AlignHCenter }
             Kirigami.Heading { text: "FNRDP"; level: 1; Layout.alignment: Qt.AlignHCenter }
             Label { text: qsTr("Version %1").arg(applicationVersion); Layout.alignment: Qt.AlignHCenter }
             Label { text: qsTr("Copyright © 2026 FluffNet LLC"); Layout.alignment: Qt.AlignHCenter }

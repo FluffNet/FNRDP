@@ -41,7 +41,7 @@ fn failure(e: String) -> J {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fnrdp_state_new(input: *const c_char) -> *mut c_void {
     match if input.is_null() {
-        crate::settings::load()
+        crate::settings::load().map(crate::history::startup)
     } else {
         unsafe { request(input) }
     } {

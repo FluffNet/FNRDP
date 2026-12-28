@@ -1,4 +1,5 @@
 //! XDG preferences, including migration of the old Qt INI serialization.
+use crate::history::{Edit, History};
 use crate::{json::J, storage};
 use std::{collections::BTreeMap, path::PathBuf};
 
@@ -76,13 +77,39 @@ pub fn save(value: &J) -> Result<(), String> {
     save_at(&path(), value)
 }
 fn save_at(location: &std::path::Path, value: &J) -> Result<(), String> {
+    save_inner(location, value, None).map(|_| ())
+}
+
+pub fn refresh_shortcuts() -> Result<(), String> {
+    let _turn = PreferenceTurn::acquire();
+    let _lock = preferences_lock()?;
+    let values = if path().exists() {
+        decode(&String::from_utf8_lossy(&storage::read(
+            &path(),
+            1024 * 1024,
+        )?))?
+    } else {
+        J::Null
+    };
+    crate::history::publish(&History::read(&values.map()))
+}
+pub fn save_client(value: &J, edits: &[Edit]) -> Result<History, String> {
+    save_inner(&path(), value, Some(edits))
+}
+fn save_inner(
+    location: &std::path::Path,
+    value: &J,
+    edits: Option<&[Edit]>,
+) -> Result<History, String> {
     let _turn = PreferenceTurn::acquire();
     let _lock = preferences_lock_at(location)?;
+    let mut history = History::default();
     let mut values = value.map();
     // A running client may have loaded its preferences before the host KCM
     // changed authentication. Preserve the latest host settings on client saves.
     if let Ok(bytes) = storage::read(location, 1024 * 1024) {
         if let Ok(current) = decode(&String::from_utf8_lossy(&bytes)) {
+            history = History::read(&current.map());
             for (key, value) in current.map() {
                 if key.starts_with("host/") {
                     values.insert(key, value);
@@ -90,7 +117,19 @@ fn save_at(location: &std::path::Path, value: &J) -> Result<(), String> {
             }
         }
     }
-    storage::atomic_write(location, encode(&J::Object(values)).as_bytes(), true)
+    if let Some(changes) = edits {
+        for edit in changes {
+            history.apply(edit);
+        }
+        history.write(&mut values);
+    }
+    storage::atomic_write(location, encode(&J::Object(values)).as_bytes(), true)?;
+    if edits.is_some_and(|e| !e.is_empty()) && location == path() && crate::taskbar::enabled() {
+        if let Err(e) = crate::history::publish(&history) {
+            eprintln!("FNRDP shortcuts: {e}");
+        }
+    }
+    Ok(history)
 }
 pub fn save_host(mode: &str) -> Result<(), String> {
     if !matches!(mode, "tls" | "nla" | "legacy" | "off") {
@@ -324,6 +363,25 @@ pub fn encode(value: &J) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn stale_window_preserves_pins_and_forgetting() {
+        let dir = std::env::temp_dir().join(format!(
+            "fnrdp-history-{}",
+            crate::crypto::hex(&crate::crypto::random::<8>().unwrap())
+        ));
+        let path = dir.join("fnrdp.conf");
+        let stale = J::obj([("recentComputers", J::Array(vec!["old".into()]))]);
+        save_at(&path, &stale).unwrap();
+        save_inner(&path, &stale, Some(&[Edit::Pin("old".into(), true)])).unwrap();
+        let merged = save_inner(&path, &stale, Some(&[Edit::Visit("new".into())])).unwrap();
+        assert_eq!(merged.entries(), ["old", "new"]);
+        save_inner(&path, &stale, Some(&[Edit::Forget("old".into())])).unwrap();
+        assert_eq!(
+            save_inner(&path, &stale, Some(&[])).unwrap().entries(),
+            ["new"]
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn disconnect_preference_writes_wait_for_other_writers_and_preserve_host_settings() {
         let dir = std::env::temp_dir().join(format!(

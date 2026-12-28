@@ -2,6 +2,7 @@
 use crate::{crypto, json::J, rdp::Image};
 use std::{collections::BTreeMap, fs, io, path::Path};
 pub fn boot() -> J {
+    crate::taskbar::start();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |flag: &str, offset: usize| {
         args.iter()

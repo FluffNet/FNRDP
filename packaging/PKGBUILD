@@ -1,10 +1,10 @@
 pkgname=fnrdp
-pkgver=2026.12
-pkgrel=2
+pkgver=2027.1
+pkgrel=1
 pkgdesc='Native remote desktop client and experimental host for Fluff Linux'
 arch=('x86_64' 'aarch64')
 url='https://github.com/FluffNet/FNRDP'
-license=('MIT')
+license=('MIT' 'LGPL-3.0-or-later')
 replaces=('remmina' 'krdp')
 conflicts=('krdp')
 provides=('krdp')
