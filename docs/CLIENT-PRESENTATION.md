@@ -31,8 +31,9 @@ processes stayed running.
 
 Right-click FNRDP in the task manager to connect immediately in a new client
 window. The Computer dropdown's pin button keeps a host at the top of both
-lists even after it leaves the eight most recent computers. A solid pin marks pinned computers in both lists. Other computers use an
-outline pin in the dropdown and a computer icon in the taskbar menu. Forget removes
+lists even after it leaves the eight most recent computers. The dropdown shows the
+available action using the theme's pin or unpin icon in the normal text color.
+The taskbar shows pins for pinned computers and computer icons for the rest. Forget removes
 the pin too. An entry appears once. These shortcuts use the normal Computer
 selection and remembered account logic with current client options. Normal password and certificate prompts still apply. Stale shortcuts open a
 blank computer field. Shortcuts do not store separate display or gateway profiles.

@@ -522,7 +522,7 @@ Kirigami.ApplicationWindow {
                     ToolTip.text: pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
                     ToolTip.visible: hovered
                     contentItem: Kirigami.Icon {
-                        source: parent.pinned ? "window-pin" : Qt.resolvedUrl("icons/pin-outline.svg")
+                        source: parent.pinned ? "window-unpin" : "window-pin"
                         implicitWidth: 16; implicitHeight: 16
                         isMask: true
                         color: root.textColor
