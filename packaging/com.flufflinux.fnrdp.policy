@@ -541,7 +541,7 @@
     <message xml:lang="zh_TW">設定遠端桌面需要驗證身分。</message>
     <message xml:lang="zu">Kudingeka uqinisekise ubuwena ukuze uhlele ideskithophu ekude.</message>
     <message xml:lang="zu_ZA">Kudingeka uqinisekise ubuwena ukuze uhlele ideskithophu ekude.</message>
-    <icon_name>com.flufflinux.FNRDP</icon_name>
+    <icon_name>fnrdp-remote-desktop</icon_name>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

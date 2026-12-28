@@ -271,6 +271,6 @@ Comment[zh_TW]=共用遠端桌面
 Comment[zu]=Yabelana ngedeskithophu yakho ekude
 Comment[zu_ZA]=Yabelana ngedeskithophu yakho ekude
 Exec=/usr/bin/fnrdp-host
-Icon=com.flufflinux.FNRDP
+Icon=fnrdp-remote-desktop
 NoDisplay=true
 X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input,zkde_screencast_unstable_v1,kde_output_management_v2,kde_output_device_v2,kde_output_device_registry_v2

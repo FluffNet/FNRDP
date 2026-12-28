@@ -318,3 +318,16 @@ fn client_network_service_activates_independently_and_preserves_crash_recovery()
         assert!(cmake.contains(&format!("packaging/{name}")));
     }
 }
+
+#[test]
+fn plasma_jobs_and_both_sleep_inhibitors_use_the_launcher_icon() {
+    let icon = include_str!("../packaging/com.flufflinux.FNRDP.desktop")
+        .lines()
+        .find_map(|line| line.strip_prefix("Icon="))
+        .unwrap();
+    assert!(include_str!("../CMakeLists.txt").contains(&format!("RENAME {icon}.svg")));
+    assert!(include_str!("../packaging/com.flufflinux.FNRDP.Host.desktop")
+        .lines().any(|line| line == format!("Icon={icon}")));
+    assert!(include_str!("../src/host/file_progress.rs")
+        .contains(&format!("Arg::Text(\"{icon}\")")));
+}

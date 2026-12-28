@@ -1018,7 +1018,7 @@ Kirigami.ApplicationWindow {
                     anchors.horizontalCenterOffset: -12
                     width: Math.min(implicitWidth, Math.max(0, parent.width - (aboutButton.implicitWidth + 8) * 2))
                     spacing: Kirigami.Units.largeSpacing * 2
-                    Kirigami.Icon { source: "com.flufflinux.FNRDP"; implicitWidth: 48; implicitHeight: 48 }
+                    Kirigami.Icon { source: "fnrdp-remote-desktop"; implicitWidth: 48; implicitHeight: 48 }
                     Kirigami.Heading {
                         objectName: "connectionHeading"
                         Layout.fillWidth: true
@@ -1752,7 +1752,7 @@ Kirigami.ApplicationWindow {
                 Kirigami.Icon {
                     objectName: caption.titleBarName + "Icon"
                     visible: caption.applicationIcon
-                    source: "com.flufflinux.FNRDP"
+                    source: "fnrdp-remote-desktop"
                     Layout.preferredWidth: 24
                     Layout.preferredHeight: 24
                 }
@@ -2246,6 +2246,13 @@ Kirigami.ApplicationWindow {
                 loadingIcon.rotation = ((now - indicator.rotationStartedMs) % 900) * (360 / 900)
             }
         }
+    }
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.WindowShortcut
+        enabled: root.busy && root.connectionProgressVisible && !root.outsideSessionDialogVisible
+        autoRepeat: false
+        onActivated: rdp.disconnectFromHost()
     }
     AppDialog {
         id: progress
@@ -2875,7 +2882,7 @@ Kirigami.ApplicationWindow {
         ColumnLayout {
             width: parent.width
             spacing: Kirigami.Units.largeSpacing
-            Kirigami.Icon { source: "com.flufflinux.FNRDP"; implicitWidth: 48; implicitHeight: 48; Layout.alignment: Qt.AlignHCenter }
+            Kirigami.Icon { source: "fnrdp-remote-desktop"; implicitWidth: 48; implicitHeight: 48; Layout.alignment: Qt.AlignHCenter }
             Kirigami.Heading { text: "FNRDP"; level: 1; Layout.alignment: Qt.AlignHCenter }
             Label { text: qsTr("Version %1").arg(applicationVersion); Layout.alignment: Qt.AlignHCenter }
             Label { text: qsTr("Copyright © 2026 FluffNet LLC"); Layout.alignment: Qt.AlignHCenter }

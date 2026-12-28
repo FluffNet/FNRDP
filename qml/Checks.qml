@@ -209,7 +209,21 @@ Item {
             checkPlaybackPopup();
         else if (has("--check-history"))
             checkHistory();
-        else if (has("--check-preflight")) {
+        else if (has("--check-escape-connect")) {
+            rdp.setOption("computer", arg("--check-escape-connect"));
+            rdp.setOption("username", "escape-fixture");
+            rdp.setOption("reconnect", "1");
+            rdp.connectToHost("", false, false);
+            until(function () { return find("connectionProgressDialog").opened && window.active; }, function () {
+                require(window.busy, "No connection in progress");
+                qtBridge.key(window.contentItem, Qt.Key_Escape, 9, true, 0, true);
+                qtBridge.key(window.contentItem, Qt.Key_Escape, 9, false, 0, true);
+                until(function () { return rdp.state === "disconnected" || rdp.state === "idle"; }, function () {
+                    require(!window.connectionProgressVisible, "Escape left the connection pending");
+                    done(0);
+                }, 25);
+            });
+        } else if (has("--check-preflight")) {
             rdp.setOption("computer", arg("--check-preflight"));
             window.requestConnection();
             until(function () {
@@ -654,7 +668,7 @@ Item {
             dialog.open();
             until(function() { return dialog.opened && nativeWindow.active && find(test.button).activeFocus; }, function() {
                 require(dialog.title === "FNRDP" && nativeWindow.title === "FNRDP", "Error dialog is not branded FNRDP");
-                require(find(test.icon).visible && find(test.icon).source === "com.flufflinux.FNRDP", "Missing title icon");
+                require(find(test.icon).visible && find(test.icon).source === "fnrdp-remote-desktop", "Missing title icon");
                 const folder = arg("--check-error-dialogs");
                 const button = find(test.button), key = keys[index % keys.length];
                 function dismiss() {

@@ -51,7 +51,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.largeSpacing
                 Kirigami.Icon {
-                    source: "com.flufflinux.FNRDP"
+                    source: "fnrdp-remote-desktop"
                     Layout.preferredWidth: Kirigami.Units.iconSizes.large
                     Layout.preferredHeight: Kirigami.Units.iconSizes.large
                 }

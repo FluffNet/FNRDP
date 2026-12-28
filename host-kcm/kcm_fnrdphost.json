@@ -2,7 +2,7 @@
     "KPlugin": {
         "Name": "Remote Desktop",
         "Description": "Connect to this computer using FNRDP Host",
-        "Icon": "com.flufflinux.FNRDP",
+        "Icon": "fnrdp-remote-desktop",
         "Name[af]": "Afgeleë werkskerm",
         "Description[af]": "Koppel aan hierdie rekenaar met FNRDP Host",
         "Name[af_ZA]": "Afgeleë werkskerm",
