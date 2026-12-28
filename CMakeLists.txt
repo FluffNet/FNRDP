@@ -61,6 +61,7 @@ install(FILES packaging/com.flufflinux.FNRDP.desktop DESTINATION ${CMAKE_INSTALL
 install(FILES packaging/com.flufflinux.FNRDP.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
 install(DIRECTORY translations/catalogs/ DESTINATION ${CMAKE_INSTALL_DATADIR}/fnrdp/translations FILES_MATCHING PATTERN "*.json")
 install(FILES packaging/com.flufflinux.FNRDP.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES packaging/com.flufflinux.FNRDP.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME fnrdp-remote-desktop.svg)
 install(FILES packaging/COPYING-ICONS DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/fnrdp)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/fnrdp)
 if(FNRDP_BUILD_HOST)

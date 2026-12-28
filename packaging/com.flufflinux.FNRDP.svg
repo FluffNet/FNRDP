@@ -17,10 +17,7 @@
   <path fill="url(#neck)" d="M18 39h12v4H18z"/>
   <path fill="#99a1a7" d="M13 42h22v2H13z"/>
   <path fill="url(#case)" d="M0 4h48v36H0z"/>
-  <path fill="url(#ruby)" d="M2 6h44v27H2z"/>
-  <path fill="#394957" d="M2 33h44v3H2z"/>
-  <path fill="#fff" d="M3 33.5h2v2H3zM43 34h1v1h-1zM41 34h1v1h-1z"/>
-  <path fill="#c6cdd1" d="M6 34h1v1H6zM8 34h1v1H8z"/>
-  <path fill="white" fill-rule="evenodd" transform="translate(10.25 5.75) scale(1.25)"
+  <path fill="url(#ruby)" d="M2 6h44v30H2z"/>
+  <path fill="white" fill-rule="evenodd" transform="translate(10.25 7.25) scale(1.25)"
         d="M3 3v6h2v7a3 3 0 0 0 3 3h7v-1h-2v-2h6V3H9v1h9v10H7v2h2v2H8a2 2 0 0 1-2-2V9h2V3zM4 4h3v4H4zM5 5v2h1V5zM3 10v6h1v-6z"/>
 </svg>
