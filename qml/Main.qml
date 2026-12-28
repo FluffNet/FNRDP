@@ -514,29 +514,6 @@ Kirigami.ApplicationWindow {
             contentItem: RowLayout {
                 spacing: 8
                 Button {
-                    objectName: "pinRecentConnectionButton"
-                    visible: combo.removableConnections
-                    implicitWidth: 28; implicitHeight: 28
-                    readonly property bool pinned: visible && rdp.pinnedComputers.indexOf(historyRow.text) >= 0
-                    Accessible.name: ToolTip.text + " " + historyRow.text
-                    ToolTip.text: pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
-                    ToolTip.visible: hovered
-                    contentItem: Kirigami.Icon {
-                        source: parent.pinned ? "window-unpin" : "window-pin"
-                        implicitWidth: 16; implicitHeight: 16
-                        isMask: true
-                        color: root.textColor
-                    }
-                    background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
-                    onClicked: {
-                        const host = historyRow.text
-                        const enable = !pinned
-                        const backend = rdp
-                        combo.popup.close()
-                        backend.pinComputer(host, enable)
-                    }
-                }
-                Button {
                     objectName: "removeRecentConnectionButton"
                     property string computer: historyRow.text
                     visible: combo.removableConnections
@@ -562,6 +539,29 @@ Kirigami.ApplicationWindow {
                     font: combo.font
                     wrapMode: combo.removableConnections ? Text.NoWrap : Text.Wrap
                     elide: combo.removableConnections ? Text.ElideMiddle : Text.ElideNone
+                }
+                Button {
+                    objectName: "pinRecentConnectionButton"
+                    visible: combo.removableConnections
+                    implicitWidth: 28; implicitHeight: 28
+                    readonly property bool pinned: visible && rdp.pinnedComputers.indexOf(historyRow.text) >= 0
+                    Accessible.name: ToolTip.text + " " + historyRow.text
+                    ToolTip.text: pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
+                    ToolTip.visible: hovered
+                    contentItem: Kirigami.Icon {
+                        source: parent.pinned ? "window-unpin" : "window-pin"
+                        implicitWidth: 16; implicitHeight: 16
+                        isMask: true
+                        color: root.textColor
+                    }
+                    background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
+                    onClicked: {
+                        const host = historyRow.text
+                        const enable = !pinned
+                        const backend = rdp
+                        combo.popup.close()
+                        backend.pinComputer(host, enable)
+                    }
                 }
             }
             background: Rectangle {
