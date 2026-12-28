@@ -99,7 +99,7 @@ impl History {
             let icon = if i < self.pins.len() {
                 "window-pin"
             } else {
-                "document-open-recent"
+                "computer"
             };
             actions.push_str(&format!("host{key};"));
             groups.push_str(&format!("\n[Desktop Action host{key}]\nName=\u{2066}{h}\u{2069}\nIcon={icon}\nExec=fnrdp --recent {key}\n"));
@@ -174,6 +174,19 @@ mod tests {
         loaded.apply(&Edit::Pin("vm-1".into(), true));
         loaded.apply(&Edit::Forget("VM-1".into()));
         assert_eq!(loaded.resolve(&id("vm-1")), None);
+    }
+    #[test]
+    fn taskbar_icons_follow_pin_state() {
+        let mut history = History::default();
+        history.apply(&Edit::Visit("one".into()));
+        history.apply(&Edit::Visit("two".into()));
+        history.apply(&Edit::Pin("one".into(), true));
+        let file = history.launcher("[Desktop Entry]");
+        assert!(file.find("Icon=window-pin").unwrap() < file.find("Icon=computer").unwrap());
+        history.apply(&Edit::Pin("one".into(), false));
+        let file = history.launcher("[Desktop Entry]");
+        assert_eq!(file.matches("Icon=computer").count(), 2);
+        assert!(!file.contains("Icon=window-pin"));
     }
     #[test]
     fn desktop_arguments_use_only_known_ids() {
