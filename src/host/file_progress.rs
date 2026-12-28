@@ -343,7 +343,7 @@ impl Job {
                 "/JobViewServer",
                 c"org.kde.JobViewServer",
                 "requestView",
-                &[Arg::Text("FNRDP"), Arg::Text("krdc"), Arg::Int(1)],
+                &[Arg::Text("FNRDP"), Arg::Text("com.flufflinux.FNRDP"), Arg::Int(1)],
             )?;
             let raw =
                 dbus_connection_send_with_reply_and_block(bus, request.0, 500, ptr::null_mut());

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <title>FNRDP</title>
+  <!-- Adapted from KDE Breeze apps/48/krdc and devices/22/network-wired.
+       Copyright 2014 Uri Herrera and others. See COPYING-ICONS.
+       SPDX-License-Identifier: LGPL-3.0-or-later -->
+  <defs>
+    <linearGradient id="case" x2="0" y2="1">
+      <stop stop-color="#424649"/><stop offset="1" stop-color="#2a2c2f"/>
+    </linearGradient>
+    <linearGradient id="neck" x2="0" y2="1">
+      <stop stop-color="#c6cdd1"/><stop offset="1" stop-color="#e0e5e7"/>
+    </linearGradient>
+    <linearGradient id="ruby" x1="0" y1="0" x2=".38" y2=".79">
+      <stop stop-color="#ff0027"/><stop offset=".64" stop-color="#830019"/><stop offset="1" stop-color="#f30028"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".48" y1=".31" x2=".71" y2=".77">
+      <stop stop-color="#510012"/><stop offset="1" stop-color="#ce0029"/>
+    </linearGradient>
+    <linearGradient id="shade" x2=".16" y2="1">
+      <stop stop-color="#28000d"/><stop offset=".72" stop-color="#560018"/><stop offset="1" stop-color="#b10024"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#neck)" d="M18 39h12v4H18z"/>
+  <path fill="#99a1a7" d="M13 42h22v2H13z"/>
+  <path fill="url(#case)" d="M0 4h48v36H0z"/>
+  <path fill="url(#shade)" d="M2 6h44v30H2z"/>
+  <path fill="url(#fold)" d="M2 6h44v15L16 30 5 28z"/>
+  <path fill="#340011" opacity=".66" d="M16 30l30-9v15H29z"/>
+  <path fill="url(#ruby)" d="M2 6h44v.6L2 30z"/>
+  <path fill="white" fill-rule="evenodd" transform="translate(10.25 7.25) scale(1.25)"
+        d="M3 3v6h2v7a3 3 0 0 0 3 3h7v-1h-2v-2h6V3H9v1h9v10H7v2h2v2H8a2 2 0 0 1-2-2V9h2V3zM4 4h3v4H4zM5 5v2h1V5zM3 10v6h1v-6z"/>
+</svg>

@@ -9,6 +9,7 @@ packager = FluffNet LLC
 size = 1703796
 arch = x86_64
 license = MIT
+license = LGPL-3.0-or-later
 replaces = remmina
 replaces = krdp
 conflict = krdp

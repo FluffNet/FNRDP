@@ -654,7 +654,7 @@ Item {
             dialog.open();
             until(function() { return dialog.opened && nativeWindow.active && find(test.button).activeFocus; }, function() {
                 require(dialog.title === "FNRDP" && nativeWindow.title === "FNRDP", "Error dialog is not branded FNRDP");
-                require(find(test.icon).visible && find(test.icon).source === "krdc", "Missing title icon");
+                require(find(test.icon).visible && find(test.icon).source === "com.flufflinux.FNRDP", "Missing title icon");
                 const folder = arg("--check-error-dialogs");
                 const button = find(test.button), key = keys[index % keys.length];
                 function dismiss() {
