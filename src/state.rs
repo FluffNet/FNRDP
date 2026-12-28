@@ -1,5 +1,6 @@
 //! Application configuration, account selection and successful-login policy.
 //! Rust owns persistence; the Qt adapter only converts values and emits signals.
+use crate::history::{Edit, History};
 use crate::{
     Config, arguments, config, connection_identity, credential_identity,
     crypto::{self, Secret},
@@ -20,7 +21,8 @@ struct LoginAttempt {
 pub struct AppState {
     settings: BTreeMap<String, J>,
     options: Config,
-    recents: Vec<String>,
+    history: History,
+    edits: Vec<Edit>,
     selected: String,
     username_saved: bool,
     state: String,
@@ -106,25 +108,11 @@ impl AppState {
                     .unwrap_or_else(|| (*value).into()),
             );
         }
-        let mut recents = Vec::<String>::new();
-        if let Some(values) = settings.get("recentComputers") {
-            for computer in values.arr() {
-                let name = computer.str().trim();
-                if !name.is_empty()
-                    && !name.contains(['\n', '\r'])
-                    && !recents
-                        .iter()
-                        .any(|r| r.to_lowercase() == name.to_lowercase())
-                    && recents.len() < 8
-                {
-                    recents.push(name.into());
-                }
-            }
-        }
         let mut app = Self {
+            history: History::read(&settings),
+            edits: vec![],
             settings,
             options,
-            recents,
             selected: String::new(),
             username_saved: false,
             state: "idle".into(),
@@ -187,10 +175,11 @@ impl AppState {
     }
     fn remember_computer(&mut self) {
         let computer = self.option("computer").trim().to_owned();
-        self.recents
-            .retain(|r| r.to_lowercase() != computer.to_lowercase());
-        self.recents.insert(0, computer);
-        self.recents.truncate(8);
+        self.edit_history(Edit::Visit(computer));
+    }
+    fn edit_history(&mut self, edit: Edit) {
+        self.history.apply(&edit);
+        self.edits.push(edit);
     }
     fn remember_account(&mut self) {
         if let Some(LoginAttempt {
@@ -275,7 +264,9 @@ impl AppState {
             self.options.insert("username".into(), String::new());
             self.options.insert("domain".into(), String::new());
         }
-        self.recents.retain(|name| !same_host(name));
+        for host in self.history.entries().into_iter().filter(|h| same_host(h)) {
+            self.edit_history(Edit::Forget(host));
+        }
         Ok(identities.into_iter().map(J::from).collect())
     }
     fn validate(&mut self, require_username: bool) -> Result<(), String> {
@@ -373,10 +364,8 @@ impl AppState {
                 "confirmDisconnect",
                 self.setting("preferences/confirmDisconnect", true.into()),
             ),
-            (
-                "recents",
-                J::Array(self.recents.iter().map(|s| s.clone().into()).collect()),
-            ),
+            ("recents", self.history.view()),
+            ("pins", self.history.pinned()),
             ("usernameSaved", self.username_saved.into()),
             ("state", self.state.clone().into()),
             ("message", self.message.clone().into()),
@@ -422,10 +411,7 @@ impl AppState {
         for (key, value) in &self.options {
             flat.insert(format!("options/{key}"), value.clone().into());
         }
-        flat.insert(
-            "recentComputers".into(),
-            J::Array(self.recents.iter().map(|s| s.clone().into()).collect()),
-        );
+        self.history.write(&mut flat);
         J::Object(flat)
     }
     pub fn call(&mut self, input: &J) -> J {
@@ -433,7 +419,16 @@ impl AppState {
         let result = (|| -> Result<(), String> {
             match input["op"].str() {
                 "view" => {}
-                "persist" => crate::settings::save(&self.snapshot())?,
+                "persist" => {
+                    self.history = crate::settings::save_client(&self.snapshot(), &self.edits)?;
+                    self.edits.clear();
+                }
+                "pin" => {
+                    let host = input["computer"].str();
+                    if self.history.entries().iter().any(|h| h == host) {
+                        self.edit_history(Edit::Pin(host.into(), input["enabled"].bool()));
+                    }
+                }
                 "snapshot" => {
                     effects.insert("settings".into(), self.snapshot());
                 }
@@ -841,7 +836,13 @@ mod tests {
             ("op", "status".into()),
             ("state", "connected".into()),
         ]));
-        for key in ["clipboard", "useMultimon", "dynamicResolution", "reconnect", "maximizeToFullscreen"] {
+        for key in [
+            "clipboard",
+            "useMultimon",
+            "dynamicResolution",
+            "reconnect",
+            "maximizeToFullscreen",
+        ] {
             option(&mut state, key, "0");
             assert!(!state.view()["reconnectRequired"].bool(), "{key}");
         }

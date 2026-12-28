@@ -13,22 +13,29 @@ pub fn start() {
     if STARTED.swap(true, Ordering::Relaxed) {
         return;
     }
+    if !enabled() {
+        return;
+    }
+    if let Err(e) = settings::refresh_shortcuts() {
+        eprintln!("FNRDP shortcuts: {e}");
+    }
+    setup();
+}
+pub fn enabled() -> bool {
     let kde = std::env::var("XDG_CURRENT_DESKTOP")
         .unwrap_or_default()
         .split(':')
         .any(|part| part.eq_ignore_ascii_case("KDE"));
     // Test fixtures and server-side login rendering must not change the desktop.
-    if !kde
-        || std::env::args().skip(1).any(|arg| {
-            arg.starts_with("--check-")
-                || matches!(
-                    arg.as_str(),
-                    "--smoke-test" | "--host-login-ui" | "--folder-places"
-                )
-        })
-    {
-        return;
-    }
+    kde && !std::env::args().skip(1).any(|arg| {
+        arg.starts_with("--check-")
+            || matches!(
+                arg.as_str(),
+                "--smoke-test" | "--host-login-ui" | "--folder-places"
+            )
+    })
+}
+fn setup() {
     let marker = settings::xdg("XDG_STATE_HOME", ".local/state").join("FNRDP/kde-taskbar-v1");
     if marker.exists() {
         return;

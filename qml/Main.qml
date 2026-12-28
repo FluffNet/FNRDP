@@ -514,6 +514,29 @@ Kirigami.ApplicationWindow {
             contentItem: RowLayout {
                 spacing: 8
                 Button {
+                    objectName: "pinRecentConnectionButton"
+                    visible: combo.removableConnections
+                    implicitWidth: 28; implicitHeight: 28
+                    readonly property bool pinned: visible && rdp.pinnedComputers.indexOf(historyRow.text) >= 0
+                    Accessible.name: ToolTip.text + " " + historyRow.text
+                    ToolTip.text: pinned ? qsTr("Unpin connection information") : qsTr("Pin connection information")
+                    ToolTip.visible: hovered
+                    contentItem: Kirigami.Icon {
+                        source: parent.pinned ? "window-unpin" : "window-pin"
+                        implicitWidth: 16; implicitHeight: 16
+                        isMask: true
+                        color: parent.pinned ? root.accentColor : root.textColor
+                    }
+                    background: Rectangle { radius: 4; color: parent.hovered || parent.visualFocus ? root.hoverColor : "transparent" }
+                    onClicked: {
+                        const host = historyRow.text
+                        const enable = !pinned
+                        const backend = rdp
+                        combo.popup.close()
+                        backend.pinComputer(host, enable)
+                    }
+                }
+                Button {
                     objectName: "removeRecentConnectionButton"
                     property string computer: historyRow.text
                     visible: combo.removableConnections
@@ -2177,6 +2200,8 @@ Kirigami.ApplicationWindow {
             visible: indicator.running
             Canvas {
                 id: loadingArc
+                readonly property color stroke: root.surfaceColor.hslLightness < 0.5 ? "white" : "black"
+                onStrokeChanged: requestPaint()
                 anchors.fill: parent
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
@@ -2190,12 +2215,8 @@ Kirigami.ApplicationWindow {
                                 0, Math.PI * 1.45)
                     context.lineWidth = 3
                     context.lineCap = "round"
-                    context.strokeStyle = root.accentColor
+                    context.strokeStyle = stroke
                     context.stroke()
-                }
-                Connections {
-                    target: root
-                    function onAccentColorChanged() { loadingArc.requestPaint() }
                 }
             }
         }

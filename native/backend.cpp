@@ -98,7 +98,10 @@ void Backend::applyView(const QVariantMap &view) {
     m_connectionBarState = bar;
     QStringList recents;
     for (const auto &item : view.value("recents").toList()) recents.append(item.toString());
-    const bool recentChanged = m_recents != recents; m_recents = recents;
+    const auto pins = view.value("pins").toStringList();
+    const bool recentChanged = m_recents != recents || m_pins != pins;
+    m_recents = recents;
+    m_pins = pins;
     const auto state = view.value("state").toString(), message = fnrdpUiText(view.value("message").toString());
     const bool rejected = view.value("credentialsRejected").toBool();
     const bool stateChanged = m_state != state || m_message != message || m_credentialsRejected != rejected;

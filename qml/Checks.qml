@@ -847,22 +847,33 @@ Item {
         done(0);
     }
     function checkHistory() {
-        const entries = rdp.recentComputers;
+        const entries = Array.from(rdp.recentComputers);
         require(entries.length === 8, "History must have eight entries");
         const box = find(window.optionsExpanded ? "computerField" : "compactComputerField");
         rdp.setOption("computer", entries[0]);
         after(600, function () {
-            box.popup.open();
+            click(box.objectName + "HistoryButton");
             after(400, function () {
                 capture(box.popup, arg("--check-history"), function () {
+                    const pin = qtBridge.find(box.popup.contentItem, "pinRecentConnectionButton");
+                    require(pin && !pin.pinned, "Missing history pin");
+                    qtBridge.click(pin);
+                    after(300, function () {
+                        require(rdp.pinnedComputers.indexOf(entries[0]) >= 0, "Pin failed");
+                        click(box.objectName + "HistoryButton");
+                        after(300, removePinned);
+                    });
+                });
+                function removePinned() {
                     const remove = qtBridge.find(box.popup.contentItem, "removeRecentConnectionButton");
                     require(remove && remove.computer === entries[0], "History remove button missing");
                     qtBridge.click(remove);
                     after(400, function () {
                         require(rdp.recentComputers.length === 7 && rdp.recentComputers.indexOf(entries[0]) < 0 && rdp.config.username === "", "History removal retained details");
+                        require(rdp.pinnedComputers.length === 0, "Forget kept pin");
                         done(0);
                     });
-                });
+                }
             });
         });
     }

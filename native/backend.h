@@ -15,6 +15,7 @@ class Backend final : public QObject {
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
     Q_PROPERTY(QVariantMap windowState READ windowState CONSTANT)
     Q_PROPERTY(QVariantMap connectionBarState READ connectionBarState NOTIFY connectionBarStateChanged)
+    Q_PROPERTY(QStringList pinnedComputers READ pinnedComputers NOTIFY recentChanged)
     Q_PROPERTY(QStringList recentComputers READ recentComputers NOTIFY recentChanged)
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     Q_PROPERTY(QString message READ message NOTIFY stateChanged)
@@ -33,6 +34,11 @@ class Backend final : public QObject {
     QVariantMap config() const { return m_config; }
     QVariantMap windowState() const { return m_windowState; }
     QVariantMap connectionBarState() const { return m_connectionBarState; }
+    QStringList pinnedComputers() const { return m_pins; }
+    Q_INVOKABLE void pinComputer(QString computer, bool enabled) {
+        call({{"op", "pin"}, {"computer", computer}, {"enabled", enabled}});
+        persist();
+    }
     QStringList recentComputers() const { return m_recents; }
     QString state() const { return m_state; }
     QString message() const { return m_message; }
@@ -112,7 +118,7 @@ class Backend final : public QObject {
     QVariantMap m_windowState;
     QVariantMap m_connectionBarState;
     QTimer m_saveTimer;
-    QStringList m_recents;
+    QStringList m_recents, m_pins;
     QString m_state = "idle";
     QString m_message;
     QVariantMap m_certificate;
