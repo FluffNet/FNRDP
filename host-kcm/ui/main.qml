@@ -36,6 +36,12 @@ KCM.SimpleKCM {
     readonly property bool authenticationChanged: active && selectedMode !== mode
     property bool applyPortAfterAuthentication: false
 
+    Timer {
+        interval: 5000
+        running: root.message.length > 0 && !root.failed
+        onTriggered: root.message = ""
+    }
+
     function applySettings() {
         if (!authenticationChanged) {
             configure("--set-port", portField.text)
