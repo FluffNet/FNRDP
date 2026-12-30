@@ -2885,7 +2885,7 @@ Kirigami.ApplicationWindow {
             Kirigami.Icon { source: "fnrdp-remote-desktop"; implicitWidth: 48; implicitHeight: 48; Layout.alignment: Qt.AlignHCenter }
             Kirigami.Heading { text: "FNRDP"; level: 1; Layout.alignment: Qt.AlignHCenter }
             Label { text: qsTr("Version %1").arg(applicationVersion); Layout.alignment: Qt.AlignHCenter }
-            Label { text: qsTr("Copyright © 2026 FluffNet LLC"); Layout.alignment: Qt.AlignHCenter }
+            Label { text: qsTr("Copyright © 2027 FluffNet LLC"); Layout.alignment: Qt.AlignHCenter }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: Kirigami.Units.largeSpacing

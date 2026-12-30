@@ -36,6 +36,12 @@ KCM.SimpleKCM {
     readonly property bool authenticationChanged: active && selectedMode !== mode
     property bool applyPortAfterAuthentication: false
 
+    Timer {
+        interval: 5000
+        running: root.message.length > 0 && !root.failed
+        onTriggered: root.message = ""
+    }
+
     function applySettings() {
         if (!authenticationChanged) {
             configure("--set-port", portField.text)
@@ -192,6 +198,7 @@ KCM.SimpleKCM {
         standardButtons: Controls.Dialog.Ok | Controls.Dialog.Cancel
         onOpened: {
             password.text = ""
+            password.showPassword = false
             password.forceActiveFocus()
             standardButton(Controls.Dialog.Ok).text = qsTranslate("HostSettings", "OK")
             standardButton(Controls.Dialog.Ok).icon.name = "dialog-ok"
@@ -215,13 +222,12 @@ KCM.SimpleKCM {
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
-            Controls.TextField {
+            Kirigami.PasswordField {
                 id: password
                 Layout.fillWidth: true
                 LayoutMirroring.enabled: false
                 LayoutMirroring.childrenInherit: true
                 horizontalAlignment: TextInput.AlignLeft
-                echoMode: TextInput.Password
                 placeholderText: qsTranslate("HostSettings", "Current account password")
                 onAccepted: { if (text.length > 0) nlaPassword.accept() }
             }

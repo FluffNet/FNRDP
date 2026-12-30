@@ -5,7 +5,7 @@ StopWhenUnneeded=yes
 
 [Service]
 Type=notify
-TimeoutStartSec=5
+TimeoutStartSec=60s
 ExecStart=/usr/bin/fnrdp-host --router
 DynamicUser=yes
 Restart=on-failure
